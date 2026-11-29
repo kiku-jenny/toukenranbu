@@ -2375,7 +2375,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.57</div>
+        <div class="brand-sub">HONMARU KEEPER V3.58</div>
       </div>
     </div>
 
@@ -2702,7 +2702,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>🎯 练级统计 · 各刀种极199进度</h2>
-          <p>先看<b>全部刀种总进度</b>，再按<b>刀种</b>看每振刀练到 <b>极199 / 极100</b> 的进度。点数字可查看<b>满足该条件的具体刀</b>——每把刀分两行显示（刀名·编号·极化 / 等级·经验），带<b>编号</b>、可<b>排序</b>、可<b>翻页</b>（只看不改，图鉴里★收藏的会标金同步显示）。</p>
+          <p>先看<b>全部刀种总进度</b>，再按<b>刀种</b>看每振刀练到 <b>极199 / 极100</b> 的进度。⑦⑧进度<b>不分普极</b>：经验折算达标就算，<b>未极化但经验已够的刀也计入</b>（只是还没开放极化、在等开放）。点数字可查看<b>满足该条件的具体刀</b>——每把刀分两行显示（刀名·编号·极化 / 等级·经验），带<b>编号</b>、可<b>排序</b>、可<b>翻页</b>（只看不改，图鉴里★收藏的会标金同步显示）。</p>
           <p class="tr-intro" id="trIntro"></p>
         </div>
         <div class="tr-grid" id="trGrid"></div>
@@ -3904,8 +3904,9 @@ let TPL = {ver:1, locked:0, openMax:199, ranbuMax:10,
 /* 极化等级上限 / 乱舞上限：全服统一配置，作者在模板面板里改（默认 199 / 10）。
    经验表只覆盖到 Lv199，若把极化上限调到 199 以上，超出部分按 Lv199 的满经验计。 */
 function POL_MAX(){ return clampNum(TPL.openMax, 1, 999, 199); }
-/* 是否达成「极199」：已极化且等级到极化上限。日志里「极199进度」用它统计全局达成数 */
-function isMaxed199(v){ return Number(v && v.k) === 1 && Number(v && v.lv) >= POL_MAX(); }
+/* 是否达成「极199」：经验折算成极化等级到上限即算，不分已极化/未极化
+   （未极化只是还没开放极化，经验既然够了就照样算达标）。日志「极199进度」与图鉴顶栏共用此口径 */
+function isMaxed199(v){ return !!v && polarLvOf(v) >= POL_MAX(); }
 function countMaxed199(d){ return ((d && d.tw) || []).filter(isMaxed199).length; }
 function RB_MAX(){ return clampNum(TPL.ranbuMax, 1, 99, 10); }
 
@@ -5726,7 +5727,7 @@ function renderStats(){
   const total = d.tw.length;
   const kw = d.tw.filter(function(x){ return x.k === 1; }).length;
   const rb = d.tw.filter(function(x){ return x.r >= RB_MAX(); }).length;
-  const maxed = d.tw.filter(function(x){ return x.k === 1 && x.lv >= POL_MAX(); }).length;
+  const maxed = d.tw.filter(isMaxed199).length;   /* 经验折算达标即算，不分普极（未极化只是没开放极化） */
   const open = Array.isArray(d.open) ? d.open.length : 0;
   const left = kw < open ? open - kw : 0;          // 已开放但还没极化
   const rate = open ? Math.round(kw / open * 100) : 0;
@@ -6322,8 +6323,8 @@ function commitEdit(no){
     const pA = polarLvOf(before), pB = polarLvOf(next);
     if(pA !== pB) changes.push({f:'plv', from:pA, to:pB});
   }
-  /* 极199进度：这振刀达成/跌出「已极化且等级到上限」时，全局达成数 ±1，
-     在日志里补一条「极199进度 X→Y」。此刻 row 还是旧值，先数一遍作为 from；
+  /* 极199进度：这振刀的折算极化等级达成/跌出上限时（不分普极，经验够就算），
+     全局达成数 ±1，在日志里补一条「极199进度 X→Y」。此刻 row 还是旧值，先数一遍作为 from；
      Object.assign 后再数一遍作为 to，只有跨过门槛才记。 */
   const p199Before = countMaxed199(d);
   Object.assign(row, next);
@@ -8736,11 +8737,14 @@ function trStats(type){
     ? (((d && d.tw) || []).filter(function(x){ return Number(x.own) !== 0; }))
     : trOwnRows(type);
   const MAX = POL_MAX();
-  const buckets = {p_199:[], p_lt199:[], p_lt100:[], n_199:[], n_lt199:[], n_lt100:[], p_ge100:[]};
+  const buckets = {p_199:[], p_lt199:[], p_lt100:[], n_199:[], n_lt199:[], n_lt100:[], p_ge100:[], ge199:[], ge100:[]};
   rows.forEach(function(x){
     const k = Number(x.k) === 1;
     const lv = trPolarLv(x);
     const reach199 = lv >= MAX, reach100 = lv >= 100;
+    /* ⑦⑧进度：折算达标即算，不分普极（未极化只是没开放极化，经验够了照样算） */
+    if(reach199) buckets.ge199.push(x);
+    if(reach100) buckets.ge100.push(x);
     if(k){
       if(reach199) buckets.p_199.push(x);
       if(reach100) buckets.p_ge100.push(x);
@@ -8780,7 +8784,7 @@ function renderTraining(){
   if(intro){
     intro.innerHTML = '点数字可查看<b>满足该条件的具体刀</b>（带编号、可排序、可翻页，只看不改）。' +
       '<b>刀账总数</b>=刀账里的刀，<b>已开放极化</b>=刀账里已开放极化的刀，<b>已拥有</b>=个人图鉴里已拥有的刀（不分普/极，含自定义新增；新增刀只算进「已拥有」）。' +
-      '达极199 = 极化等级 ≥ <b>' + MAX + '</b>，达极100 = 极化等级 ≥ <b>100</b>（未极化按经验折算成极化等级再比）。';
+      '<b>⑦⑧极199/极100 不分普极</b>：经验折算成极化等级达标就算——<b>未极化但经验已够的刀也算进去</b>（它只是还没开放极化、在等开放）；达极199 = 折算极化等级 ≥ <b>' + MAX + '</b>，达极100 = 折算极化等级 ≥ <b>100</b>。';
   }
   /* 第一张卡是「全部刀种」总进度，后面每个刀种一张 */
   const list = [{type:'__all__', name:'全部刀种 · 总进度'}].concat(
@@ -8789,7 +8793,7 @@ function renderTraining(){
   grid.innerHTML = list.map(function(item){
     const type = item.type, isAll = type === '__all__';
     const s = trStats(type), b = s.buckets;
-    const p199 = b.p_199.length, p100 = b.p_ge100.length;
+    const p199 = b.ge199.length, p100 = b.ge100.length;   /* 折算达标即算，不分普极 */
     /* 下面 4 条：只显示满足条件的数字，不再带 /分母 */
     function line(label, arr, key){
       return '<div class="tr-stat"><span class="tr-stat-l">' + label + '</span>' +
@@ -8819,7 +8823,7 @@ function renderTraining(){
 function openTrainingDetail(key, type){
   const s = trStats(type), b = s.buckets;
   const map = {
-    p_199:['已极化 · 极199', b.p_199], p_ge100:['已极化 · 极100', b.p_ge100],
+    p_199:['极199 · 折算达标（含未极化）', b.ge199], p_ge100:['极100 · 折算达标（含未极化）', b.ge100],
     p_lt199:['已极化 · 未达极199', b.p_lt199], p_lt100:['已极化 · 未达极100', b.p_lt100],
     n_lt199:['未极化 · 未达极199', b.n_lt199], n_lt100:['未极化 · 未达极100', b.n_lt100],
     n_199:['未极化 · 折算已达极199', b.n_199]
@@ -8860,7 +8864,7 @@ function openTrainingDetail(key, type){
               '<span class="tr-dt-no">' + seq + '.</span>' +
               '<span class="tr-dt-star">★</span>' +
               '<span class="tr-dt-name">' + esc(x.name) + '<small>No.' + String(x.no).padStart(3, '0') + '</small></span>' +
-              '<span class="tr-dt-k' + (k ? ' k1' : '') + '">' + (k ? '极' : '普') + '</span>' +
+              '<span class="tr-dt-k' + (k ? ' k1' : '') + '">' + (k ? '极' : ((key === 'p_199' || key === 'p_ge100') ? '普·待开放' : '普')) + '</span>' +
             '</div>' +
             '<div class="tr-dt-line2">' +
               '<span class="tr-dt-lv">' + (plv >= MAX ? '极MAX' : '极' + plv) +
@@ -13181,6 +13185,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.58 极199/100 不分普极 · 经验够就算达标',
+     '<p>按你说的改口径：<b>未极化但经验已折算到达标的刀，也算进 ⑦极199 / ⑧极100 进度</b>——它只是还没开放极化、在等开放，经验既然够了就照样算。<b>图鉴顶栏「极199 进度」、变动日志里的「极199进度 X→Y」也同步按这个口径</b>：达标的判定统一为「经验折算成极化等级 ≥ 上限」，不再要求必须先极化。练级统计点⑦/⑧看详情时，这类刀标成「普·待开放」；下面 4 条「已/未极化·未达」的档位口径不变。</p>',
+     '2026.11'],
     ['V3.57 练级统计再精简 · 详情两行 · 名称统一',
      '<p>按你的意见把练级统计再收一收：<b>①点数字看详情时，每把刀分两行</b>——第一行「编号 · 星标 · 刀名 · 刀账编号 · 极/普」，第二行「极化等级 · 经验」。②每张卡的<b>范围基数合到一行</b>（刀账总数 · 已开放极化 · 已拥有），不再占两栏。③下面 4 条统计<b>只留满足条件的数字</b>，去掉后面冗余的「/我拥有」「/模板极化」。④名称统一：<b>模板总数→刀账总数、模板已极化→已开放极化、我拥有→已拥有</b>。排序、翻页、★标金都照旧。</p>',
      '2026.11'],
