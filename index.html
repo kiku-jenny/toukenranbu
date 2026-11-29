@@ -2379,7 +2379,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.62</div>
+        <div class="brand-sub">HONMARU KEEPER V3.63</div>
       </div>
     </div>
 
@@ -5535,7 +5535,7 @@ function renderSidebar(){
   }
   const d = curData();
   const kw = d ? d.tw.filter(function(x){ return x.k === 1; }).length : 0;
-  const openN = d && Array.isArray(d.open) ? d.open.length : 0;
+  const openN = d ? d.tw.filter(function(x){ return isOpen(x.no); }).length : 0;
   $('#menuCount').textContent = kw + '/' + openN;
   const mc = $('#menuLogCount');
   if(mc) mc.textContent = String(d && Array.isArray(d.logs) ? d.logs.length : 0);
@@ -5741,7 +5741,9 @@ function renderStats(){
   const kw = d.tw.filter(function(x){ return x.k === 1; }).length;
   const rb = d.tw.filter(function(x){ return x.r >= RB_MAX(); }).length;
   const maxed = d.tw.filter(isMaxed199).length;   /* 经验折算达标即算，不分普极（未极化只是没开放极化） */
-  const open = Array.isArray(d.open) ? d.open.length : 0;
+  /* 已开放振数按图鉴页口径逐振判断：分身先看编号（基础号）是否开放，再计入数量，
+     跟卡片上的「可极化」显示一致（原来直接数 d.open.length 只算去重基础号，有分身时分母偏小会算出 >100%） */
+  const open = d.tw.filter(function(x){ return isOpen(x.no); }).length;
   const left = kw < open ? open - kw : 0;          // 已开放但还没极化
   const rate = open ? Math.round(kw / open * 100) : 0;
 
@@ -13307,6 +13309,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.63 极化进度按图鉴页口径（含二号机）',
+     '<p><b>极化进度改为和图鉴页一致</b>：顶栏「极化进度」和侧栏菜单计数里，<b>已开放振数</b>不再只是数去重的基础号，而是<b>逐振按图鉴页的判断</b>——遇到二号机（如 003-2）<b>先看它的编号（基础号 003）是否开放极化</b>，开放了就计入，再算已极化 / 已开放的数量。这样有分身时进度不会再出现「2/1」这种分母偏小、超过 100% 的错乱，跟卡片上显示的「可极化」完全一致。</p>',
+     '2026.11'],
     ['V3.62 多号机 · 练级进度改名与口径切换',
      '<p><b>① 刀账可重复（多号机）</b>：同一振刀能开第二、第三把，编号自动排成 <b>003-2 / 003-3</b>。两种造法——「＋ 新增刀剑」再填已拥有的那振会自动开下一号机；已拥有卡片上的「＋分身」按钮点一下也能开。<b>新分身是全新空数据（Lv1、无经验、乱舞1），和主刀各自独立</b>。分身的变动在<b>日志、每日统计、活动记录里都显示 003-2 这个编号，跟着各自那振走</b>。<b>活动记录登记乱舞可以选重复刀</b>：同名下拉会列出 003、003-2 各自独立，也可直接输 003-2 按号搜。</p>' +
      '<p><b>② 「练级统计」改名「练级进度」</b>（菜单和页面标题）。</p>' +
