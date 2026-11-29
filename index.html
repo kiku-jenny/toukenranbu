@@ -2379,7 +2379,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.63</div>
+        <div class="brand-sub">HONMARU KEEPER V3.64</div>
       </div>
     </div>
 
@@ -5993,7 +5993,6 @@ function cardHTML(x){
       '</div>' +
       (showEst ? estHTML(v.type, v.exp, v.fl, {k:v.k, lv:v.lv}) : '') +
       '<div class="card-actions">' +
-        (owned ? '<button class="card-btn" data-act="clone" title="再开一振同名的刀（' + padNo(baseOf(x.no)) + '-2 等）">＋分身</button>' : '') +
         '<button class="card-btn" data-act="edit">✎ 修改</button>' +
       '</div>' +
     '</div>';
@@ -6605,26 +6604,6 @@ function toggleRosterLock(){
     });
   }
 }
-/* 卡片「＋分身」：再开一振同名的刀（003 → 003-2 → 003-3…），全新空数据、跟主刀各自独立 */
-function cloneSword(no){
-  const d = curData();
-  const row = rowOf(no);
-  if(!d || !row) return;
-  if(rosterLocked()){
-    toast('刀账已锁定，先点顶部「🔓 解锁刀账」才能加分身', true); return;
-  }
-  const dupNo = nextSubNo(baseOf(no));
-  const dup = {no:dupNo, name:row.name, type:row.type, k:0, r:1, rp:0,
-               lv:1, exp:0, src:'', fl:Number(row.fl) || 0, own:1};
-  const before = d.tw.length;
-  d.tw.push(dup);
-  d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
-  pushLog({kind:'new', no:dupNo, name:dup.name,
-           changes:[{f:'roster', from:before, to:d.tw.length}]});
-  save(); renderStats(); renderFilters(); renderCatalog(); renderSidebar();
-  showSwordAfterAdd(dupNo);
-  toast('已新开「' + dup.name + '」的 No.' + padNo(dupNo) + '（Lv1 · 全新进度）');
-}
 function deleteSword(no){
   const d = curData();
   const row = rowOf(no);
@@ -6865,11 +6844,11 @@ function openAddSword(){
   aswForceNew = false;
   openModal({
     title:'＋ 新增刀剑',
-    sub:'输入编号或名称，会先查刀帐（当前 ' + poolN +
-        ' 振）：打一个字就能看到含这个字的刀，选中即按刀帐反填；都查不到再作为新刀加入。',
+    sub:'输入编号或名称查刀帐（当前 ' + poolN +
+        ' 振）。刀帐里有的：图鉴没有就补回、未拥有就标记拥有、<b>已拥有可新建多号机</b>；都没有才作为新刀加入。',
     body:
-      '<div class="asw-hint info" id="aswHint">输入编号或名称，会先查刀帐（当前 ' + poolN +
-      ' 振）；命中就反填 / 提示已在图鉴，不重复新增。</div>' +
+      '<div class="asw-hint info" id="aswHint">输入编号或名称查刀帐（当前 ' + poolN +
+      ' 振）；已拥有的刀可以在这里新建多号机。</div>' +
       '<div class="add-grid asw-main">' +
         '<label class="fld full"><span>名称</span><input type="text" id="aswName" maxlength="20" placeholder="如 小狐丸（打「小」就会列出刀帐里带小的刀）"></label>' +
         '<label class="fld"><span>编号（可留空，自动排最后）</span><input type="number" id="aswNo" min="1" max="9999" step="1" placeholder="如 003"></label>' +
@@ -6903,10 +6882,24 @@ function openAddSword(){
           const exist = d.tw.filter(function(x){ return x.no === raw.no; })[0];
           if(exist){
             if(Number(exist.own) !== 0){
-              /* 已经拥有同一振 → 开分身，全新空数据（Lv1/无经验/乱舞1），跟主刀各自独立 */
+              /* 已在图鉴内 → 新建多号机：数据取弹窗里填的（不再写死 Lv1 空数据） */
               const dupNo = nextSubNo(baseOf(raw.no));
-              const dup = {no:dupNo, name:exist.name, type:exist.type, k:0, r:1, rp:0,
-                           lv:1, exp:0, src:'', fl:Number(exist.fl) || poolFl(raw), own:1};
+              const baseOpen = isOpen(raw.no);
+              const wantK = Number($('#aswK').value) === 1;
+              const kBad = wantK && !baseOpen;             /* 基础号没开放极化，选了极也建不了 */
+              const k = wantK && baseOpen ? 1 : 0;
+              const r = clampNum($('#aswR').value, 1, RB_MAX(), 1);
+              const fl = Number(exist.fl) || poolFl(raw);
+              const cap = ranbuNeed(fl, r) || 0;
+              const left = clampNum($('#aswRp').value, 0, cap, cap);
+              const dup = {
+                no:dupNo, name:exist.name, type:exist.type, k:k, r:r,
+                rp: Math.max(0, cap - left),
+                lv: clampNum($('#aswLv').value, 1, k === 1 ? POL_MAX() : 99, 1),
+                exp: clampFloat($('#aswExp').value, 0, RES_MAX, 0),
+                src: ($('#aswSrc').value || '').trim().slice(0, 24),
+                fl: fl, own: 1
+              };
               const before = d.tw.length;
               d.tw.push(dup);
               d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
@@ -6914,7 +6907,9 @@ function openAddSword(){
                        changes:[{f:'roster', from:before, to:d.tw.length}]});
               save(); closeModal();
               showSwordAfterAdd(dupNo); renderSidebar(); renderLogs();
-              toast('已新开「' + dup.name + '」的 2 号机 No.' + padNo(dupNo) + '（Lv1 · 全新进度）');
+              toast('已新建「' + dup.name + '」的多号机 No.' + padNo(dupNo) +
+                    ' · Lv' + dup.lv + ' · 乱舞' + dup.r + (k ? ' · 极' : '') +
+                    (kBad ? '（该刀未开放极化，已按普刀建）' : ''));
               return;
             }
             exist.own = 1;
@@ -7048,14 +7043,21 @@ function openAddSword(){
       $('#aswType').value = raw.type;
       $('#aswFl').value = String(poolFl(raw));
       disableExtra(true);
-      const exist = d.tw.filter(function(x){ return x.no === raw.no; })[0];
+      const exist = d.tw.filter(function(x){ return String(x.no) === String(raw.no); })[0];
       const base = 'No.' + padNo(raw.no) + ' ' + raw.name + ' · ' + raw.type +
                    ' · ' + (poolFl(raw) ? poolFl(raw) + '花' : '花数未知');
       if(exist && Number(exist.own) !== 0){
-        box.className = 'asw-hint info';
-        box.innerHTML = '刀帐命中：<b>' + esc(base) + '</b><br>这振已经在图鉴里了。要改进度直接点卡片「✎ 修改」，这里不用再新增。';
+        /* 已在图鉴内：放开真正要填的数据字段（等级/经验/乱舞/极化/获取方式），让用户设这振多号机；
+           刀种/花数跟主刀一致、拥有状态固定已拥有，保持禁用免得改了不生效 */
+        ['aswK','aswR','aswLv','aswExp','aswSrc','aswRp'].forEach(function(id){
+          const el = $('#'+id); if(el) el.disabled = false;
+        });
+        const ownSel = $('#aswOwn'); if(ownSel){ ownSel.value = '1'; ownSel.disabled = true; }
+        box.className = 'asw-hint hit';
+        box.innerHTML = '刀帐命中：<b>' + esc(base) + '</b><br>这振已在图鉴内。点「取消」放弃，或在<b>下面填好等级 / 经验 / 乱舞</b>后点「<b>新建多号机</b>」再开一振（编号自动排成 ' +
+                        padNo(baseOf(raw.no)) + '-2 等）。';
         aswHit = {raw:raw, mode:'dup'};
-        if(saveBtn) saveBtn.textContent = '已在图鉴内';
+        if(saveBtn) saveBtn.textContent = '新建多号机';
       }else if(exist){
         box.className = 'asw-hint hit';
         box.innerHTML = '刀帐命中：<b>' + esc(base) + '</b><br>图鉴里已有这振但标着<b>未拥有</b>，保存后改成已拥有，进度不变。';
@@ -7220,8 +7222,7 @@ function bindGrid(){
     const act = e.target.closest('[data-act]');
     if(act){
       const no = noOf(act);
-      if(act.dataset.act === 'clone') cloneSword(no);
-      else if(act.dataset.act === 'edit') startEdit(no);
+      if(act.dataset.act === 'edit') startEdit(no);
       else if(act.dataset.act === 'fav') toggleFav(no);
       else if(act.dataset.act === 'favtop'){ if(topFav(no)) toast('⇈ 已一键置顶「' + (rowOf(no)||{}).name + '」'); }
       else if(act.dataset.act === 'favup'){ if(shiftFav(no,-1)) toast('已上移一位'); }
@@ -13309,6 +13310,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.64 多号机创建收进新增弹窗 · 可填数据',
+     '<p>修掉多号机三处别扭：<b>① 新建的多号机能填数据了</b>——等级 / 经验 / 乱舞 / 极化 / 获取方式都按你填的存，不再一律 Lv1 空数据。<b>② 提示说清楚</b>：输入已在图鉴内的刀，会明确提示「<b>点取消放弃，或填好数据后点新建多号机</b>」，按钮也改成「新建多号机」，不再是个看起来像禁用态的「已在图鉴内」。<b>③ 卡片上的「＋分身」按钮撤掉了</b>——它挨着「✎ 修改」太容易误点，现在多号机统一从「＋ 新增刀剑」弹窗开，编号照旧自动排 003-2 / 003-3。</p>',
+     '2026.11'],
     ['V3.63 极化进度按图鉴页口径（含二号机）',
      '<p><b>极化进度改为和图鉴页一致</b>：顶栏「极化进度」和侧栏菜单计数里，<b>已开放振数</b>不再只是数去重的基础号，而是<b>逐振按图鉴页的判断</b>——遇到二号机（如 003-2）<b>先看它的编号（基础号 003）是否开放极化</b>，开放了就计入，再算已极化 / 已开放的数量。这样有分身时进度不会再出现「2/1」这种分母偏小、超过 100% 的错乱，跟卡片上显示的「可极化」完全一致。</p>',
      '2026.11'],
