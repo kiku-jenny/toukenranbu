@@ -1786,6 +1786,10 @@
   .chg-plv{border-color:var(--line-strong);}
   .chg-plv em{font-style:normal;font-weight:700;margin-right:5px;}
   .chg-plv b{color:var(--accent-deep);}
+  /* 极199进度：达成时的全局进度推进，突出显示 */
+  .chg-p199{background:var(--tint-a);border-color:var(--accent-3);}
+  .chg-p199 em{font-style:normal;font-weight:700;margin-right:5px;color:var(--accent-deep);}
+  .chg-p199 b{color:var(--accent-deep);}
   .chg-res{background:rgba(151,112,47,.14);border-color:rgba(151,112,47,.28);color:#96702f;}
   .chg-res b{color:#a4792f;}
   .chg-res .chg-to{color:#b39a76;white-space:nowrap;}
@@ -2302,7 +2306,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.49</div>
+        <div class="brand-sub">HONMARU KEEPER V3.50</div>
       </div>
     </div>
 
@@ -3818,6 +3822,9 @@ let TPL = {ver:1, locked:0, openMax:199, ranbuMax:10,
 /* 极化等级上限 / 乱舞上限：全服统一配置，作者在模板面板里改（默认 199 / 10）。
    经验表只覆盖到 Lv199，若把极化上限调到 199 以上，超出部分按 Lv199 的满经验计。 */
 function POL_MAX(){ return clampNum(TPL.openMax, 1, 999, 199); }
+/* 是否达成「极199」：已极化且等级到极化上限。日志里「极199进度」用它统计全局达成数 */
+function isMaxed199(v){ return Number(v && v.k) === 1 && Number(v && v.lv) >= POL_MAX(); }
+function countMaxed199(d){ return ((d && d.tw) || []).filter(isMaxed199).length; }
 function RB_MAX(){ return clampNum(TPL.ranbuMax, 1, 99, 10); }
 
 function tplNorm(t){
@@ -4392,7 +4399,7 @@ function blankData(){
 }
 /* 变动日志：{id, kind, no, name, act, ses, src, date, changes:[{f, ...}], ts}
    kind = sword（图鉴字段） / ranbu（活动登记喂刀 +1） / res（资源快照变化） */
-const LOG_FIELDS = {name:'名称', type:'刀种', fl:'花数', k:'极化', r:'乱舞', rp:'乱舞进度', lv:'等级', plv:'极化等级', exp:'经验', src:'获取方式', own:'拥有状态', note:'备注', date:'日期'};
+const LOG_FIELDS = {name:'名称', type:'刀种', fl:'花数', k:'极化', r:'乱舞', rp:'乱舞进度', lv:'等级', plv:'极化等级', exp:'经验', src:'获取方式', own:'拥有状态', note:'备注', date:'日期', p199:'极199进度'};
 const LOG_KINDS = {sword:'图鉴', ranbu:'乱舞 +1', res:'资源', new:'新刀', del:'删除'};
 /* 日志最多留这么多条，超出把最旧的挤掉。只影响明细与每日统计的历史，图鉴 / 资源数据不受影响 */
 const LOG_MAX = 2000;
@@ -6222,7 +6229,7 @@ function commitEdit(no){
     });
   }
   Object.keys(LOG_FIELDS).forEach(function(f){
-    if(f === 'r' || f === 'rp' || f === 'plv' || f === 'date') return;   // 乱舞并成一条、极化等级下面单独算、日期只属于资源记录
+    if(f === 'r' || f === 'rp' || f === 'plv' || f === 'date' || f === 'p199') return;   // 乱舞/极化等级/日期/极199进度都单独算，不走通用比较
     const a = before[f], b = next[f];
     const same = (f === 'src' || f === 'name' || f === 'type' || f === 'note') ? String(a) === String(b) : Number(a) === Number(b);
     if(!same) changes.push({f:f, from:a, to:b});
@@ -6233,8 +6240,14 @@ function commitEdit(no){
     const pA = polarLvOf(before), pB = polarLvOf(next);
     if(pA !== pB) changes.push({f:'plv', from:pA, to:pB});
   }
+  /* 极199进度：这振刀达成/跌出「已极化且等级到上限」时，全局达成数 ±1，
+     在日志里补一条「极199进度 X→Y」。此刻 row 还是旧值，先数一遍作为 from；
+     Object.assign 后再数一遍作为 to，只有跨过门槛才记。 */
+  const p199Before = countMaxed199(d);
   Object.assign(row, next);
   delete ui.edit[no];
+  const p199After = countMaxed199(d);
+  if(p199After !== p199Before) changes.push({f:'p199', from:p199Before, to:p199After});
 
   if(changes.length){
     if(!Array.isArray(d.logs)) d.logs = [];
@@ -6381,6 +6394,7 @@ function applyBatch(mode, val){
   const clearRp = mode === 'r' && !!($('#obRp') && $('#obRp').checked);
   if(!Array.isArray(d.logs)) d.logs = [];
   let changed = 0, skipped = 0;
+  let batchP199 = countMaxed199(d);   /* 批量切极会连续改动全局极199达成数，逐振记进度 */
   nos.forEach(function(no){
     const row = rowOf(no);
     if(!row) return;
@@ -6411,6 +6425,8 @@ function applyBatch(mode, val){
       row.r = val; row.rp = rp;
     }
     changed++;
+    const nowP199 = countMaxed199(d);
+    if(nowP199 !== batchP199){ changes.push({f:'p199', from:batchP199, to:nowP199}); batchP199 = nowP199; }
     d.logs.unshift({id:uid(), no:no, name:row.name,
                     kind:(mode === 'r' ? 'ranbu' : 'sword'), changes:changes, ts:Date.now()});
   });
@@ -7561,6 +7577,9 @@ function logFlat(l){
     if(c.f === 'plv'){
       return '极化等级 Lv ' + (Number(c.from) || 0) + '→Lv ' + (Number(c.to) || 0);
     }
+    if(c.f === 'p199'){
+      return '极199进度 ' + (Number(c.from) || 0) + '→' + (Number(c.to) || 0);
+    }
     return LOG_FIELDS[c.f] + ' ' + logVal(c.f, c.from) + '→' + logVal(c.f, c.to);
   }).join('  ');
 }
@@ -7586,6 +7605,11 @@ function logChangeHTML(c, kind){
   if(c.f === 'plv'){
     const a = Number(c.from) || 0, b = Number(c.to) || 0;
     return '<span class="chg chg-plv"><em>极化等级</em> <s>Lv ' + a + '</s> → <b>Lv ' + b + '</b></span>';
+  }
+  if(c.f === 'p199'){
+    const a = Number(c.from) || 0, b = Number(c.to) || 0;
+    return '<span class="chg chg-p199"><em>极199进度</em> <s>' + a + '</s> → <b>' + b + '</b>' +
+           (b > a ? ' 🎉' : '') + '</span>';
   }
   if(c.f === 'res'){
     const it = resItemOf(c.key);
@@ -12847,6 +12871,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.50 达成极199 · 日志记一笔进度',
+     '<p>某振刀编辑（或批量切极）后<b>新达成「已极化 + Lv199」</b>时，变动日志里会多一条醒目的「<b>极199进度 X→Y</b>」——X/Y 是当时全服已极199的振数，和顶栏进度同一个口径。跌出极199也会如实记一笔（如 4→3），方便追溯。</p>',
+     '2026.11'],
     ['V3.49 编辑卡片回归正常大小 · 按钮照样清爽',
      '<p>上一版把编辑卡片撑满整行，确实又大又空。这版让卡片<b>回到正常两列宽度</b>，不再撑大；同时把「固定 / 删除」收进右上角当小角标，吸顶操作栏只留<b>取消 / 保存</b>两个按钮平分——卡片不放大，按钮也不挤成小条。</p>',
      '2026.11'],
