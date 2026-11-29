@@ -825,6 +825,8 @@
   .tr-bar-track.lv100 i{background:linear-gradient(90deg,#7bb98a,#3f8f5c);}
   .tr-bar-val{font-size:11.5px;color:var(--ink);font-family:ui-monospace,Menlo,monospace;white-space:nowrap;}
   .tr-sep{height:1px;background:var(--line);margin:12px 0 10px;}
+  .tr-base{font-size:11px;color:var(--muted);margin:-2px 0 8px;line-height:1.7;}
+  .tr-base b{color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-weight:700;}
   .tr-stat{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--sub);padding:4px 0;}
   .tr-stat-l{width:150px;flex:0 0 150px;color:var(--sub);}
   .tr-chip{
@@ -847,8 +849,10 @@
   .tr-sort-btn:hover{border-color:var(--accent);}
   .tr-sort-btn.on{background:var(--accent-deep);color:#fff;border-color:var(--accent-deep);font-weight:700;}
   .tr-dt-no{font-size:10.5px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;flex:0 0 24px;text-align:right;}
-  .tr-dt-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:7px;}
+  .tr-dt-row{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:7px;}
   .tr-dt-row.fav{border-color:#e6cd96;background:linear-gradient(90deg,rgba(217,164,65,.1),var(--surface));box-shadow:inset 0 0 0 1px #f0dfb6;}
+  .tr-dt-line1{display:flex;align-items:center;gap:7px;}
+  .tr-dt-line2{display:flex;align-items:center;gap:8px;padding-left:24px;flex-wrap:wrap;}
   .tr-dt-star{color:#c9c9c9;font-size:15px;flex:0 0 16px;}
   .tr-dt-row.fav .tr-dt-star{color:#d9a441;text-shadow:0 1px 5px rgba(217,164,65,.5);}
   .tr-dt-name{flex:1;font-size:12.5px;color:var(--ink);font-weight:600;}
@@ -2371,7 +2375,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.56</div>
+        <div class="brand-sub">HONMARU KEEPER V3.57</div>
       </div>
     </div>
 
@@ -2698,7 +2702,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>🎯 练级统计 · 各刀种极199进度</h2>
-          <p>先看<b>全部刀种总进度</b>，再按<b>刀种</b>看每振刀练到 <b>极199 / 极100</b> 的进度。数字都是 <b>分子/分母</b> 的数量（不是百分比），点分子可查看<b>满足该条件的具体刀</b>——列表带<b>编号</b>、可<b>按极化等级高低或刀账顺序排序</b>、可<b>翻页</b>（只看不改，图鉴里★收藏的会标金同步显示）。</p>
+          <p>先看<b>全部刀种总进度</b>，再按<b>刀种</b>看每振刀练到 <b>极199 / 极100</b> 的进度。点数字可查看<b>满足该条件的具体刀</b>——每把刀分两行显示（刀名·编号·极化 / 等级·经验），带<b>编号</b>、可<b>排序</b>、可<b>翻页</b>（只看不改，图鉴里★收藏的会标金同步显示）。</p>
           <p class="tr-intro" id="trIntro"></p>
         </div>
         <div class="tr-grid" id="trGrid"></div>
@@ -8756,13 +8760,17 @@ function trStats(type){
     tplTotal: tpl.length                                  /* ⑨ 模板中总刀数 */
   };
 }
-/* a/b 数量：分子可点看详情，分母是纯数量（不再显示百分比）。
-   denLab 写清分母含义（如「我拥有的刀」「模板已极化」「模板总数」）。 */
+/* 满足条件的可点数字（详情用）；den 为分母，denLab 写清分母含义 */
 function trAB(num, den, denLab, key){
   return '<span class="tr-ab"><button class="tr-chip' + (num === 0 ? ' zero' : '') +
          '" data-tr="' + key + '" title="查看这 ' + num + ' 振刀">' + num + '</button>' +
          '<span class="tr-b">/' + den + '</span>' +
          '<span class="tr-lab">' + denLab + '</span></span>';
+}
+/* 只显示满足条件的可点数字，不带 /分母 */
+function trCount(num, key){
+  return '<button class="tr-chip' + (num === 0 ? ' zero' : '') +
+         '" data-tr="' + key + '" title="查看这 ' + num + ' 振刀">' + num + '</button>';
 }
 function renderTraining(){
   const grid = $('#trGrid');
@@ -8770,8 +8778,8 @@ function renderTraining(){
   const MAX = POL_MAX();
   const intro = $('#trIntro');
   if(intro){
-    intro.innerHTML = '每个数字都写成 <b>分子/分母</b> 的数量（<b>不是百分比</b>）：分子=符合条件的刀数（<b>点它可看具体刀</b>），分母见后面的小字说明。' +
-      '「我拥有的刀」=个人图鉴里已拥有的刀（不分普/极，含自定义新增）；「模板已极化」=模板中该范围已开放极化的刀；「模板总数」=模板中的刀（<b>个人新增但不在模板里的刀只算进「我拥有的刀」</b>）。' +
+    intro.innerHTML = '点数字可查看<b>满足该条件的具体刀</b>（带编号、可排序、可翻页，只看不改）。' +
+      '<b>刀账总数</b>=刀账里的刀，<b>已开放极化</b>=刀账里已开放极化的刀，<b>已拥有</b>=个人图鉴里已拥有的刀（不分普/极，含自定义新增；新增刀只算进「已拥有」）。' +
       '达极199 = 极化等级 ≥ <b>' + MAX + '</b>，达极100 = 极化等级 ≥ <b>100</b>（未极化按经验折算成极化等级再比）。';
   }
   /* 第一张卡是「全部刀种」总进度，后面每个刀种一张 */
@@ -8782,24 +8790,20 @@ function renderTraining(){
     const type = item.type, isAll = type === '__all__';
     const s = trStats(type), b = s.buckets;
     const p199 = b.p_199.length, p100 = b.p_ge100.length;
-    /* 每个统计行：分子(可点)/分母(我拥有的刀) + /分母(模板已极化) */
+    /* 下面 4 条：只显示满足条件的数字，不再带 /分母 */
     function line(label, arr, key){
       return '<div class="tr-stat"><span class="tr-stat-l">' + label + '</span>' +
-        trAB(arr.length, s.total, '我拥有', key) +
-        trAB(arr.length, s.tplPolarOpen, '模板极化', key) + '</div>';
+        trCount(arr.length, key) + '</div>';
     }
     return '<div class="tr-card' + (isAll ? ' tr-total-card' : '') + '" data-type="' + type + '">' +
       '<div class="tr-head"><span class="tr-kind">' + item.name + '</span></div>' +
-      '<div class="tr-stat" style="margin-top:-4px;padding-top:0;"><span class="tr-stat-l" style="color:var(--muted);">范围基数</span>' +
-        '<span class="tr-ab">模板总数 <b>' + s.tplTotal + '</b></span>' +
-        '<span class="tr-ab">模板已极化 <b>' + s.tplPolarOpen + '</b></span>' +
-        '<span class="tr-ab">我拥有 <b>' + s.total + '</b></span></div>' +
+      '<div class="tr-base">刀账总数 <b>' + s.tplTotal + '</b> · 已开放极化 <b>' + s.tplPolarOpen + '</b> · 已拥有 <b>' + s.total + '</b></div>' +
       '<div class="tr-bar-row"><span class="tr-bar-lab">极199</span>' +
         '<span class="tr-bar-track"><i style="width:' + Math.min(100, s.tplTotal ? p199 / s.tplTotal * 100 : 0) + '%"></i></span>' +
-        '<span class="tr-bar-val">' + trAB(p199, s.tplTotal, '模板总数', 'p_199') + '</span></div>' +
+        '<span class="tr-bar-val">' + trAB(p199, s.tplTotal, '刀账总数', 'p_199') + '</span></div>' +
       '<div class="tr-bar-row"><span class="tr-bar-lab">极100</span>' +
         '<span class="tr-bar-track lv100"><i style="width:' + Math.min(100, s.tplTotal ? p100 / s.tplTotal * 100 : 0) + '%"></i></span>' +
-        '<span class="tr-bar-val">' + trAB(p100, s.tplTotal, '模板总数', 'p_ge100') + '</span></div>' +
+        '<span class="tr-bar-val">' + trAB(p100, s.tplTotal, '刀账总数', 'p_ge100') + '</span></div>' +
       '<div class="tr-sep"></div>' +
       line('已极化·未达极199', b.p_lt199, 'p_lt199') +
       line('已极化·未达极100', b.p_lt100, 'p_lt100') +
@@ -8852,13 +8856,17 @@ function openTrainingDetail(key, type){
           const fav = Number(x.fav) === 1;
           const plv = trPolarLv(x), k = Number(x.k) === 1;
           return '<div class="tr-dt-row' + (fav ? ' fav' : '') + '">' +
-            '<span class="tr-dt-no">' + seq + '.</span>' +
-            '<span class="tr-dt-star">★</span>' +
-            '<span class="tr-dt-name">' + esc(x.name) + '<small>No.' + String(x.no).padStart(3, '0') + '</small></span>' +
-            '<span class="tr-dt-k' + (k ? ' k1' : '') + '">' + (k ? '极' : '普') + '</span>' +
-            '<span class="tr-dt-lv">' + (plv >= MAX ? '极MAX' : '极' + plv) +
-              (k ? '' : ' · Lv' + (Number(x.lv) || 0)) + '</span>' +
-            '<span class="tr-dt-exp">经验 ' + fmtNum(x.exp) + '</span>' +
+            '<div class="tr-dt-line1">' +
+              '<span class="tr-dt-no">' + seq + '.</span>' +
+              '<span class="tr-dt-star">★</span>' +
+              '<span class="tr-dt-name">' + esc(x.name) + '<small>No.' + String(x.no).padStart(3, '0') + '</small></span>' +
+              '<span class="tr-dt-k' + (k ? ' k1' : '') + '">' + (k ? '极' : '普') + '</span>' +
+            '</div>' +
+            '<div class="tr-dt-line2">' +
+              '<span class="tr-dt-lv">' + (plv >= MAX ? '极MAX' : '极' + plv) +
+                (k ? '' : ' · Lv' + (Number(x.lv) || 0)) + '</span>' +
+              '<span class="tr-dt-exp">经验 ' + fmtNum(x.exp) + '</span>' +
+            '</div>' +
             '</div>';
         }).join('')
       : '<p class="muted" style="margin:8px 0;">这里目前没有满足条件的刀。</p>';
@@ -13173,6 +13181,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.57 练级统计再精简 · 详情两行 · 名称统一',
+     '<p>按你的意见把练级统计再收一收：<b>①点数字看详情时，每把刀分两行</b>——第一行「编号 · 星标 · 刀名 · 刀账编号 · 极/普」，第二行「极化等级 · 经验」。②每张卡的<b>范围基数合到一行</b>（刀账总数 · 已开放极化 · 已拥有），不再占两栏。③下面 4 条统计<b>只留满足条件的数字</b>，去掉后面冗余的「/我拥有」「/模板极化」。④名称统一：<b>模板总数→刀账总数、模板已极化→已开放极化、我拥有→已拥有</b>。排序、翻页、★标金都照旧。</p>',
+     '2026.11'],
     ['V3.56 练级统计：加总进度 · 数量写清 a/b · 详情可排序翻页',
      '<p>练级统计页按你的要求重做：<b>①最上面加「全部刀种 · 总进度」卡</b>，把 8 个刀种合起来看极199/极100。<b>②不再显示百分比</b>，每个数字都写成明确的 <b>分子/分母</b> 数量，分母用小字写清是「我拥有 / 模板极化 / 模板总数」，一眼知道几振比几振。<b>③标签不用①②这种编号</b>，改成「已极化·未达极199」这类文字。<b>④点数字看详情时每把刀带编号</b>，并可<b>按极化等级低→高、高→低或刀账顺序排序</b>、<b>翻页</b>查看（极化等级口径含未极化刀按经验折算）。★收藏的刀仍标金同步。</p>',
      '2026.11'],
