@@ -1790,6 +1790,9 @@
   .chg-p199{background:var(--tint-a);border-color:var(--accent-3);}
   .chg-p199 em{font-style:normal;font-weight:700;margin-right:5px;color:var(--accent-deep);}
   .chg-p199 b{color:var(--accent-deep);}
+  /* 切极那条等级：两端都按极化口径显示，弱化箭头避免误读成掉级 */
+  .chg-kconv em{font-style:normal;font-weight:700;margin-right:5px;}
+  .chg-kconv b{color:var(--accent-deep);}
   .chg-res{background:rgba(151,112,47,.14);border-color:rgba(151,112,47,.28);color:#96702f;}
   .chg-res b{color:#a4792f;}
   .chg-res .chg-to{color:#b39a76;white-space:nowrap;}
@@ -2306,7 +2309,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.51</div>
+        <div class="brand-sub">HONMARU KEEPER V3.52</div>
       </div>
     </div>
 
@@ -7584,7 +7587,7 @@ function logFlat(l){
   }).join('  ');
 }
 /* 单条变动渲染成 chip：乱舞 +1 / 资源增减 / 图鉴字段 */
-function logChangeHTML(c, kind){
+function logChangeHTML(c, kind, l){
   if(c.f === 'ranbu'){
     const r = Number(c.r) || 1, r2 = Number(c.r2) || r;
     const rp = Number(c.rp) || 0, rp2 = Number(c.rp2) || 0;
@@ -7617,6 +7620,30 @@ function logChangeHTML(c, kind){
     const txt = dv > 0 ? '+' + fmtNum(dv) : (dv < 0 ? '-' + fmtNum(-dv) : '0');
     return '<span class="chg chg-res">' + it.icon + ' ' + esc(it.name) + ' <b>' + txt + '</b>' +
            ' <span class="chg-to">→ ' + fmtNum(c.to) + '</span></span>';
+  }
+  /* 切极（k 变化）那条：等级 from 是普刀等级、to 是极化等级，两套口径数字
+     没法直接比（普99→极72 其实没掉级）。把两侧都换算成「极化等级」来显示：
+     普刀那侧按经验折算并标「(普)」，极化那侧直接取等级，于是显示成
+     「(普)极72 → 极72」，两端同口径一眼能比对。 */
+  if(c.f === 'lv' && l && Array.isArray(l.changes)){
+    const kc = l.changes.filter(function(x){ return x.f === 'k'; })[0];
+    const isConv = kc && Number(kc.from) !== Number(kc.to);
+    if(isConv){
+      const ec = l.changes.filter(function(x){ return x.f === 'exp'; })[0];
+      const row = rowOf(l.no) || {};
+      /* 任一侧都换算成极化等级：极刀直接取等级，普刀按那一侧的经验折算 */
+      function sidePol(k, lvVal, expVal){
+        if(Number(k) === 1) return (Number(lvVal) || 0);
+        const x = Object.assign({}, row, {k:0, lv:lvVal});
+        if(expVal !== undefined && expVal !== null) x.exp = expVal;
+        return polarLvOf(x);
+      }
+      const fromPol = sidePol(kc.from, c.from, ec ? ec.from : undefined);
+      const toPol   = sidePol(kc.to,   c.to,   ec ? ec.to   : undefined);
+      const tag = function(k, v){ return (Number(k) === 0 ? '(普)极' : '极') + (Number(v) || 0); };
+      return '<span class="chg chg-kconv"><em>等级</em> ' + tag(kc.from, fromPol) +
+             ' → ' + tag(kc.to, toPol) + '</span>';
+    }
   }
   return '<span class="chg">' + LOG_FIELDS[c.f] + ' <s>' + esc(logVal(c.f, c.from)) + '</s> → <b>' +
          esc(logVal(c.f, c.to)) + '</b></span>';
@@ -7795,7 +7822,7 @@ function renderLogs(){
   wrap.hidden = false;
 
   body.innerHTML = rows.map(function(l, i){
-    const chips = l.changes.map(function(c){ return logChangeHTML(c, l.kind); }).join('');
+    const chips = l.changes.map(function(c){ return logChangeHTML(c, l.kind, l); }).join('');
     const actName = l.kind === 'res' ? (l.act || '') : logActOf(l);
     const actShort = actName.replace(/（[^）]*）/g, '');
     let nameCell, actCell;
@@ -8432,7 +8459,7 @@ function openDayLogs(no, cnt, kind){
       /* 看一天就只写时分秒；看一段带上月 / 日，免得分不清是哪天 */
       const t = same ? full.slice(11) : (full.slice(5, 10).replace('-', '/') + ' ' + full.slice(11, 16));
       /* 这一条的变动：和日志页一样的 chip + 这振这一条的4类增量 */
-      const chips = (l.changes || []).filter(keepC).map(function(c){ return logChangeHTML(c, l.kind); }).join('');
+      const chips = (l.changes || []).filter(keepC).map(function(c){ return logChangeHTML(c, l.kind, l); }).join('');
       const dd = dayRowDeltas(l);
       const cell = function(v, label){
         if(!v) return '';
@@ -12879,6 +12906,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.52 切极等级改成同口径显示 · 一眼可比',
+     '<p>接着上一版：切极那条日志的等级现在<b>两端都按极化口径显示</b>——普刀那侧按经验折算并标注「(普)」，于是「普99→极72」显示成「<b>(普)极72 → 极72</b>」，不再是一个普刀等级配一个极化等级、没法比对。每日统计的等级经验明细和日志页同步生效；极→普方向也对称显示。</p>',
+     '2026.11'],
     ['V3.51 切极不再算成「掉级 / 掉经验」',
      '<p>切极时「普99→极72」是普刀经验换成极化口径（要扣掉极化门槛），同一批经验换套刻度，等级数本就不能直接相减。之前明细弹窗把它算成了「-27 等级 / -648,800 经验」，跟汇总的 0 自相矛盾。现在明细与日志页都按汇总口径处理：<b>切极那条只如实显示「普→极、等级 99→72、经验…」，不再记涨跌数字</b>；真正升级 / 涨经验照常统计。</p>',
      '2026.11'],
