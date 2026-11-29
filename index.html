@@ -2309,7 +2309,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.52</div>
+        <div class="brand-sub">HONMARU KEEPER V3.53</div>
       </div>
     </div>
 
@@ -8553,12 +8553,23 @@ function dayLvHTML(r){
   };
 
   if(r.polar){
-    const from = r.polarFrom !== null ? r.polarFrom : '?';
     const to = r.polarLv !== null ? r.polarLv : (row.lv || '?');
+    /* 切极前后是同一批经验换口径（普99→极72 其实没掉级），普刀那侧按经验
+       折算成极化等级显示，两端都带「极」才可比：(普)极72 → 极72。
+       优先取那条切极日志里记下的切极前累计经验，老日志回退按卡面等级折算。 */
+    const kcLog = (curData().logs || []).filter(function(l){
+      return Number(l.no) === r.no && (l.changes || []).some(function(c){
+        return c.f === 'k' && Number(c.from) !== Number(c.to);
+      });
+    })[0];
+    const ec = kcLog && (kcLog.changes || []).filter(function(c){ return c.f === 'exp'; })[0];
+    const beforeX = Object.assign({}, row, {k:0, lv:r.polarFrom});
+    if(ec && ec.from !== undefined && ec.from !== null) beforeX.exp = ec.from;
+    const fromPol = polarLvOf(beforeX);
     /* 区间里先极化、后来又升级：极化那一下照写，后面的级数单独跟上 */
     const after = (r.hasLv && r.lvGain)
       ? '<span class="day-sub">极 Lv ' + r.lvFrom + ' → ' + r.lvTo + '</span>' : '';
-    return '<span class="day-lv"><b>Lv ' + from + '</b><i>→</i><b>极 Lv ' + to + '</b></span>' +
+    return '<span class="day-lv"><b>(普)极' + (Number(fromPol) || 0) + '</b><i>→</i><b>极' + to + '</b></span>' +
            '<span class="day-tag">' + (dayModeOf() === 'day' ? '当天极化' : '区间内极化') + '</span>' +
            after + deltaOf(r.lvGain);
   }
@@ -12906,6 +12917,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.53 每日统计主列表也改成同口径',
+     '<p>上一版只改了日志 / 明细弹窗里的 chip，<b>每日统计主列表那行还是「Lv 99 → 极 Lv 72」</b>。现在这行也按同一口径显示成「<b>(普)极72 → 极72</b>」：普刀那侧按切极前的累计经验折算成极化等级，两端都带「极」一眼可比；「当天极化」标记照旧。</p>',
+     '2026.11'],
     ['V3.52 切极等级改成同口径显示 · 一眼可比',
      '<p>接着上一版：切极那条日志的等级现在<b>两端都按极化口径显示</b>——普刀那侧按经验折算并标注「(普)」，于是「普99→极72」显示成「<b>(普)极72 → 极72</b>」，不再是一个普刀等级配一个极化等级、没法比对。每日统计的等级经验明细和日志页同步生效；极→普方向也对称显示。</p>',
      '2026.11'],
