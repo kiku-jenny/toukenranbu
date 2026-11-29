@@ -811,8 +811,12 @@
   .p-side small{font-size:10.5px;color:var(--muted);letter-spacing:.06em;}
 
   /* ---------- 练级统计页 ---------- */
-  .tr-intro{font-size:11.5px;color:var(--sub);line-height:1.75;margin:0 0 16px;}
+  .tr-intro{font-size:11.5px;color:var(--sub);line-height:1.75;margin:8px 0 16px;}
   .tr-intro b{color:var(--accent-deep);}
+  .tr-mode{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:4px 0 2px;}
+  .tr-mode-btn{font-size:11.5px;padding:6px 12px;border:0;background:var(--surface);color:var(--sub);cursor:pointer;transition:.15s;}
+  .tr-mode-btn + .tr-mode-btn{border-left:1px solid var(--line);}
+  .tr-mode-btn.active{background:var(--accent-2);color:var(--on-accent);font-weight:700;}
   .tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;}
   .tr-card{border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,var(--surface),var(--tint-a));padding:15px 16px 14px;}
   .tr-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
@@ -2375,14 +2379,14 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.61</div>
+        <div class="brand-sub">HONMARU KEEPER V3.62</div>
       </div>
     </div>
 
     <nav class="menu">
       <button class="menu-item active" data-tab="catalog"><i>📖</i>刀剑图鉴<span class="menu-count" id="menuCount">0/0</span></button>
       <button class="menu-item" data-tab="daily"><i>📊</i>每日统计</button>
-      <button class="menu-item" data-tab="training"><i>🎯</i>练级统计</button>
+      <button class="menu-item" data-tab="training"><i>🎯</i>练级进度</button>
       <button class="menu-item" data-tab="resources"><i>🪵</i>资源记录</button>
       <button class="menu-item" data-tab="records"><i>🎪</i>活动记录</button>
       <button class="menu-item" data-tab="actset"><i>⚙️</i>活动设置</button>
@@ -2697,12 +2701,16 @@
       </div>
     </section>
 
-    <!-- ========== 练级统计 ========== -->
+    <!-- ========== 练级进度 ========== -->
     <section id="viewTraining" class="view" hidden>
       <div class="panel">
         <div class="panel-head">
-          <h2>🎯 练级统计 · 各刀种极199进度</h2>
+          <h2>🎯 练级进度 · 各刀种极199进度</h2>
           <p>先看总进度，再按刀种看 <b>极199 / 极100</b>。经验折算达标即算，<b>未极化但经验够的刀也计入</b>。点数字看具体刀，可排序、翻页（只看不改）。</p>
+          <div class="tr-mode" id="trMode">
+            <button class="tr-mode-btn active" data-mode="tpl">刀账总数（模板）</button>
+            <button class="tr-mode-btn" data-mode="all">刀账总数（含多号机）</button>
+          </div>
           <p class="tr-intro" id="trIntro"></p>
         </div>
         <div class="tr-grid" id="trGrid"></div>
@@ -3696,7 +3704,7 @@ function idbGet(key){
     });
   });
 }
-const ui = {tab:'catalog', q:'', type:'', own:'', kiwame:'', ranbu:'', level:'', lvMin:'', lvMax:'', filterOpen:false, sort:'no', favSort:false, edit:{}, logQ:'', logKind:'', logDate:'', logPage:1, day:'', dayMode:'day', dayFrom:'', dayTo:'', dayLvSort:'lv', dayPageLv:1, dayPageRb:1};
+const ui = {tab:'catalog', q:'', type:'', own:'', kiwame:'', ranbu:'', level:'', lvMin:'', lvMax:'', filterOpen:false, sort:'no', favSort:false, edit:{}, logQ:'', logKind:'', logDate:'', logPage:1, day:'', dayMode:'day', dayFrom:'', dayTo:'', dayLvSort:'lv', dayPageLv:1, dayPageRb:1, trMode:'tpl'};
 
 function uid(){ return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function seedTw(ownVal){
@@ -3922,7 +3930,7 @@ function tplNorm(t){
                 pk: r.pk == null ? (b && b.pk ? 1 : 0) : (Number(r.pk) === 1 ? 1 : 0)};
       })
     : TPL_BUILTIN.map(function(r){ return Object.assign({}, r); });
-  rows.sort(function(a,b){ return a.no - b.no; });
+  rows.sort(function(a,b){ return cmpNo(a.no, b.no); });
   return {ver:Number(t.ver) || 0, locked:Number(t.locked) === 1 ? 1 : 0,
           openMax:clampNum(t.openMax, 1, 999, 199), ranbuMax:clampNum(t.ranbuMax, 1, 99, 10),
           rows:rows, updatedAt:Number(t.updatedAt) || 0};
@@ -3943,16 +3951,16 @@ function applyTplToData(d){
   var byNo = {};
   TPL.rows.forEach(function(t){ byNo[t.no] = t; });
   d.tw.forEach(function(x){
-    var t = byNo[Number(x.no)];
+    var t = byNo[baseOf(x.no)];   /* 分身刀按基础号取模板资料 */
     /* 刀名 / 刀种 / 花数全服统一；获取方式留给每个账号自己记，同步时不覆盖 */
     if(t){ x.name = t.name; x.type = t.type; x.fl = t.fl; }
   });
-  /* 极化开放名单也全服一致：直接按模板 pk 重建。
+  /* 极化开放名单也全服一致：按模板 pk 重建，开放状态按基础号（同一把刀的分身共享开放）。
      已经极化的刀即使模板里关了开放，也留在名单里，避免状态自相矛盾。 */
   var opens = [];
   d.tw.forEach(function(x){
-    var t = byNo[Number(x.no)];
-    if((t && Number(t.pk) === 1) || Number(x.k) === 1) opens.push(Number(x.no));
+    var b = baseOf(x.no), t = byNo[b];
+    if((t && Number(t.pk) === 1) || Number(x.k) === 1) if(opens.indexOf(b) < 0) opens.push(b);
   });
   opens.sort(function(a,b){ return a - b; });
   d.open = opens;
@@ -3961,14 +3969,14 @@ function applyTplToData(d){
      要整本刀帐用「📋 填入刀帐」自己铺。 */
   if(TPL.ver > seen && d.tw.length){
     var have = {};
-    d.tw.forEach(function(x){ have[Number(x.no)] = 1; });
+    d.tw.forEach(function(x){ have[baseOf(x.no)] = 1; });
     TPL.rows.forEach(function(t){
       if(!have[t.no]){
         d.tw.push({no:t.no, name:t.name, type:t.type, k:0, r:1, lv:1, exp:0,
                    src:t.src, fl:t.fl, rp:0, own:0, fav:0, favAt:0, note:''});
       }
     });
-    d.tw.sort(function(a,b){ return a.no - b.no; });
+    d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
     d.tplVer = TPL.ver;
   }
 }
@@ -4319,7 +4327,7 @@ function bindTplEdit(){
     /* 已经在编辑这一把：不要重绘，否则会打断正在输入的内容 */
     if(tplEditNo != null && Number(tplEditNo) === Number(no)) return;
     tplEditNo = Number(no);
-    const row = tplEdit.rows.find(function(r){ return Number(r.no) === Number(no); });
+    const row = tplEdit.rows.find(function(r){ return String(r.no) === String(no); });
     tplEditSnap = row ? {name:row.name, type:row.type, fl:row.fl, src:row.src, pk:row.pk} : null;
     renderTplPanel(true);
     /* 滚到正在编辑的行。不自动聚焦 / 全选 —— 手机上会自动弹键盘、光标乱跳，反而更容易点错 */
@@ -4393,7 +4401,7 @@ function bindTplEdit(){
     const newNo = maxNo + 1;
     const fresh = {no:newNo, name:'新刀', type:'打刀', fl:1, src:'', pk:0};
     tplEdit.rows.push(fresh);
-    tplEdit.rows.sort(function(a,b){ return a.no - b.no; });
+    tplEdit.rows.sort(function(a,b){ return cmpNo(a.no, b.no); });
     tplEditNo = newNo;   /* 新增后直接让新刀进入编辑态，省得再找 */
     tplEditSnap = {name:fresh.name, type:fresh.type, fl:fresh.fl, src:fresh.src, pk:fresh.pk};
     renderTplPanel(true);
@@ -4612,7 +4620,7 @@ function normLogs(arr){
       }
     });
     if(!changes.length) return;
-    out.push({id:l.id || uid(), kind:kind, no:Number(l.no) || 0,
+    out.push({id:l.id || uid(), kind:kind, no:normNo(l.no),
               name:String(l.name || ''), act:String(l.act || '').slice(0,40),
               ses:String(l.ses || '').slice(0,30), src:String(l.src || '').slice(0,10),
               date:/^\d{4}-\d{2}-\d{2}$/.test(String(l.date || '')) ? String(l.date) : '',
@@ -4674,13 +4682,13 @@ function fixPlaceholderExp(d){
 }
 /* 单条刀剑数据规整：名称 / 刀种允许改，编号保持不变 */
 function normRow(o, dft){
-  const base = dft || {no:Number(o && o.no) || 0, name:'未命名', type:'打刀', k:0, r:1, lv:1, exp:0, src:''};
+  const base = dft || {no:(o && o.no != null ? normNo(o.no) : 0), name:'未命名', type:'打刀', k:0, r:1, lv:1, exp:0, src:''};
   const kk = Number(o && o.k) === 1 ? 1 : 0;
   const lv = clampNum(o && o.lv, 1, kk === 1 ? POL_MAX() : 99, base.lv);
   /* 经验一律不超过 RES_MAX；普刀满级（1,927,800）之后还能继续攒，所以不再按 PU_MAX 截断 */
   const ex = clampFloat(o && o.exp, 0, RES_MAX, base.exp);
   return {
-    no: base.no,
+    no: normNo(base.no),
     name: String((o && o.name) || base.name).trim().slice(0, 20) || base.name,
     type: TYPES.indexOf(o && o.type) >= 0 ? o.type : base.type,
     k: kk,
@@ -4703,7 +4711,7 @@ function normalize(d){
   if(!d || typeof d !== 'object') d = blankData();
   const old = Array.isArray(d.tw) ? d.tw : [];
   const oldMap = {};
-  old.forEach(function(o){ if(o && o.no != null) oldMap[Number(o.no)] = o; });
+  old.forEach(function(o){ if(o && o.no != null) oldMap[String(normNo(o.no))] = o; });
   const seedRows = seedTw();
   const seedMap = {};
   seedRows.forEach(function(r){ seedMap[r.no] = r; });
@@ -4711,36 +4719,38 @@ function normalize(d){
   let out;
   if(d.roster === 1 || (Array.isArray(d.tw) && d.tw.length === 0)){
     /* 已经铺过名单（含新建的空账号）：以存档为准，删掉的刀不会自己长回来 */
-    out = old.filter(function(o){ return o && o.no != null; }).map(function(o){
-      const no = Number(o.no);
-      return normRow(o, seedMap[no] || {no:no, name:'未命名', type:'打刀', k:0, r:1, lv:1, exp:0, src:''});
+    out = old.filter(function(o){ return o && o.no != null && normNo(o.no); }).map(function(o){
+      const uid = normNo(o.no), b = baseOf(uid);
+      const seed = seedMap[b];
+      return normRow(o, seed ? Object.assign({}, seed, {no:uid}) : {no:uid, name:'未命名', type:'打刀', k:0, r:1, lv:1, exp:0, src:''});
     });
   }else{
     /* 老存档第一次打开：按内置刀帐补全一次，之后打上 roster 标记 */
     out = seedRows.map(function(row){
-      const o = oldMap[row.no];
+      const o = oldMap[String(row.no)];
       return o ? normRow(o, row) : row;
     });
-    /* 编号超出内置刀帐的刀（后续增补的）保留下来 */
+    /* 编号超出内置刀帐的刀（后续增补的）保留下来；分身刀（sub>0）也一并保留 */
     old.forEach(function(o){
       if(!o || o.no == null) return;
-      const no = Number(o.no);
-      if(!seedMap[no]) out.push(normRow(o, {no:no, name:'未命名', type:'打刀', k:0, r:1, lv:1, exp:0, src:''}));
+      const uid = normNo(o.no), b = baseOf(uid);
+      if(!uid) return;
+      if(!seedMap[b] || subOf(uid) > 0) out.push(normRow(o, {no:uid, name:'未命名', type:'打刀', k:0, r:1, lv:1, exp:0, src:''}));
     });
     d.roster = 1;
   }
-  out.sort(function(a,b){ return a.no - b.no; });
+  out.sort(function(a,b){ return cmpNo(a.no, b.no); });
   /* 老存档没有收藏时间：按编号顺序补一个很小的序号（1、2、3…），
      之后新收藏的用 Date.now()，必然排在它们后面 —— 先收藏的始终在前 */
   let fseq = 0;
   out.filter(function(x){ return Number(x.fav) === 1; })
-     .sort(function(a,b){ return a.no - b.no; })
+     .sort(function(a,b){ return cmpNo(a.no, b.no); })
      .forEach(function(x){ if(!(Number(x.favAt) > 0)) x.favAt = ++fseq; });
   out.forEach(function(x){ if(Number(x.fav) !== 1) x.favAt = 0; });
   /* 老数据里花数被存成 0 的，按内置刀帐反填一次（之后手动选的「未知」不会被覆盖） */
   if(!d.flFix){
     out.forEach(function(x){
-      const seedFl = FLOWER[Number(x.no) - 1];
+      const seedFl = FLOWER[baseOf(x.no) - 1];
       if(!(Number(x.fl) > 0) && seedFl) x.fl = seedFl;
     });
     d.flFix = 1;
@@ -4774,8 +4784,8 @@ function normalize(d){
     d.open = d.tw.filter(function(x){ return x.k === 1; }).map(function(x){ return x.no; });
   }else{
     const valid = {};
-    d.tw.forEach(function(x){ valid[x.no] = 1; });
-    d.open = d.open.map(Number).filter(function(no){ return valid[no]; });
+    d.tw.forEach(function(x){ valid[String(x.no)] = 1; });
+    d.open = d.open.map(normNo).filter(function(no){ return valid[String(no)]; });
     // 已极化的必然已开放，做一次并集，避免历史数据不一致
     d.tw.forEach(function(x){ if(x.k === 1 && d.open.indexOf(x.no) < 0) d.open.push(x.no); });
   }
@@ -5616,10 +5626,12 @@ function delAccount(){
 /* =========================================================
    图鉴
    ========================================================= */
+/* 按编号取刀：uid 唯一（主刀数字 3 / 分身 "3-2"），用字符串宽松匹配兼容 dataset 传来的字符串 */
 function rowOf(no){
   const d = curData();
-  if(!d) return null;
-  return d.tw.find(function(x){ return x.no === no; }) || null;
+  if(!d || no == null) return null;
+  const key = String(no);
+  return d.tw.find(function(x){ return String(x.no) === key; }) || null;
 }
 function openSet(){
   const d = curData();
@@ -5627,7 +5639,8 @@ function openSet(){
 }
 function isOpen(no){
   const d = curData();
-  return !!(d && Array.isArray(d.open) && d.open.indexOf(no) >= 0);
+  const b = baseOf(no);   /* 开放状态按基础号，分身共享主刀的开放状态 */
+  return !!(d && Array.isArray(d.open) && d.open.some(function(x){ return Number(x) === b; }));
 }
 /* 普刀和极刀放在同一把尺子上：都折算成「极化后」的等级 / 经验再看。
    极刀本来就在极化经验条上，用自己的经验（填了）或等级；
@@ -5667,8 +5680,8 @@ function filteredRows(){
     if(ui.own === '0' && Number(x.own) !== 0) return false;
     if(ui.kiwame === '1' && x.k !== 1) return false;
     if(ui.kiwame === '0' && x.k !== 0) return false;
-    if(ui.kiwame === 'na' && os.has(x.no)) return false;
-    if(ui.kiwame === 'open' && (!os.has(x.no) || x.k === 1)) return false;
+    if(ui.kiwame === 'na' && os.has(baseOf(x.no))) return false;
+    if(ui.kiwame === 'open' && (!os.has(baseOf(x.no)) || x.k === 1)) return false;
     if(ui.ranbu === '10' && Number(x.r) !== RB_MAX()) return false;
     if(ui.ranbu === 'under' && Number(x.r) >= RB_MAX()) return false;
     /* 等级一律按「折算极化等级」比：极刀看极化等级，普刀按经验折算后比较 */
@@ -5684,8 +5697,8 @@ function filteredRows(){
     }
     if(ui.q){
       const q = ui.q.toLowerCase();
-      const hay = (x.name + ' ' + x.no + ' ' + String(x.no).padStart(3, '0') + ' no.' + x.no +
-                   ' no.' + String(x.no).padStart(3, '0') + ' ' + x.type + ' ' + (x.src || '') +
+      const hay = (x.name + ' ' + x.no + ' ' + padNo(x.no) + ' no.' + x.no +
+                   ' no.' + padNo(x.no) + ' ' + x.type + ' ' + (x.src || '') +
                    ' ' + (x.note || '')).toLowerCase();
       if(hay.indexOf(q) < 0) return false;
     }
@@ -5696,17 +5709,17 @@ function sortedRows(list){
   const arr = list.slice();
   /* 等级 / 经验都按「折算极等级」这一套口径排，普刀才不会拿着 99 去跟极 120 比 */
   if(ui.sort === 'lvDesc') arr.sort(function(a,b){
-    return polarLvOf(b) - polarLvOf(a) || polarExpOf(b) - polarExpOf(a) || a.no - b.no;
+    return polarLvOf(b) - polarLvOf(a) || polarExpOf(b) - polarExpOf(a) || cmpNo(a.no, b.no);
   });
   else if(ui.sort === 'lvAsc') arr.sort(function(a,b){
-    return polarLvOf(a) - polarLvOf(b) || polarExpOf(b) - polarExpOf(a) || a.no - b.no;
+    return polarLvOf(a) - polarLvOf(b) || polarExpOf(b) - polarExpOf(a) || cmpNo(a.no, b.no);
   });
   else if(ui.sort === 'expDesc') arr.sort(function(a,b){
-    return polarExpOf(b) - polarExpOf(a) || polarLvOf(b) - polarLvOf(a) || a.no - b.no;
+    return polarExpOf(b) - polarExpOf(a) || polarLvOf(b) - polarLvOf(a) || cmpNo(a.no, b.no);
   });
-  else if(ui.sort === 'ranbuDesc') arr.sort(function(a,b){ return b.r - a.r || a.no - b.no; });
+  else if(ui.sort === 'ranbuDesc') arr.sort(function(a,b){ return b.r - a.r || cmpNo(a.no, b.no); });
   else if(ui.sort === 'name') arr.sort(function(a,b){ return a.name.localeCompare(b.name, 'zh'); });
-  else arr.sort(function(a,b){ return a.no - b.no; });
+  else arr.sort(function(a,b){ return cmpNo(a.no, b.no); });
   /* 收藏（置顶）的永远排最前，可以有多振；置顶之间按收藏先后排，先收藏的在前，
      同一时间收藏的（或老存档没有时间的）再按编号 */
   const favs = arr.filter(function(x){ return Number(x.fav) === 1; });
@@ -5714,7 +5727,7 @@ function sortedRows(list){
     favs.sort(function(a,b){
       const ta = Number(a.favAt) || 0;
       const tb = Number(b.favAt) || 0;
-      return ta - tb || a.no - b.no;
+      return ta - tb || cmpNo(a.no, b.no);
     });
     return favs.concat(arr.filter(function(x){ return Number(x.fav) !== 1; }));
   }
@@ -5841,7 +5854,7 @@ function renderFilters(){
   d.tw.forEach(function(x){
     if(Number(x.own) !== 0) owned++;
     if(Number(x.k) === 1) kw++; else pu++;
-    const op = os.has(x.no);
+    const op = os.has(baseOf(x.no));
     if(!op) na++;
     if(op && Number(x.k) !== 1) wait++;
     if(Number(x.r) === RB_MAX()) maxR++; else underR++;
@@ -5900,7 +5913,7 @@ function renderFilters(){
 
 function cardHTML(x){
   const long = x.name.length > 6;
-  const open = isOpen(x.no);              // 该刀是否已开放极化
+  const open = isOpen(baseOf(x.no));              // 该刀是否已开放极化
   const draft = ui.edit[x.no];
   const editing = !!draft;
   const v = editing ? draft : x;
@@ -5934,7 +5947,7 @@ function cardHTML(x){
         '<button class="fav-btn' + (fav ? ' on' : '') + '" data-act="fav" data-no="' + x.no + '"' +
           ' title="' + (fav ? (ui.favSort ? '取消置顶' : '取消置顶 · 点上方「调整置顶顺序」可排序') : '收藏置顶（可多振）') + '"' +
           ' aria-label="' + (fav ? '取消置顶' : '收藏置顶') + '" aria-pressed="' + (fav ? 'true' : 'false') + '">★</button>' +
-        '<span class="card-id">No.'+String(x.no).padStart(3,'0')+'</span>' +
+        '<span class="card-id">No.'+padNo(x.no)+'</span>' +
       '</span>' +
       '<span class="tag-wrap">' +
         (owned ? '' : '<span class="own-tag" title="还没拿到这振">未拥有</span>') +
@@ -5977,7 +5990,10 @@ function cardHTML(x){
         '<span>获取方式</span><b class="ro-src" title="'+esc(srcTxt)+'">'+(srcTxt?esc(srcTxt):'—')+'</b>' +
       '</div>' +
       (showEst ? estHTML(v.type, v.exp, v.fl, {k:v.k, lv:v.lv}) : '') +
-      '<div class="card-actions"><button class="card-btn" data-act="edit">✎ 修改</button></div>' +
+      '<div class="card-actions">' +
+        (owned ? '<button class="card-btn" data-act="clone" title="再开一振同名的刀（' + padNo(baseOf(x.no)) + '-2 等）">＋分身</button>' : '') +
+        '<button class="card-btn" data-act="edit">✎ 修改</button>' +
+      '</div>' +
     '</div>';
   }
 
@@ -6164,7 +6180,7 @@ function refreshRanbu(card, draft){
 function toggleFav(no){
   const d = curData();
   if(!d) return;
-  const row = d.tw.filter(function(x){ return x.no === no; })[0];
+  const row = d.tw.filter(function(x){ return String(x.no) === String(no); })[0];
   if(!row) return;
   const on = Number(row.fav) !== 1;
   row.fav = on ? 1 : 0;
@@ -6186,7 +6202,7 @@ function shiftFav(no, dir){
   if(!d) return false;
   const favs = d.tw.filter(function(x){ return Number(x.fav) === 1; })
                   .sort(function(a,b){ return (Number(a.favAt)||0) - (Number(b.favAt)||0); });
-  const i = favs.findIndex(function(x){ return x.no === no; });
+  const i = favs.findIndex(function(x){ return String(x.no) === String(no); });
   const j = i + dir;
   if(i < 0 || j < 0 || j >= favs.length) return false;
   const tmp = favs[i]; favs[i] = favs[j]; favs[j] = tmp;
@@ -6203,7 +6219,7 @@ function topFav(no){
   if(!d) return false;
   const favs = d.tw.filter(function(x){ return Number(x.fav) === 1; })
                   .sort(function(a,b){ return (Number(a.favAt)||0) - (Number(b.favAt)||0); });
-  const i = favs.findIndex(function(x){ return x.no === no; });
+  const i = favs.findIndex(function(x){ return String(x.no) === String(no); });
   if(i <= 0) return false;                       // 不在置顶里，或本来就在最前
   const row = favs.splice(i, 1)[0];
   favs.unshift(row);
@@ -6388,7 +6404,7 @@ function openBatch(mode){
     const dim = mode === 'own' && Number(x.own) === 0;
     return '<label class="ob-item">' +
       '<input type="checkbox" class="ob-cb" value="' + x.no + '" checked>' +
-      '<span class="ob-no">' + String(x.no).padStart(3, '0') + '</span>' +
+      '<span class="ob-no">' + padNo(x.no) + '</span>' +
       '<span class="ob-name">' + esc(x.name) + (Number(x.k) === 1 ? '<i class="ob-k">极</i>' : '') + '</span>' +
       '<span class="ob-st ' + (dim ? 'off' : 'on') + '">' + esc(cfg.txt(cfg.get(x))) + '</span>' +
     '</label>';
@@ -6469,7 +6485,7 @@ function applyBatch(mode, val){
   const cfg = BATCH_MODES[mode];
   if(!d || !cfg) return;
   const nos = $$('#obList .ob-cb').filter(function(el){ return el.checked; })
-    .map(function(el){ return Number(el.value); });
+    .map(function(el){ return normNo(el.value); }).filter(Boolean);
   if(!nos.length){ toast('先勾选要设置的刀剑', true); return; }
   const clearRp = mode === 'r' && !!($('#obRp') && $('#obRp').checked);
   if(!Array.isArray(d.logs)) d.logs = [];
@@ -6587,6 +6603,26 @@ function toggleRosterLock(){
     });
   }
 }
+/* 卡片「＋分身」：再开一振同名的刀（003 → 003-2 → 003-3…），全新空数据、跟主刀各自独立 */
+function cloneSword(no){
+  const d = curData();
+  const row = rowOf(no);
+  if(!d || !row) return;
+  if(rosterLocked()){
+    toast('刀账已锁定，先点顶部「🔓 解锁刀账」才能加分身', true); return;
+  }
+  const dupNo = nextSubNo(baseOf(no));
+  const dup = {no:dupNo, name:row.name, type:row.type, k:0, r:1, rp:0,
+               lv:1, exp:0, src:'', fl:Number(row.fl) || 0, own:1};
+  const before = d.tw.length;
+  d.tw.push(dup);
+  d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
+  pushLog({kind:'new', no:dupNo, name:dup.name,
+           changes:[{f:'roster', from:before, to:d.tw.length}]});
+  save(); renderStats(); renderFilters(); renderCatalog(); renderSidebar();
+  showSwordAfterAdd(dupNo);
+  toast('已新开「' + dup.name + '」的 No.' + padNo(dupNo) + '（Lv1 · 全新进度）');
+}
 function deleteSword(no){
   const d = curData();
   const row = rowOf(no);
@@ -6598,14 +6634,13 @@ function deleteSword(no){
   }
   openModal({
     title:'删除刀剑',
-    sub:'会从当前账号的图鉴里移除「' + row.name + '」（No.' + String(no).padStart(3,'0') + '）。',
+    sub:'会从当前账号的图鉴里移除「' + row.name + '」（No.' + padNo(no) + '）。',
     body:'<p style="font-size:12px;color:var(--sub);margin:0;">它的极化、等级等数据会一起删除，变动记录不受影响。此操作无法撤销。</p>',
     actions:[
       {text:'取消', cls:'btn', onClick:closeModal},
       {text:'确认删除', cls:'btn primary', onClick:function(){
         const before = d.tw.length;
-        d.tw = d.tw.filter(function(x){ return x.no !== no; });
-        d.open = (d.open || []).filter(function(n){ return n !== no; });
+        d.tw = d.tw.filter(function(x){ return String(x.no) !== String(no); });
         delete ui.edit[no];
         pushLog({kind:'del', no:no, name:row.name,
                  changes:[{f:'roster', from:before, to:d.tw.length}]});
@@ -6621,11 +6656,11 @@ function fillFlowerAll(){
   const d = curData();
   if(!d) return;
   const miss = d.tw.filter(function(x){
-    return !(Number(x.fl) > 0) && FLOWER[Number(x.no) - 1];
+    return !(Number(x.fl) > 0) && FLOWER[baseOf(x.no) - 1];
   });
   if(!miss.length){ toast(d.tw.length ? '图鉴里的刀都有花数了 🌸' : '图鉴里还没有刀，先新增一振吧'); return; }
   const sample = miss.slice(0, 6).map(function(x){
-    return '「' + x.name + '」' + FLOWER[x.no - 1] + '花';
+    return '「' + x.name + '」' + FLOWER[baseOf(x.no) - 1] + '花';
   }).join('、');
   openModal({
     title:'🌸 补全花数',
@@ -6636,7 +6671,7 @@ function fillFlowerAll(){
     actions:[
       {text:'取消', cls:'btn', onClick:closeModal},
       {text:'补全 ' + miss.length + ' 振', cls:'btn primary', onClick:function(){
-        miss.forEach(function(x){ x.fl = FLOWER[x.no - 1]; });
+        miss.forEach(function(x){ x.fl = FLOWER[baseOf(x.no) - 1]; });
         save(); closeModal();
         renderCatalog(); renderStats(); renderFilters(); renderSidebar();
         toast('已按刀帐补全 ' + miss.length + ' 振的花数');
@@ -6706,7 +6741,7 @@ function rosterPool(){
                 k:Number(x.k) === 1 ? 1 : 0, fl:Number(x.fl) || 0, custom:true});
     });
   }
-  out.sort(function(a, b){ return a.no - b.no; });
+  out.sort(function(a, b){ return cmpNo(a.no, b.no); });
   return out;
 }
 function poolByNo(no){
@@ -6739,7 +6774,53 @@ function rawOfInput(no, name){
   if(n >= 1) return poolByNo(n);
   return null;
 }
-function padNo(no){ return String(no).padStart(3, '0'); }
+/* ---------- 编号工具：多号机 ----------
+   no 是每振刀的唯一标识：主刀 = 数字 3（兼容老数据），分身 = 字符串 "3-2"（2 号机）、"3-3"（3 号机）…。
+   基础号（模板编号）用 baseOf 取，分身序号用 subOf 取；显示编号统一走 padNo。 */
+/* 编号规范化：数字保留；"3-2"/"003-2" 统一成 "3-2"（基础号去前导零）；非法归 0 */
+function normNo(no){
+  const s = String(no == null ? '' : no).trim();
+  if(/^\d+$/.test(s)) return Number(s);
+  const m = /^(\d+)-(\d+)$/.exec(s);
+  if(m){ const b = Number(m[1]), sub = Number(m[2]); return (b > 0 && sub > 0) ? String(b) + '-' + sub : 0; }
+  return 0;
+}
+function baseOf(no){                       /* 3 → 3；"3-2" → 3；"003-2" → 3 */
+  const s = String(no == null ? '' : no).split('-')[0];
+  const n = Number(s);
+  return n > 0 ? n : 0;
+}
+function subOf(no){                        /* 3 → 0；"3-2" → 2 */
+  const s = String(no == null ? '' : no);
+  const i = s.indexOf('-');
+  if(i < 0) return 0;
+  const n = Number(s.slice(i + 1));
+  return n > 0 ? n : 0;
+}
+function uidOf(base, sub){                 /* 3,0 → 3；3,2 → "3-2" */
+  const b = Number(base) || 0, s = Number(sub) || 0;
+  return s > 0 ? String(b) + '-' + s : b;
+}
+function cmpNo(a, b){                      /* 编号排序：先基础号、再分身序号 */
+  const d = baseOf(a) - baseOf(b);
+  return d || (subOf(a) - subOf(b));
+}
+function padNo(no){                        /* 3 → "003"；"3-2" → "003-2" */
+  const b = baseOf(no), s = subOf(no);
+  return String(b).padStart(3, '0') + (s > 0 ? '-' + s : '');
+}
+/* 给基础号分配下一个空闲分身号：从 2 起，跳开已被占用的序号 */
+function nextSubNo(base){
+  const d = curData();
+  const b = Number(base) || 0;
+  const used = {};
+  if(d && Array.isArray(d.tw)) d.tw.forEach(function(x){
+    if(baseOf(x.no) === b && subOf(x.no) > 0) used[subOf(x.no)] = 1;
+  });
+  let s = 2;
+  while(used[s]) s++;
+  return uidOf(b, s);
+}
 
 let aswHit = null;
 let aswForceNew = false;
@@ -6815,13 +6896,24 @@ function openAddSword(){
         const name = ($('#aswName').value || '').trim();
         const raw = rawOfInput($('#aswNo').value, name);
 
-        /* ① 刀帐里有的刀：不新增，补回 / 改状态 */
+        /* ① 刀帐里有的刀：未拥有就标记拥有；已拥有再加就是新开一振分身（003-2 / 003-3…） */
         if(raw){
           const exist = d.tw.filter(function(x){ return x.no === raw.no; })[0];
           if(exist){
             if(Number(exist.own) !== 0){
-              toast('图鉴里已经有「' + exist.name + '」了，直接点卡片「✎ 修改」就能改');
-              closeModal(); return;
+              /* 已经拥有同一振 → 开分身，全新空数据（Lv1/无经验/乱舞1），跟主刀各自独立 */
+              const dupNo = nextSubNo(baseOf(raw.no));
+              const dup = {no:dupNo, name:exist.name, type:exist.type, k:0, r:1, rp:0,
+                           lv:1, exp:0, src:'', fl:Number(exist.fl) || poolFl(raw), own:1};
+              const before = d.tw.length;
+              d.tw.push(dup);
+              d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
+              pushLog({kind:'new', no:dupNo, name:dup.name,
+                       changes:[{f:'roster', from:before, to:d.tw.length}]});
+              save(); closeModal();
+              showSwordAfterAdd(dupNo); renderSidebar(); renderLogs();
+              toast('已新开「' + dup.name + '」的 2 号机 No.' + padNo(dupNo) + '（Lv1 · 全新进度）');
+              return;
             }
             exist.own = 1;
             if(!(Number(exist.fl) > 0)) exist.fl = poolFl(raw);
@@ -6836,7 +6928,7 @@ function openAddSword(){
                          own: Number($('#aswOwn').value) === 1 ? 1 : 0};
             const before = d.tw.length;
             d.tw.push(row);
-            d.tw.sort(function(a,b){ return a.no - b.no; });
+            d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
             if(!Array.isArray(d.open)) d.open = [];
             if(raw.k === 1 && d.open.indexOf(raw.no) < 0) d.open.push(raw.no);
             pushLog({kind:'new', no:row.no, name:row.name,
@@ -6853,7 +6945,7 @@ function openAddSword(){
         if(!name){ toast('请先填写刀剑名称', true); $('#aswName').focus(); return; }
         const noV = ($('#aswNo').value || '').trim();
         const no = noV ? clampNum(noV, 1, 9999, nextNo) : nextNo;
-        if(d.tw.some(function(x){ return x.no === no; })){
+        if(d.tw.some(function(x){ return String(x.no) === String(no); })){
           toast('编号 No.' + padNo(no) + ' 已被占用，换一个或留空自动排', true); return;
         }
         const k = Number($('#aswK').value) === 1 ? 1 : 0;
@@ -6876,7 +6968,7 @@ function openAddSword(){
         })();
         const before = d.tw.length;
         d.tw.push(row);
-        d.tw.sort(function(a,b){ return a.no - b.no; });
+        d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
         if(!Array.isArray(d.open)) d.open = [];
         /* 新入库的刀默认「极化未开放」，只有这次直接选了「极」才顺带开放 */
         if(k === 1 && d.open.indexOf(no) < 0) d.open.push(no);
@@ -7121,12 +7213,13 @@ function bindGrid(){
   /* ---- 置顶排序改用卡片左上角的 ▲ / ▼ 按钮（见下方 click 的 favup / favdown）---- */
 
   grid.addEventListener('click', function(e){
-    const noOf = function(el){ return Number(el.closest('.card').dataset.no); };
+    const noOf = function(el){ return el.closest('.card').dataset.no; };
 
     const act = e.target.closest('[data-act]');
     if(act){
       const no = noOf(act);
-      if(act.dataset.act === 'edit') startEdit(no);
+      if(act.dataset.act === 'clone') cloneSword(no);
+      else if(act.dataset.act === 'edit') startEdit(no);
       else if(act.dataset.act === 'fav') toggleFav(no);
       else if(act.dataset.act === 'favtop'){ if(topFav(no)) toast('⇈ 已一键置顶「' + (rowOf(no)||{}).name + '」'); }
       else if(act.dataset.act === 'favup'){ if(shiftFav(no,-1)) toast('已上移一位'); }
@@ -7141,7 +7234,7 @@ function bindGrid(){
 
     const b = e.target.closest('.seg-b');
     if(!b) return;
-    const no = Number(b.closest('.seg').dataset.no);
+    const no = b.closest('.seg').dataset.no;
     const draft = ui.edit[no];
     if(!draft) return;                      // 只读态不可改
     const prevK = draft.k === 1 ? 1 : 0;
@@ -7194,7 +7287,7 @@ function bindGrid(){
     const f = el.dataset.f;
     if(f === 'rp'){
       /* 填的是「还差几把」：边输边把提示刷成新的剩余数，内部换算成已喂数 */
-      const no = Number(el.dataset.no);
+      const no = el.dataset.no;
       const draft = ui.edit[no];
       if(!draft) return;
       const cap = ranbuNeed(draft.fl, draft.r) || 0;
@@ -7205,7 +7298,7 @@ function bindGrid(){
       return;
     }
     if(f !== 'exp' && f !== 'lv') return;
-    const no = Number(el.dataset.no);
+    const no = el.dataset.no;
     const draft = ui.edit[no];
     if(!draft) return;
     if(f === 'exp'){
@@ -7245,7 +7338,7 @@ function bindGrid(){
   grid.addEventListener('change', function(e){
     const el = e.target.closest('[data-f]');
     if(!el) return;
-    const no = Number(el.dataset.no);
+    const no = el.dataset.no;
     const draft = ui.edit[no];
     if(!draft) return;                      // 只读态不可改
     readField(draft, el);
@@ -7291,7 +7384,7 @@ function bindGrid(){
     if(e.key !== 'Enter') return;
     const el = e.target.closest('[data-f]');
     if(!el) return;
-    const no = Number(el.dataset.no);
+    const no = el.dataset.no;
     if(ui.edit[no]){ e.preventDefault(); commitEdit(no); }
   });
 }
@@ -7919,7 +8012,7 @@ function renderLogs(){
     }else{
       nameCell = '<td class="lt-name"><b>' + esc(l.name) + '</b>' +
         (l.kind === 'ranbu' ? '<span class="lg-badge lg-rb">喂刀</span>' : '') +
-        '<div class="muted" style="font-size:9.5px;">No.' + String(l.no).padStart(3,'0') + '</div>' +
+        '<div class="muted" style="font-size:9.5px;">No.' + padNo(l.no) + '</div>' +
         (actName ? '<div class="m-act" title="' + esc(actName + (l.ses ? ' · ' + l.ses : '')) + '">' +
           esc(actShort) + (l.ses ? ' · ' + esc(l.ses) : '') + '</div>' : '') +
         '<div class="m-time">' + fmtTime(l.ts) + '</div></td>';
@@ -8070,7 +8163,7 @@ function logInStat(l){
   return (l.changes || []).some(function(c){ return REL_F[c.f]; });
 }
 function packLogItem(l){
-  return {t:l.ts, n:Number(l.no) || 0, c:(l.changes || []).map(function(c){
+  return {t:l.ts, n:normNo(l.no), c:(l.changes || []).map(function(c){
     const o = {};
     Object.keys(c).forEach(function(k){ if(c[k] !== undefined) o[k] = c[k]; });
     return o;
@@ -8078,7 +8171,7 @@ function packLogItem(l){
 }
 function unpackLogItem(o, day){
   return {id:'arc-' + o.t + '-' + o.n + '-' + (o.c && o.c[0] ? o.c[0].f : ''),
-          ts:Number(o.t) || 0, kind:'sword', no:Number(o.n) || 0, name:'',
+          ts:Number(o.t) || 0, kind:'sword', no:normNo(o.n), name:'',
           act:'', ses:'', src:'', date:day || '', changes:o.c || [], arc:1};
 }
 /* frozen：清空日志前存下的「这一段日志已经没有了」。之后同一天新写的日志仍会实时叠加上去 */
@@ -8221,7 +8314,7 @@ function dailyAgg(d, from, to){
     if(l.kind === 'new'){ out.newCnt++; return; }
     if(l.kind === 'del'){ out.delCnt++; return; }
     if(l.kind === 'res'){ out.resCnt++; return; }
-    const no = Number(l.no);
+    const no = normNo(l.no);
     if(!no) return;
     const chs = l.changes || [];
     const kChg = chs.some(function(c){ return c.f === 'k'; });
@@ -8437,7 +8530,7 @@ function dayLogList(no, from, to){
   const fpOf = function(l){ return l.ts + '|' + l.no + '|' + JSON.stringify(l.changes || []); };
   (d.logs || []).forEach(function(l){
     if(!logInStat(l)) return;
-    if(Number(l.no) !== Number(no)) return;
+    if(String(l.no) !== String(no)) return;
     const day = fmtDate(new Date(l.ts));
     if(day < from || day > to) return;
     const fp = fpOf(l);
@@ -8451,7 +8544,7 @@ function dayLogList(no, from, to){
     const det = Array.isArray(agg[day].l) ? agg[day].l : [];
     det.forEach(function(p){
       const l = unpackLogItem(p, day);
-      if(Number(l.no) !== Number(no)) return;
+      if(String(l.no) !== String(no)) return;
       const fp = fpOf(l);
       if(seen[fp]) return;
       seen[fp] = 1;
@@ -8484,7 +8577,7 @@ function openDayLogs(no, cnt, kind){
   });
   /* 本段汇总：直接取这振在 dailyAgg 里的净变动，和表里的口径一致。
      等级 = 普刀等级 + 极化等级；经验、乱舞等级、获得振数各取净增。 */
-  const drec = (dailyAgg(d, from, to).rows || []).filter(function(r){ return Number(r.no) === Number(no); })[0] || {};
+  const drec = (dailyAgg(d, from, to).rows || []).filter(function(r){ return String(r.no) === String(no); })[0] || {};
   const lvNet = (Number(drec.lvGain) || 0) + (drec.hasPlv ? (Number(drec.plvGain) || 0) : 0);
   const expNet = Number(drec.expGain) || 0;
   const rbLevelNet = (drec.rbFrom && drec.rbTo && drec.rbFrom.r !== null && drec.rbTo.r !== null)
@@ -8606,7 +8699,7 @@ function openDayLogs(no, cnt, kind){
 }
 function dayNameCell(rec, extra){
   const row = rowOf(rec.no);
-  const meta = ['No.' + String(rec.no).padStart(3, '0')];
+  const meta = ['No.' + padNo(rec.no)];
   if(row && row.type) meta.push(row.type);
   if(extra) meta.push(extra);
   /* 标明这把现在是普刀还是极刀：两边「等级」的含义不一样，普刀看的是极化等级 */
@@ -8642,7 +8735,7 @@ function dayLvHTML(r){
        折算成极化等级显示，两端都带「极」才可比：(普)极72 → 极72。
        优先取那条切极日志里记下的切极前累计经验，老日志回退按卡面等级折算。 */
     const kcLog = (curData().logs || []).filter(function(l){
-      return Number(l.no) === r.no && (l.changes || []).some(function(c){
+      return String(l.no) === String(r.no) && (l.changes || []).some(function(c){
         return c.f === 'k' && Number(c.from) !== Number(c.to);
       });
     })[0];
@@ -8733,9 +8826,13 @@ function trTplRows(type){
 function trStats(type){
   const all = type === '__all__';
   const d = curData();
-  const rows = all
-    ? (((d && d.tw) || []).filter(function(x){ return Number(x.own) !== 0; }))
-    : trOwnRows(type);
+  /* 统计口径：tpl=只看模板编号 1-131 的主刀（不含分身）；all=含多号机分身（003-2 等） */
+  const withSub = ui.trMode === 'all';
+  const owned = (function(){
+    const list = (d && d.tw) || [];
+    return list.filter(function(x){ return Number(x.own) !== 0 && (withSub || !subOf(x.no)); });
+  })();
+  const rows = all ? owned : owned.filter(function(x){ return x.type === type; });
   const MAX = POL_MAX();
   const buckets = {p_199:[], p_lt199:[], p_lt100:[], n_199:[], n_lt199:[], n_lt100:[], p_ge100:[], ge199:[], ge100:[]};
   rows.forEach(function(x){
@@ -8757,11 +8854,17 @@ function trStats(type){
     }
   });
   const tpl = all ? (TPL.rows || []) : trTplRows(type);
+  /* 分母：tpl 口径 = 模板刀数；all 口径 = 模板刀数 + 该范围分身数（多号机） */
+  const subsInScope = withSub
+    ? (((d && d.tw) || []).filter(function(x){ return subOf(x.no) > 0 && Number(x.own) !== 0 && (all || x.type === type); }).length)
+    : 0;
   return {
     rows: rows, buckets: buckets,
-    total: rows.length,                                   /* ① 该范围总数（个人已拥有，不分普/极） */
+    total: rows.length,                                   /* ① 该范围已拥有数（按当前口径） */
     tplPolarOpen: tpl.filter(function(t){ return Number(t.pk) === 1; }).length,  /* ② 模板中已开放极化 */
-    tplTotal: tpl.length                                  /* ⑨ 模板中总刀数 */
+    tplTotal: tpl.length + subsInScope,                   /* ⑨ 分母：模板数（+含多号机时的分身数） */
+    baseTplTotal: tpl.length,                             /* 纯模板数，供说明用 */
+    subCount: subsInScope
   };
 }
 /* 满足条件的可点数字（详情用）；den 为分母，denLab 写清分母含义 */
@@ -8782,7 +8885,23 @@ function renderTraining(){
   const MAX = POL_MAX();
   const intro = $('#trIntro');
   if(intro){
-    intro.innerHTML = '<b>刀账总数</b>=刀账刀数，<b>已拥有</b>=个人图鉴已拥有（含自定义新增）。极199/100 按折算极化等级算，未极化经验够也计入（≥<b>' + MAX + '</b> / ≥<b>100</b>）。';
+    const isAll = ui.trMode === 'all';
+    intro.innerHTML = (isAll
+      ? '当前口径<b>含多号机</b>：分母 = 模板刀数 + 分身（003-2 等），分身也计入进度。'
+      : '当前口径<b>仅模板</b>：只看刀账编号 1-' + (TPL.rows || []).length + ' 的主刀，不含分身。') +
+      ' <b>已拥有</b>=个人图鉴已拥有。极199/100 按折算极化等级算，未极化经验够也计入（≥<b>' + MAX + '</b> / ≥<b>100</b>）。';
+  }
+  /* 统计口径切换：模板 / 含多号机 */
+  const modeBox = $('#trMode');
+  if(modeBox){
+    modeBox.querySelectorAll('.tr-mode-btn').forEach(function(btn){
+      btn.classList.toggle('active', btn.dataset.mode === ui.trMode);
+      btn.onclick = function(){
+        if(ui.trMode === btn.dataset.mode) return;
+        ui.trMode = btn.dataset.mode;
+        renderTraining();
+      };
+    });
   }
   /* 第一张卡是「全部刀种」总进度，后面每个刀种一张 */
   const list = [{type:'__all__', name:'全部刀种 · 总进度'}].concat(
@@ -8797,15 +8916,17 @@ function renderTraining(){
       return '<div class="tr-stat"><span class="tr-stat-l">' + label + '</span>' +
         trCount(arr.length, key) + '</div>';
     }
+    const denLab = ui.trMode === 'all' ? '刀账总数(含多)' : '刀账总数';
     return '<div class="tr-card' + (isAll ? ' tr-total-card' : '') + '" data-type="' + type + '">' +
       '<div class="tr-head"><span class="tr-kind">' + item.name + '</span></div>' +
-      '<div class="tr-base">刀账总数 <b>' + s.tplTotal + '</b> · 已开放极化 <b>' + s.tplPolarOpen + '</b> · 已拥有 <b>' + s.total + '</b></div>' +
+      '<div class="tr-base">' + denLab + ' <b>' + s.tplTotal + '</b> · 已开放极化 <b>' + s.tplPolarOpen + '</b> · 已拥有 <b>' + s.total + '</b>' +
+        (ui.trMode === 'all' && s.subCount ? '（含分身 <b>' + s.subCount + '</b>）' : '') + '</div>' +
       '<div class="tr-bar-row"><span class="tr-bar-lab">极199</span>' +
         '<span class="tr-bar-track"><i style="width:' + Math.min(100, s.tplTotal ? p199 / s.tplTotal * 100 : 0) + '%"></i></span>' +
-        '<span class="tr-bar-val">' + trAB(p199, s.tplTotal, '刀账总数', 'p_199') + '</span></div>' +
+        '<span class="tr-bar-val">' + trAB(p199, s.tplTotal, denLab, 'p_199') + '</span></div>' +
       '<div class="tr-bar-row"><span class="tr-bar-lab">极100</span>' +
         '<span class="tr-bar-track lv100"><i style="width:' + Math.min(100, s.tplTotal ? p100 / s.tplTotal * 100 : 0) + '%"></i></span>' +
-        '<span class="tr-bar-val">' + trAB(p100, s.tplTotal, '刀账总数', 'p_ge100') + '</span></div>' +
+        '<span class="tr-bar-val">' + trAB(p100, s.tplTotal, denLab, 'p_ge100') + '</span></div>' +
       '<div class="tr-sep"></div>' +
       line('已极化·未达极199', b.p_lt199, 'p_lt199') +
       line('已极化·未达极100', b.p_lt100, 'p_lt100') +
@@ -8836,9 +8957,9 @@ function openTrainingDetail(key, type){
   function sorted(){
     const a = arrAll.slice();
     /* 极化等级统一用折算极化等级：已极化看极化等级，未极化按经验折算 */
-    if(st.sort === 'lvAsc') a.sort(function(x,y){ return trPolarLv(x) - trPolarLv(y) || x.no - y.no; });
-    else if(st.sort === 'lvDesc') a.sort(function(x,y){ return trPolarLv(y) - trPolarLv(x) || x.no - y.no; });
-    else a.sort(function(x,y){ return x.no - y.no; });
+    if(st.sort === 'lvAsc') a.sort(function(x,y){ return trPolarLv(x) - trPolarLv(y) || cmpNo(x.no, y.no); });
+    else if(st.sort === 'lvDesc') a.sort(function(x,y){ return trPolarLv(y) - trPolarLv(x) || cmpNo(x.no, y.no); });
+    else a.sort(function(x,y){ return cmpNo(x.no, y.no); });
     return a;
   }
   function draw(){
@@ -8861,7 +8982,7 @@ function openTrainingDetail(key, type){
             '<div class="tr-dt-line1">' +
               '<span class="tr-dt-no">' + seq + '.</span>' +
               '<span class="tr-dt-star">★</span>' +
-              '<span class="tr-dt-name">' + esc(x.name) + '<small>No.' + String(x.no).padStart(3, '0') + '</small></span>' +
+              '<span class="tr-dt-name">' + esc(x.name) + '<small>No.' + padNo(x.no) + '</small></span>' +
               '<span class="tr-dt-k' + (k ? ' k1' : '') + '">' + (k ? '极' : ((key === 'p_199' || key === 'p_ge100') ? '普·待开放' : '普')) + '</span>' +
             '</div>' +
             '<div class="tr-dt-line2">' +
@@ -8984,12 +9105,12 @@ function renderDaily(){
   const lvGainOf = function(r){ return Math.abs(r.lvGain + (r.hasPlv ? r.plvGain : 0)); };
   lvAll.sort(function(a, b){
     if(lvSort === 'exp'){
-      return (b.expGain - a.expGain) || (lvGainOf(b) - lvGainOf(a)) || (a.no - b.no);
+      return (b.expGain - a.expGain) || (lvGainOf(b) - lvGainOf(a)) || (cmpNo(a.no, b.no));
     }
     if(lvSort === 'time'){
-      return ((b.last || 0) - (a.last || 0)) || (a.no - b.no);
+      return ((b.last || 0) - (a.last || 0)) || (cmpNo(a.no, b.no));
     }
-    return (lvGainOf(b) - lvGainOf(a)) || (b.expGain - a.expGain) || (a.no - b.no);
+    return (lvGainOf(b) - lvGainOf(a)) || (b.expGain - a.expGain) || (cmpNo(a.no, b.no));
   });
 
   if(!lvAll.length){
@@ -9025,7 +9146,7 @@ function renderDaily(){
 
   /* ② 乱舞 */
   const rbAll = st.rows.filter(function(r){ return r.hasRb; });
-  rbAll.sort(function(a, b){ return (b.rbGain - a.rbGain) || (a.no - b.no); });
+  rbAll.sort(function(a, b){ return (b.rbGain - a.rbGain) || (cmpNo(a.no, b.no)); });
 
   if(!rbAll.length){
     if(rbWrap) rbWrap.hidden = true;
@@ -9086,7 +9207,7 @@ function logIsLatestField(l, c){
       if(x.kind !== 'res') return false;
       return (x.changes || []).some(function(y){ return y.f === 'res' && y.key === c.key; });
     }
-    if(Number(x.no) !== Number(l.no)) return false;
+    if(String(x.no) !== String(l.no)) return false;
     return (x.changes || []).some(function(y){
       if(y.f === c.f) return true;
       /* 乱舞的两种写法（合成一条的 ranbu / 老日志的 r + rp）算同一个字段 */
@@ -9172,7 +9293,7 @@ function openLogEdit(id){
   const l = (d && d.logs || []).filter(function(x){ return x.id === id; })[0];
   if(!d || !l){ toast('这条日志已经不在了', true); return; }
   if(l.kind === 'new' || l.kind === 'del'){ toast('新增 / 删除记录没有可改的数值', true); return; }
-  if(l.kind !== 'res' && !rowOf(Number(l.no))){ toast('这一振已经不在图鉴里了', true); return; }
+  if(l.kind !== 'res' && !rowOf(l.no)){ toast('这一振已经不在图鉴里了', true); return; }
   const chs = (l.changes || []).filter(function(c){ return c.f !== 'roster' && c.f !== 'plv'; });
   /* 资源日志每天对应一条记录，改哪天就写哪天，一律算「会同步」 */
   const syncN = l.kind === 'res' ? chs.length : chs.filter(function(c){ return logIsLatestField(l, c); }).length;
@@ -9218,7 +9339,7 @@ function logRelinkNext(l, c){
   let nx = null;
   (d.logs || []).forEach(function(x){
     if(x.id === l.id || x.ts <= l.ts) return;
-    if(l.kind !== 'res' && Number(x.no) !== Number(l.no)) return;
+    if(l.kind !== 'res' && String(x.no) !== String(l.no)) return;
     let hit = false;
     (x.changes || []).forEach(function(y){
       if(l.kind === 'res'){ if(y.f === 'res' && y.key === c.key) hit = true; return; }
@@ -9235,7 +9356,7 @@ function logRelinkNext(l, c){
     });
     return;
   }
-  const fl = clampNum((rowOf(Number(nx.no)) || {}).fl, 0, 6, 0);
+  const fl = clampNum((rowOf(normNo(nx.no)) || {}).fl, 0, 6, 0);
   (nx.changes || []).forEach(function(y){
     if(c.f === 'ranbu'){
       if(y.f === 'r'){ y.from = Number(c.r2) || Number(y.from) || 1; return; }
@@ -9258,7 +9379,7 @@ function saveLogEdit(id){
   if(!d) return;
   const l = (d.logs || []).filter(function(x){ return x.id === id; })[0];
   if(!l){ closeModal(); toast('这条日志已经不在了', true); return; }
-  const row = l.kind === 'res' ? null : rowOf(Number(l.no));
+  const row = l.kind === 'res' ? null : rowOf(l.no);
   const fl = row ? clampNum(row.fl, 0, 6, 0) : 0;
   const next = (l.changes || []).map(function(c, i){
     const o = Object.assign({}, c);
@@ -9420,7 +9541,7 @@ function asEnc(s){ try{ return btoa(unescape(encodeURIComponent(String(s)))); }c
 function flowerOf(no){
   const x = rowOf(no);
   if(x && Number(x.fl) > 0) return Number(x.fl);
-  return FLOWER[Number(no) - 1] || 0;
+  return FLOWER[baseOf(no) - 1] || 0;
 }
 function flowerLabel(no){
   const f = flowerOf(no);
@@ -9456,9 +9577,9 @@ function normCalc(c){
           if(!m || typeof m !== 'object') return;
           const row = {};
           Object.keys(m).forEach(function(k){
-            const n = parseInt(k, 10);
+            const n = normNo(k);
             const v = clampNum(m[k], 0, 99999, 0);
-            if(n > 0 && v > 0) row[n] = v;
+            if(n && v > 0) row[String(n)] = v;
           });
           if(Object.keys(row).length) daily[day] = row;
         });
@@ -9466,8 +9587,8 @@ function normCalc(c){
       const firsts = {};
       if(s.firsts && typeof s.firsts === 'object'){
         Object.keys(s.firsts).forEach(function(k){
-          const n = parseInt(k, 10);
-          if(n > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(s.firsts[k]))) firsts[n] = String(s.firsts[k]);
+          const n = normNo(k);
+          if(n && /^\d{4}-\d{2}-\d{2}$/.test(String(s.firsts[k]))) firsts[String(n)] = String(s.firsts[k]);
         });
       }
       act.sessions.push({
@@ -9487,13 +9608,13 @@ function normCalc(c){
         dtimes: (function(m){
           const o = {};
           if(m && typeof m === 'object') Object.keys(m).forEach(function(k){
-            const n = parseInt(k, 10);
-            if(n <= 0) return;
+            const n = normNo(k);
+            if(!n) return;
             const arr = (Array.isArray(m[k]) ? m[k] : [m[k]])
               .map(function(x){ return Number(x); })
               .filter(function(x){ return x > 0; })
               .sort(function(a,b){ return a - b; });
-            if(arr.length) o[n] = arr;
+            if(arr.length) o[String(n)] = arr;
           });
           return o;
         })(s.dtimes),
@@ -9571,8 +9692,8 @@ function sesDrops(ses){
   Object.keys(daily).forEach(function(day){
     const m = daily[day] || {};
     Object.keys(m).forEach(function(k){
-      const n = Number(k), v = Number(m[k]) || 0;
-      if(n > 0 && v > 0) out[n] = (out[n] || 0) + v;
+      const n = normNo(k), v = Number(m[k]) || 0;
+      if(n && v > 0) out[String(n)] = (out[String(n)] || 0) + v;
     });
   });
   return out;
@@ -9582,7 +9703,7 @@ function sesStats(ses){
   let total = 0, kinds = 0, rare = 0;
   const byFlower = {};
   Object.keys(drops).forEach(function(k){
-    const n = Number(k), c = drops[k];
+    const n = normNo(k), c = drops[k];
     if(c <= 0) return;
     kinds++; total += c;
     const f = flowerOf(n);
@@ -9623,7 +9744,7 @@ function dropTimeOf(ses, no){
   const fromLogs = [];
   if(d && Array.isArray(d.logs) && act && act.name && ses.name){
     d.logs.forEach(function(l){
-      if(!l || Number(l.no) !== Number(no)) return;
+      if(!l || String(l.no) !== String(no)) return;
       const k = l.kind || 'sword';
       if(k === 'ranbu' || k === 'res' || k === 'new' || k === 'del') return;
       if(l.act !== act.name || l.ses !== ses.name) return;   /* 严格归属：无活动/记录归属的一律不算 */
@@ -9685,7 +9806,7 @@ function openDropTimesModal(no){
     (dt.precise && cnt > times.length
       ? '<p class="dt-note">另有 ' + (cnt - times.length) + ' 次登记没有具体时间（早期记录）</p>' : '');
   openModal({
-    title: 'No.' + String(no).padStart(3, '0') + ' ' + swordName(no),
+    title: 'No.' + padNo(no) + ' ' + swordName(no),
     sub: head, body: body,
     actions: [{text:'关闭', cls:'btn', onClick:closeModal}]
   });
@@ -10323,7 +10444,7 @@ function calcDropsHTML(ses){
         ? dt.times[0] : (dt ? dt.ts : 0);
       const timeTip = dt ? ' title="点看全部登记时间" data-dtime="' + no + '" role="button" tabindex="0"' : '';
       return '<div class="calc-drop-item' + hi + '">' +
-        '<span class="calc-drop-no">No.' + String(no).padStart(3, '0') + '</span>' +
+        '<span class="calc-drop-no">No.' + padNo(no) + '</span>' +
         '<span class="calc-drop-name">' + esc(swordName(no)) + '</span>' + badge +
         (t ? '<span class="calc-drop-type">' + esc(t) + '</span>' : '') +
         (dt ? '<span class="calc-drop-time"' + timeTip + '>🕐 ' + dropTimeLabel(shownTs, dt.precise) + multi + '</span>' : '') +
@@ -10374,16 +10495,19 @@ function calcDefaultSesName(act){
 function calcBaseRows(){
   const d = curData();
   if(!d) return [];
-  return d.tw.slice().sort(function(a, b){ return a.no - b.no; });
+  return d.tw.slice().sort(function(a, b){ return cmpNo(a.no, b.no); });
 }
-/* 编号输入：003 / 3 / No.003 / no.3 / #3 都认 */
+/* 编号输入：003 / 3 / No.003 / no.3 / #3 / 003-2 / 3-2 都认；分身返回 "3-2" 字符串 */
 function noQuery(q){
   const s = String(q || '').trim().toLowerCase()
     .replace(/^[#＃]\s*/, '')
     .replace(/^no\s*\.?\s*/, '');
-  if(!/^\d{1,4}$/.test(s)) return 0;
-  const n = parseInt(s, 10);
-  return n > 0 ? n : 0;
+  if(/^\d{1,4}-\d{1,3}$/.test(s)) return normNo(s) || 0;   /* 分身号 */
+  if(/^\d{1,4}$/.test(s)){
+    const n = parseInt(s, 10);
+    return n > 0 ? n : 0;
+  }
+  return 0;
 }
 function renderCalcSuggest(kw){
   const box = $('#calcSuggest');
@@ -10392,8 +10516,8 @@ function renderCalcSuggest(kw){
   if(!q){ box.innerHTML = ''; box.classList.remove('show'); return; }
   const qn = noQuery(q);
   let hits = calcBaseRows().filter(function(x){
-    return x.name.toLowerCase().indexOf(q) >= 0 || String(x.no) === q || ('no.' + x.no) === q ||
-           (qn > 0 && x.no === qn);
+    return x.name.toLowerCase().indexOf(q) >= 0 || padNo(x.no) === q || ('no.' + x.no) === q ||
+           (qn > 0 && String(x.no) === String(qn));
   });
   if(!hits.length){
     hits = calcBaseRows().filter(function(x){ return (x.src || '').toLowerCase().indexOf(q) >= 0; });
@@ -10403,14 +10527,14 @@ function renderCalcSuggest(kw){
   box.innerHTML = hits.length
     ? hits.map(function(x, i){
         return '<div class="calc-suggest-item' + (i === 0 ? ' on' : '') + '" data-no="' + x.no + '">' +
-          esc(x.name) + '<i>No.' + String(x.no).padStart(3, '0') + ' · ' + esc(x.type) + ' · ' + flowerLabel(x.no) + '</i></div>';
+          esc(x.name) + '<i>No.' + padNo(x.no) + ' · ' + esc(x.type) + ' · ' + flowerLabel(x.no) + '</i></div>';
       }).join('')
     : '<div class="calc-suggest-empty"><span>没有找到这把刀…</span>' +
       '<button class="calc-suggest-add" data-addsw="1">＋ 补录进图鉴</button></div>';
   box.classList.add('show');
 }
 function pickCalcSword(no){
-  calcPickNo = Number(no) || 0;
+  calcPickNo = normNo(no) || 0;
   const inp = $('#calcInput');
   if(inp) inp.value = calcPickNo ? swordName(calcPickNo) : '';
   $('#calcPicker').classList.toggle('has-text', !!(inp && inp.value));
@@ -10456,7 +10580,7 @@ function openSwordMeta(no){
       ? '「' + row.name + '」的刀名随全服刀帐统一，这里只改花数；图鉴卡片和乱舞进度会跟着更新。'
       : '这里改的是图鉴里的「' + row.name + '」：名称、花数保存后，图鉴卡片、筛选和乱舞进度都会跟着更新。',
     body:'<div class="add-grid">' +
-        '<label class="fld"><span>编号</span><input type="text" value="No.' + String(no).padStart(3, '0') + '" disabled></label>' +
+        '<label class="fld"><span>编号</span><input type="text" value="No.' + padNo(no) + '" disabled></label>' +
         '<label class="fld"><span>花数</span><select id="smFl">' + flOptions(fl) + '</select></label>' +
         (nameLock ? '' :
           '<label class="fld full"><span>名称</span><input type="text" id="smName" maxlength="20" value="' + esc(row.name) + '"></label>') +
@@ -10515,9 +10639,9 @@ function openSwordRestore(no){
   if(!d) return;
   openModal({
     title:'⚠ 图鉴里没有这一振',
-    sub:'No.' + String(no).padStart(3, '0') + ' 已经从图鉴里删掉了。补录回来才能继续改名称和花数。',
+    sub:'No.' + padNo(no) + ' 已经从图鉴里删掉了。补录回来才能继续改名称和花数。',
     body:'<div class="add-grid">' +
-        '<label class="fld"><span>编号</span><input type="text" value="No.' + String(no).padStart(3, '0') + '" disabled></label>' +
+        '<label class="fld"><span>编号</span><input type="text" value="No.' + padNo(no) + '" disabled></label>' +
         '<label class="fld"><span>花数</span><select id="srFl">' + flOptions(0) + '</select></label>' +
         '<label class="fld full"><span>名称</span><input type="text" id="srName" maxlength="20" placeholder="这把刀的名字"></label>' +
         '<label class="fld"><span>刀种</span><select id="srType">' + typeOptions('打刀') + '</select></label>' +
@@ -10534,7 +10658,7 @@ function openSwordRestore(no){
                      fl: clampNum($('#srFl').value, 0, 6, 0), own:1};
         const beforeR = d.tw.length;
         d.tw.push(row);
-        d.tw.sort(function(a, b){ return a.no - b.no; });
+        d.tw.sort(function(a, b){ return cmpNo(a.no, b.no); });
         /* 补录的刀按普刀重建，极化保持未开放 */
         if(!Array.isArray(d.open)) d.open = [];
         pushLog({kind:'new', no:no, name:row.name,
@@ -10593,7 +10717,7 @@ function calcNewSwordFromCalc(){
             pushLog({kind:'new', no:hit.no, name:hit.name, act:(curAct() && curAct().name) || '',
                      ses:(curSes() && curSes().name) || '',
                      changes:[{f:'roster', from:beforeB, to:d.tw.length}]});
-            d.tw.sort(function(a,b){ return a.no - b.no; });
+            d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
             if(!Array.isArray(d.open)) d.open = [];
             if(raw.k === 1 && d.open.indexOf(raw.no) < 0) d.open.push(raw.no);
           }
@@ -10616,8 +10740,8 @@ function calcNewSwordFromCalc(){
         }
 
         const no = clampNum($('#csNo').value, 1, 9999, nextNo);
-        if(d.tw.some(function(x){ return x.no === no; })){
-          toast('编号 No.' + String(no).padStart(3, '0') + ' 已被占用，换一个', true);
+        if(d.tw.some(function(x){ return String(x.no) === String(no); })){
+          toast('编号 No.' + padNo(no) + ' 已被占用，换一个', true);
           $('#csNo').focus(); return;
         }
         const row = {no:no, name:name.slice(0, 20),
@@ -10629,7 +10753,7 @@ function calcNewSwordFromCalc(){
         pushLog({kind:'new', no:row.no, name:row.name, act:(curAct() && curAct().name) || '',
                  ses:(curSes() && curSes().name) || '',
                  changes:[{f:'roster', from:beforeC, to:d.tw.length}]});
-        d.tw.sort(function(a, b){ return a.no - b.no; });
+        d.tw.sort(function(a, b){ return cmpNo(a.no, b.no); });
         /* 补录的新刀默认极化未开放 */
         save(); closeModal();
         renderCatalog(); renderStats(); renderFilters(); renderSidebar();
@@ -10699,12 +10823,12 @@ function autoAddSword(name, act, ses){
   const qno = noQuery(kw);
   const maxNo = d.tw.reduce(function(m, x){ return Math.max(m, Number(x.no) || 0); }, 0);
   let no = raw ? raw.no : ((qno && !d.tw.some(function(x){ return x.no === qno; })) ? qno : maxNo + 1);
-  if(!no || d.tw.some(function(x){ return x.no === no; })) return 0;
+  if(!no || d.tw.some(function(x){ return String(x.no) === String(no); })) return 0;
   const row = {no:no, name:raw ? raw.name : kw, type:raw ? raw.type : '太刀',
                k:0, r:1, rp:0, lv:1, exp:0, src:'', fl:raw ? poolFl(raw) : 0, own:1};
   const before = d.tw.length;
   d.tw.push(row);
-  d.tw.sort(function(a, b){ return a.no - b.no; });
+  d.tw.sort(function(a, b){ return cmpNo(a.no, b.no); });
   pushLog({kind:'new', no:no, name:row.name, act:(act && act.name) || '',
            ses:(ses && ses.name) || '', changes:[{f:'roster', from:before, to:d.tw.length}]});
   renderStats(); renderFilters();
@@ -10764,7 +10888,7 @@ function addDrop(){
   }
   /* 图鉴里这振还没设花数 → 按刀帐花数补上，再算乱舞 */
   if(row && !(Number(row.fl) > 0)){
-    const flSeed = Number(row.fl) > 0 ? Number(row.fl) : (FLOWER[no - 1] || 0);
+    const flSeed = Number(row.fl) > 0 ? Number(row.fl) : (FLOWER[baseOf(no) - 1] || 0);
     if(flSeed){
       row.fl = flSeed;
       if(!Array.isArray(d.logs)) d.logs = [];
@@ -10922,9 +11046,9 @@ function undoLastDrop(){
     const dts = ses.dtimes || {};
     let bestNo = 0, bestTs = 0;
     Object.keys(dts).forEach(function(k){
-      const n = Number(k), arr = dtsArr(dts[k]);
+      const n = normNo(k), arr = dtsArr(dts[k]);
       const ts = arr.length ? arr[arr.length - 1] : 0;
-      if(ts > bestTs && (sesDrops(ses)[n] || 0) > 0){ bestTs = ts; bestNo = n; }
+      if(ts > bestTs && (sesDrops(ses)[String(n)] || 0) > 0){ bestTs = ts; bestNo = n; }
     });
     if(bestNo){ calcPlusMinus(bestNo, false); return; }
     toast('没有可撤回的登记', true); return;
@@ -10958,7 +11082,7 @@ function undoLastDrop(){
   }
   /* 5) 补录的新刀：整行移除（连同它的乱舞/拥有状态一起回退） */
   if(op.newSword && Array.isArray(d.tw)){
-    d.tw = d.tw.filter(function(x){ return Number(x.no) !== Number(no); });
+    d.tw = d.tw.filter(function(x){ return String(x.no) !== String(no); });
   }
   ses.lastOp = null;
   save();
@@ -11742,13 +11866,13 @@ function bindCalc(){
   $('#calcDrops').addEventListener('click', function(e){
     if(e.target.closest('[data-undolast]')){ undoLastDrop(); return; }
     const dtimeEl = e.target.closest('[data-dtime]');
-    if(dtimeEl){ openDropTimesModal(Number(dtimeEl.getAttribute('data-dtime'))); return; }
+    if(dtimeEl){ openDropTimesModal(normNo(dtimeEl.getAttribute('data-dtime'))); return; }
     const sortBtn = e.target.closest('[data-csort]');
     if(sortBtn){ cycleSort(sortBtn.dataset.csort); return; }
     const plus = e.target.closest('[data-cplus]');
     const minus = e.target.closest('[data-cminus]');
-    if(plus) calcPlusMinus(Number(plus.dataset.cplus), true);
-    else if(minus) calcPlusMinus(Number(minus.dataset.cminus), false);
+    if(plus) calcPlusMinus(normNo(plus.dataset.cplus), true);
+    else if(minus) calcPlusMinus(normNo(minus.dataset.cminus), false);
   });
   $('#calcHistory').addEventListener('click', function(e){
     const row = e.target.closest('[data-hist]');
@@ -12102,15 +12226,15 @@ function dataFingerprint(d){
   if(!d) return '';
   try{
     const tw = (Array.isArray(d.tw) ? d.tw : []).map(function(x){
-      return [Number(x.no), String(x.name || ''), String(x.type || ''), Number(x.fl) || 0,
+      return [String(x.no), String(x.name || ''), String(x.type || ''), Number(x.fl) || 0,
               Number(x.k) || 0, Number(x.r) || 0, Number(x.rp) || 0, Number(x.lv) || 0,
               Number(x.exp) || 0, String(x.src || ''), Number(x.own) || 0,
               Number(x.fav) || 0, String(x.note || '')];
-    }).sort(function(a,b){ return a[0] - b[0]; });
+    }).sort(function(a,b){ return cmpNo(a[0], b[0]); });
     const logs = (Array.isArray(d.logs) ? d.logs : []).length;
     const recs = (Array.isArray(d.records) ? d.records : []).length;
     const res  = (Array.isArray(d.res) ? d.res : []).length;
-    const open = (Array.isArray(d.open) ? d.open.slice().sort(function(a,b){ return a-b; }) : []);
+    const open = (Array.isArray(d.open) ? d.open.slice().map(String).sort() : []);
     const acts = (d.calc && Array.isArray(d.calc.acts)) ? d.calc.acts.length : 0;
     return JSON.stringify({tw:tw, logs:logs, recs:recs, res:res, open:open, acts:acts});
   }catch(e){ return ''; }
@@ -12979,8 +13103,8 @@ function applyPayload(obj){
   const legacyExp = Number(obj.v || 0) === 4 || Number(obj.expPolar || 0) === 1;
   if(Array.isArray(obj.tw)){
     obj.tw.forEach(function(o){
-      const no = Number(o.no);
-      let row = d.tw.find(function(x){ return x.no === no; });
+      const no = normNo(o.no);
+      let row = d.tw.find(function(x){ return String(x.no) === String(no); });
       if(!row){
         if(!no) return;
         row = normRow(o, {no:no, name:'未命名', type:'打刀', k:0, r:1, lv:1, exp:0, src:''});
@@ -13010,7 +13134,7 @@ function applyPayload(obj){
       }
       if(o.src !== undefined) row.src = String(o.src || '').slice(0, 24);
     });
-    d.tw.sort(function(a,b){ return a.no - b.no; });
+    d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
   }
   if(Array.isArray(obj.open)){
     const valid = {};
@@ -13183,6 +13307,11 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.62 多号机 · 练级进度改名与口径切换',
+     '<p><b>① 刀账可重复（多号机）</b>：同一振刀能开第二、第三把，编号自动排成 <b>003-2 / 003-3</b>。两种造法——「＋ 新增刀剑」再填已拥有的那振会自动开下一号机；已拥有卡片上的「＋分身」按钮点一下也能开。<b>新分身是全新空数据（Lv1、无经验、乱舞1），和主刀各自独立</b>。分身的变动在<b>日志、每日统计、活动记录里都显示 003-2 这个编号，跟着各自那振走</b>。<b>活动记录登记乱舞可以选重复刀</b>：同名下拉会列出 003、003-2 各自独立，也可直接输 003-2 按号搜。</p>' +
+     '<p><b>② 「练级统计」改名「练级进度」</b>（菜单和页面标题）。</p>' +
+     '<p><b>③ 练级进度加口径切换</b>：「刀账总数（模板）」只统计编号 1-131 的主刀、不含分身；「刀账总数（含多号机）」把 003-2 这类分身也算进进度，分母相应变成 模板数＋分身数。数据本身不变，只是切换统计视角。</p>',
+     '2026.11'],
     ['V3.61 保存后回到这一把刀的顶部',
      '<p>纠正上一版：<b>不要回整页顶部，而是回到刚编辑/操作那把刀的卡片顶部</b>。现在保存、取消编辑后都会把这把刀的卡片顶端对齐到屏幕上方，视线始终落在刚弄的那振上；批量设置则定位到第一把改动的刀。改成即时跳转并兜底一帧，不再出现「刀在列表中间/下方就停在半路、时灵时不灵」的情况。</p>',
      '2026.11'],
@@ -13854,13 +13983,13 @@ function openOpenPool(){
   const fixed = {};
   d.tw.forEach(function(x){ if(x.k === 1) fixed[x.no] = 1; });
 
-  const rows = d.tw.slice().sort(function(a,b){ return a.no - b.no; }).map(function(x){
+  const rows = d.tw.slice().sort(function(a,b){ return cmpNo(a.no, b.no); }).map(function(x){
     const lock = !!fixed[x.no];
-    const on = sel.has(x.no);
+    const on = sel.has(baseOf(x.no));   /* 开放状态按基础号，分身共享 */
     return '<label class="pool-item' + (lock ? ' locked' : '') + '" data-no="' + x.no + '" data-name="' +
         esc((x.name + ' ' + x.no + ' ' + x.type).toLowerCase()) + '">' +
       '<input type="checkbox" data-no="' + x.no + '"' + (on ? ' checked' : '') + ' disabled>' +
-      '<span class="pi-no">' + String(x.no).padStart(3,'0') + '</span>' +
+      '<span class="pi-no">' + padNo(x.no) + '</span>' +
       '<span class="pi-name">' + esc(x.name) + '</span>' +
       (lock ? '<i class="pi-lock">已极化</i>' : '') +
     '</label>';
@@ -13890,7 +14019,7 @@ function openOpenPool(){
   const applyFilter = function(){
     const q = ($('#poolSearch').value || '').trim().toLowerCase();
     Array.prototype.forEach.call(list.children, function(it){
-      const on = sel.has(Number(it.dataset.no));
+      const on = sel.has(baseOf(it.dataset.no));
       let show = q ? it.dataset.name.indexOf(q) >= 0 : true;
       if(onlyOpen && on) show = false;
       it.hidden = !show;
@@ -14040,7 +14169,7 @@ const TITLES = {
   catalog:['刀剑','图鉴库'],
   logs:['刀剑','变动记录'],
   daily:['本丸','每日统计'],
-  training:['本丸','练级统计'],
+  training:['本丸','练级进度'],
   resources:['本丸','资源记录'],
   records:['本丸','活动记录'],
   actset:['本丸','活动设置'],
@@ -14496,7 +14625,7 @@ function initEvents(){
   if(viewDailyEl) viewDailyEl.addEventListener('click', function(e){
     const b = e.target.closest('.day-view');
     if(!b) return;
-    openDayLogs(Number(b.dataset.no), Number(b.dataset.cnt), b.dataset.kind || 'lv');
+    openDayLogs(normNo(b.dataset.no), Number(b.dataset.cnt), b.dataset.kind || 'lv');
   });
   const dayToday = $('#btnDayToday'); if(dayToday) dayToday.onclick = function(){
     ui.day = fmtDate(new Date()); ui.dayPageLv = 1; ui.dayPageRb = 1; renderDaily();
