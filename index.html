@@ -2306,7 +2306,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.50</div>
+        <div class="brand-sub">HONMARU KEEPER V3.51</div>
       </div>
     </div>
 
@@ -7637,7 +7637,10 @@ function logDeltaList(l){
   const changes = l.changes || [];
   /* 乱舞升级那一把会把进度清零，这个负数不是「跌」，不放进变动值 */
   const rUp = changes.some(function(c){ return c.f === 'r' && Number(c.to) > Number(c.from); });
+  /* 切极那条等级/经验是跨口径换算（普99→极72），不是涨跌，和明细/汇总口径一致地跳过 */
+  const kChg = changes.some(function(c){ return c.f === 'k'; });
   changes.forEach(function(c){
+    if(kChg && (c.f === 'lv' || c.f === 'plv' || c.f === 'exp')) return;
     if(c.f === 'ranbu'){ out.push(ranbuChangeGain(c)); return; }
     if(c.f === 'roster'){ out.push((Number(c.to) || 0) - (Number(c.from) || 0)); return; }
     if(c.f === 'res'){ out.push((Number(c.to) || 0) - (Number(c.from) || 0)); return; }
@@ -7667,8 +7670,13 @@ function logDeltaHTML(l){
    等级 = 普刀等级 + 极化等级；经验；乱舞等级；获得振数 */
 function dayRowDeltas(l){
   const cs = l.changes || [];
+  /* 切极（k 变化）那条：等级/经验是普刀↔极化两套口径的换算（如普99→极72、
+     36,754,051→36,105,251 扣掉门槛），不是真实涨跌，跨口径没法比对，
+     与 dailyAgg 汇总口径一致——跳过，chip 里照常显示换算前后的值即可。 */
+  const kChg = cs.some(function(c){ return c.f === 'k'; });
   let lv = 0, exp = 0, rbLv = 0, rbGain = 0;
   cs.forEach(function(c){
+    if(kChg && (c.f === 'lv' || c.f === 'plv' || c.f === 'exp')) return;
     if(c.f === 'lv' || c.f === 'plv') lv += (Number(c.to) || 0) - (Number(c.from) || 0);
     else if(c.f === 'exp') exp += (Number(c.to) || 0) - (Number(c.from) || 0);
     else if(c.f === 'ranbu'){
@@ -12871,6 +12879,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.51 切极不再算成「掉级 / 掉经验」',
+     '<p>切极时「普99→极72」是普刀经验换成极化口径（要扣掉极化门槛），同一批经验换套刻度，等级数本就不能直接相减。之前明细弹窗把它算成了「-27 等级 / -648,800 经验」，跟汇总的 0 自相矛盾。现在明细与日志页都按汇总口径处理：<b>切极那条只如实显示「普→极、等级 99→72、经验…」，不再记涨跌数字</b>；真正升级 / 涨经验照常统计。</p>',
+     '2026.11'],
     ['V3.50 达成极199 · 日志记一笔进度',
      '<p>某振刀编辑（或批量切极）后<b>新达成「已极化 + Lv199」</b>时，变动日志里会多一条醒目的「<b>极199进度 X→Y</b>」——X/Y 是当时全服已极199的振数，和顶栏进度同一个口径。跌出极199也会如实记一笔（如 4→3），方便追溯。</p>',
      '2026.11'],
