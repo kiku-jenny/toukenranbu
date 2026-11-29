@@ -810,6 +810,53 @@
   .p-side b.wide{font-size:13.5px;letter-spacing:-.02em;}
   .p-side small{font-size:10.5px;color:var(--muted);letter-spacing:.06em;}
 
+  /* ---------- 练级统计页 ---------- */
+  .tr-intro{font-size:11.5px;color:var(--sub);line-height:1.75;margin:0 0 16px;}
+  .tr-intro b{color:var(--accent-deep);}
+  .tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;}
+  .tr-card{border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,var(--surface),var(--tint-a));padding:15px 16px 14px;}
+  .tr-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+  .tr-kind{font-size:15px;font-weight:800;color:var(--accent-deep);letter-spacing:.06em;}
+  .tr-kind small{font-size:10.5px;color:var(--muted);font-weight:500;margin-left:6px;}
+  .tr-bar-row{display:flex;align-items:center;gap:8px;margin:7px 0;}
+  .tr-bar-lab{font-size:11px;color:var(--sub);width:64px;flex:0 0 64px;}
+  .tr-bar-track{flex:1;height:9px;border-radius:9px;background:var(--line-soft);overflow:hidden;position:relative;}
+  .tr-bar-track i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent-3),var(--accent-deep));}
+  .tr-bar-track.lv100 i{background:linear-gradient(90deg,#7bb98a,#3f8f5c);}
+  .tr-bar-val{font-size:11.5px;color:var(--ink);font-family:ui-monospace,Menlo,monospace;width:74px;text-align:right;flex:0 0 74px;}
+  .tr-bar-val b{color:var(--accent-deep);}
+  .tr-sep{height:1px;background:var(--line);margin:12px 0 10px;}
+  .tr-stat{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--sub);padding:4px 0;}
+  .tr-stat-l{width:150px;flex:0 0 150px;color:var(--sub);}
+  .tr-chip{
+    display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:20px;
+    padding:2px 8px;background:var(--surface);color:var(--accent-deep);font-weight:700;
+    font-family:ui-monospace,Menlo,monospace;cursor:pointer;transition:.15s;font-size:11px;
+  }
+  .tr-chip:hover{border-color:var(--accent);background:var(--tint-b);}
+  .tr-chip.zero{color:var(--muted);font-weight:500;}
+  .tr-chip.done{border-color:#6fae7c;color:#3f8f5c;background:rgba(90,160,110,.1);}
+  .tr-ratio{font-size:10.5px;color:var(--muted);margin-left:2px;}
+  .tr-ratio b{color:var(--sub);font-family:ui-monospace,Menlo,monospace;}
+  .tr-dt-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:7px;}
+  .tr-dt-row.fav{border-color:#e6cd96;background:linear-gradient(90deg,rgba(217,164,65,.1),var(--surface));box-shadow:inset 0 0 0 1px #f0dfb6;}
+  .tr-dt-star{color:#c9c9c9;font-size:15px;flex:0 0 16px;}
+  .tr-dt-row.fav .tr-dt-star{color:#d9a441;text-shadow:0 1px 5px rgba(217,164,65,.5);}
+  .tr-dt-name{flex:1;font-size:12.5px;color:var(--ink);font-weight:600;}
+  .tr-dt-name small{color:var(--muted);font-weight:400;margin-left:5px;}
+  .tr-dt-lv{font-size:11.5px;color:var(--accent-deep);font-family:ui-monospace,Menlo,monospace;white-space:nowrap;}
+  .tr-dt-exp{font-size:11px;color:var(--sub);font-family:ui-monospace,Menlo,monospace;white-space:nowrap;}
+  .tr-dt-k{font-size:10px;padding:1px 6px;border-radius:12px;border:1px solid var(--line);color:var(--muted);}
+  .tr-dt-k.k1{border-color:var(--accent-3);color:var(--accent-deep);background:var(--tint-b);}
+  @media(max-width:560px){
+    .tr-grid{grid-template-columns:1fr;}
+    .tr-stat-l{width:130px;flex-basis:130px;font-size:10.5px;}
+    .tr-bar-val{width:66px;flex-basis:66px;font-size:10.5px;}
+    .tr-dt-exp{font-size:9.5px;}
+    .tr-dt-lv{font-size:10.5px;}
+    .tr-dt-name{font-size:11.5px;}
+  }
+
   /* ---------- 工具栏 ---------- */
   .catalog-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;}
   .search{position:relative;flex:1;min-width:200px;max-width:330px;}
@@ -2309,17 +2356,18 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.54</div>
+        <div class="brand-sub">HONMARU KEEPER V3.55</div>
       </div>
     </div>
 
     <nav class="menu">
       <button class="menu-item active" data-tab="catalog"><i>📖</i>刀剑图鉴<span class="menu-count" id="menuCount">0/0</span></button>
-      <button class="menu-item" data-tab="logs"><i>📝</i>变动记录<span class="menu-count" id="menuLogCount">0</span></button>
       <button class="menu-item" data-tab="daily"><i>📊</i>每日统计</button>
+      <button class="menu-item" data-tab="training"><i>🎯</i>练级统计</button>
       <button class="menu-item" data-tab="resources"><i>🪵</i>资源记录</button>
       <button class="menu-item" data-tab="records"><i>🎪</i>活动记录</button>
       <button class="menu-item" data-tab="actset"><i>⚙️</i>活动设置</button>
+      <button class="menu-item" data-tab="logs"><i>📝</i>变动记录<span class="menu-count" id="menuLogCount">0</span></button>
     </nav>
 
     <div class="menu-aux">
@@ -2627,6 +2675,18 @@
         </div>
         <div class="res-empty" id="dayRbEmpty" hidden></div>
         <div class="pager" id="dayRbPager"></div>
+      </div>
+    </section>
+
+    <!-- ========== 练级统计 ========== -->
+    <section id="viewTraining" class="view" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>🎯 练级统计 · 各刀种极199进度</h2>
+          <p>按<b>刀种</b>看每振刀练到 <b>极199 / 极100</b> 的进度。「极化等级」口径统一：<b>已极化</b>看极化等级，<b>未极化</b>按经验折算成极化等级再比。点每个数字可查看<b>满足该条件的具体刀</b>（只看不改，图鉴里★收藏的会标金同步显示）。</p>
+          <p class="tr-intro" id="trIntro"></p>
+        </div>
+        <div class="tr-grid" id="trGrid"></div>
       </div>
     </section>
 
@@ -8632,6 +8692,135 @@ function dayPages(el, pages, page, go, per){
     };
   });
 }
+
+/* =========================================================
+   练级统计：按刀种看每振刀练到 极199 / 极100 的进度
+   ========================================================= */
+/* 折算极化等级：已极化看极化等级，未极化按经验折算；统一一把尺子 */
+function trPolarLv(x){ return polarLvOf(x); }
+/* 该刀种的个人已拥有刀（own=1，不分普/极）；自定义新增刀也在内 */
+function trOwnRows(type){
+  const d = curData();
+  return ((d && d.tw) || []).filter(function(x){
+    return x.type === type && Number(x.own) !== 0;
+  });
+}
+/* 模板口径：只数模板里的刀，不受个人新增刀影响 */
+function trTplRows(type){
+  return (TPL.rows || []).filter(function(t){ return t.type === type; });
+}
+/* 某刀种的全部统计口径 */
+function trStats(type){
+  const rows = trOwnRows(type);
+  const MAX = POL_MAX();
+  const buckets = {p_199:[], p_lt199:[], p_lt100:[], n_199:[], n_lt199:[], n_lt100:[], p_ge100:[]};
+  rows.forEach(function(x){
+    const k = Number(x.k) === 1;
+    const lv = trPolarLv(x);
+    const reach199 = lv >= MAX, reach100 = lv >= 100;
+    if(k){
+      if(reach199) buckets.p_199.push(x);
+      if(reach100) buckets.p_ge100.push(x);
+      if(!reach199) buckets.p_lt199.push(x);
+      if(!reach100) buckets.p_lt100.push(x);
+    }else{
+      if(!reach199) buckets.n_lt199.push(x);
+      if(!reach100) buckets.n_lt100.push(x);
+      if(reach199) buckets.n_199.push(x);
+    }
+  });
+  const tpl = trTplRows(type);
+  return {
+    rows: rows, buckets: buckets,
+    total: rows.length,                                   /* ① 该刀种总数（个人已拥有，不分普/极） */
+    tplPolarOpen: tpl.filter(function(t){ return Number(t.pk) === 1; }).length,  /* ② 模板中已开放极化 */
+    tplTotal: tpl.length                                  /* ⑨ 模板中总刀数 */
+  };
+}
+/* 分子/分母进度：分母为 0 显示 —，否则百分比 */
+function trRatio(a, b){
+  if(!b) return '—';
+  return Math.round(a / b * 100) + '%';
+}
+function trChip(label, arr, cls, st){
+  const n = arr.length;
+  return '<button class="tr-chip' + (n === 0 ? ' zero' : '') + (cls ? ' ' + cls : '') +
+         '" data-tr="' + label + '" title="查看这 ' + n + ' 振刀">' + n + '</button>';
+}
+function renderTraining(){
+  const grid = $('#trGrid');
+  if(!grid) return;
+  const MAX = POL_MAX();
+  const intro = $('#trIntro');
+  if(intro){
+    intro.innerHTML = '口径：<b>①②⑨</b> 按模板 / 个人已拥有分别统计；' +
+      '<b>②</b>=模板该刀种已开放极化数，<b>⑨</b>=模板该刀种总刀数（<b>个人新增但不在模板里的刀只进①，不进②⑨</b>，所以⑦/⑨ 可能超过 100%）；' +
+      '<b>①</b>=个人图鉴里该刀种已拥有总数（不分普/极）。' +
+      '达极199 = 折算极化等级 ≥ <b>' + MAX + '</b>，达极100 = 折算极化等级 ≥ <b>100</b>。';
+  }
+  grid.innerHTML = TYPES.map(function(type){
+    const s = trStats(type), b = s.buckets;
+    const p199 = b.p_199.length, p100 = b.p_ge100.length;
+    const r199 = trRatio(p199, s.tplTotal), r100 = trRatio(p100, s.tplTotal);
+    function line(label, arr, den1, den1v, den2, den2v){
+      return '<div class="tr-stat"><span class="tr-stat-l">' + label + '</span>' +
+        trChip(label, arr, '', s) +
+        '<span class="tr-ratio">/' + den1 + ' <b>' + trRatio(arr.length, den1v) + '</b></span>' +
+        '<span class="tr-ratio">/' + den2 + ' <b>' + trRatio(arr.length, den2v) + '</b></span></div>';
+    }
+    return '<div class="tr-card">' +
+      '<div class="tr-head"><span class="tr-kind">' + type + '<small>模板 ' + s.tplTotal + ' 振 · 已开放极化 ' + s.tplPolarOpen + ' 振 · 我已拥有 ' + s.total + ' 振</small></span></div>' +
+      '<div class="tr-bar-row"><span class="tr-bar-lab">⑦ 极199</span>' +
+        '<span class="tr-bar-track"><i style="width:' + Math.min(100, s.tplTotal ? p199 / s.tplTotal * 100 : 0) + '%"></i></span>' +
+        '<span class="tr-bar-val"><button class="tr-chip' + (p199 ? '' : ' zero') + '" data-tr="p_199" title="查看这 ' + p199 + ' 振刀">' + p199 + '</button>/' + s.tplTotal + ' · ' + r199 + '</span></div>' +
+      '<div class="tr-bar-row"><span class="tr-bar-lab">⑧ 极100</span>' +
+        '<span class="tr-bar-track lv100"><i style="width:' + Math.min(100, s.tplTotal ? p100 / s.tplTotal * 100 : 0) + '%"></i></span>' +
+        '<span class="tr-bar-val"><button class="tr-chip' + (p100 ? '' : ' zero') + '" data-tr="p_ge100" title="查看这 ' + p100 + ' 振刀">' + p100 + '</button>/' + s.tplTotal + ' · ' + r100 + '</span></div>' +
+      '<div class="tr-sep"></div>' +
+      line('③已极化·未达199', b.p_lt199, '①', s.total, '②', s.tplPolarOpen) +
+      line('④已极化·未达100', b.p_lt100, '①', s.total, '②', s.tplPolarOpen) +
+      line('⑤未极化·未达199', b.n_lt199, '①', s.total, '②', s.tplPolarOpen) +
+      line('⑥未极化·未达100', b.n_lt100, '①', s.total, '②', s.tplPolarOpen) +
+      '</div>';
+  }).join('');
+  grid.querySelectorAll('[data-tr]').forEach(function(btn){
+    btn.onclick = function(){ openTrainingDetail(btn.dataset.tr, btn.closest('.tr-card').querySelector('.tr-kind').childNodes[0].textContent.trim()); };
+  });
+}
+/* 点数字看满足条件的刀：只读、显示折算极化等级/经验，★收藏的着重标金 */
+function openTrainingDetail(key, type){
+  const s = trStats(type), b = s.buckets;
+  const map = {
+    p_199:['⑦ 已极化 · 极199', b.p_199], p_ge100:['⑧ 已极化 · 极100', b.p_ge100],
+    p_lt199:['③ 已极化 · 未达极199', b.p_lt199], p_lt100:['④ 已极化 · 未达极100', b.p_lt100],
+    n_lt199:['⑤ 未极化 · 未达极199', b.n_lt199], n_lt100:['⑥ 未极化 · 未达极100', b.n_lt100],
+    n_199:['未极化 · 折算已达极199', b.n_199]
+  };
+  const info = map[key];
+  if(!info) return;
+  const arr = info[1].slice().sort(function(a, c){ return trPolarLv(c) - trPolarLv(a) || a.no - c.no; });
+  const MAX = POL_MAX();
+  const body = arr.length
+    ? arr.map(function(x){
+        const fav = Number(x.fav) === 1;
+        const plv = trPolarLv(x), k = Number(x.k) === 1;
+        return '<div class="tr-dt-row' + (fav ? ' fav' : '') + '">' +
+          '<span class="tr-dt-star">★</span>' +
+          '<span class="tr-dt-name">' + esc(x.name) + '<small>No.' + String(x.no).padStart(3, '0') + '</small></span>' +
+          '<span class="tr-dt-k' + (k ? ' k1' : '') + '">' + (k ? '极' : '普') + '</span>' +
+          '<span class="tr-dt-lv">' + (plv >= MAX ? '极MAX' : '极' + plv) +
+            (k ? '' : ' · Lv' + (Number(x.lv) || 0)) + '</span>' +
+          '<span class="tr-dt-exp">经验 ' + fmtNum(x.exp) + '</span>' +
+          '</div>';
+      }).join('')
+    : '<p class="muted" style="margin:8px 0;">这个刀种目前没有满足条件的刀。</p>';
+  openModal({
+    title: type + ' · ' + info[0],
+    sub: '共 ' + arr.length + ' 振 · 只看不改，★为图鉴里已收藏置顶的刀',
+    body: body,
+    actions: [{text:'关闭', cls:'btn primary', onClick:closeModal}]
+  });
+}
 function renderDaily(){
   const d = curData();
   const inp = $('#dayDate');
@@ -12921,6 +13110,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.55 新增「练级统计」页 · 变动记录移到最后',
+     '<p>新增<b>🎯 练级统计</b>页：按 8 个刀种看每振刀练到<b>极199 / 极100</b>的进度，含 ①该刀种总数、②模板已开放极化数、③~⑥各档刀数、⑦已极化极199、⑧已极化极100、⑨模板总刀数，并显示 <b>⑦/⑨、⑧/⑨ 总进度</b>及③~⑥对①/②的各级占比。点每个数字可查看<b>满足条件的刀</b>（当前极化等级 / 经验，只读不改；图鉴★收藏的标金同步）。个人新增但不在模板里的刀只进①、不进②⑨。另外把<b>变动记录</b>菜单项移到了<b>活动设置下面</b>（最后一项）。</p>',
+     '2026.11'],
     ['V3.54 切极扣的门槛经验 · 算进涨跌',
      '<p>切极时「普刀累计 → 极化经验」会扣掉门槛那一段（如 41,851,974 → 41,081,174，少了 <b>770,800</b>），这是真实的经验减少，之前和等级一起被跳过了。现在<b>等级仍按同口径不算涨跌</b>（普99→极72 其实都极72），但<b>经验扣除的门槛照算涨跌</b>：每日统计汇总、明细逐条、日志页变动值列都会显示这笔 -770,800；反向切回普刀则相应 +770,800。真正涨/跌经验照常统计。</p>',
      '2026.11'],
@@ -13757,6 +13949,7 @@ const TITLES = {
   catalog:['刀剑','图鉴库'],
   logs:['刀剑','变动记录'],
   daily:['本丸','每日统计'],
+  training:['本丸','练级统计'],
   resources:['本丸','资源记录'],
   records:['本丸','活动记录'],
   actset:['本丸','活动设置'],
@@ -13767,6 +13960,7 @@ function renderAll(){
   if(ui.tab === 'catalog') renderCatalog();
   if(ui.tab === 'logs') renderLogs();
   if(ui.tab === 'daily') renderDaily();
+  if(ui.tab === 'training') renderTraining();
   if(ui.tab === 'resources') renderResources();
   if(ui.tab === 'records') renderCalc();
   if(ui.tab === 'actset') renderActSet();
@@ -13782,6 +13976,7 @@ function switchTab(tab){
   $('#viewCatalog').hidden = tab !== 'catalog';
   $('#viewLogs').hidden = tab !== 'logs';
   $('#viewDaily').hidden = tab !== 'daily';
+  $('#viewTraining').hidden = tab !== 'training';
   $('#viewResources').hidden = tab !== 'resources';
   $('#viewRecords').hidden = tab !== 'records';
   $('#viewActSet').hidden = tab !== 'actset';
