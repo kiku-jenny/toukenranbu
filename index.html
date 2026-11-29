@@ -2375,7 +2375,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.59</div>
+        <div class="brand-sub">HONMARU KEEPER V3.60</div>
       </div>
     </div>
 
@@ -6344,7 +6344,10 @@ function commitEdit(no){
   }else{
     repaintCard(no);
   }
-  focusCard(no);                        // 卡片收回原尺寸后把这一振整张留在眼前
+  /* 保存完统一回到图鉴页顶部：之前用 focusCard 把刚编辑那振留在视口，刀在列表下方时就停在半路，
+     看着像「没跳回顶部」。回顶部用即时跳转，并在下一帧兜一次，避免手机上 smooth 偶发不到位。 */
+  try{ window.scrollTo(0, 0); }catch(e){ window.scrollY = 0; }
+  requestAnimationFrame(function(){ try{ window.scrollTo(0, 0); }catch(e){} });
   renderStats();
   renderFilters();
   renderLogs();
@@ -6528,6 +6531,9 @@ function applyBatch(mode, val){
   if(nos.length > changed) msg += ' · 另 ' + (nos.length - changed) + ' 振本来就是';
   if(skipped) msg += ' · ' + skipped + ' 振未开放极化没动';
   toast(msg);
+  /* 批量保存同样跳回图鉴页顶部，跟单把编辑保存的落点一致 */
+  try{ window.scrollTo(0, 0); }catch(e){ window.scrollY = 0; }
+  requestAnimationFrame(function(){ try{ window.scrollTo(0, 0); }catch(e){} });
 }
 
 /* 删除一振（新增错了，或想清掉不想要的条目） */
@@ -13183,6 +13189,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.60 保存后固定跳回图鉴页顶部',
+     '<p>修掉「有时候保存完没回到顶部」：<b>编辑/批量保存后统一跳回图鉴页顶部</b>。原来保存后是把刚编辑那振刀滚进视口——刀在列表上方时看着像回了顶部，刀在中间或下方时就停在半路，所以时灵时不灵。现在不管编辑哪振、保存后都回到最上面，用即时跳转并兜底一帧，手机上也不会偶发卡住。取消编辑、新增刀剑仍定位到对应卡片，方便接着看。</p>',
+     '2026.11'],
     ['V3.59 练级统计说明精简',
      '<p>练级统计页顶部那两段长说明压短了：<b>保留要点</b>（总进度→按刀种、经验折算达标即算、未极化经验够也计入、点数字看具体刀可排序翻页），去掉重复的展开解释，页面一眼看下来更清爽。统计口径、数字和详情都没动。</p>',
      '2026.11'],
