@@ -2375,7 +2375,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.60</div>
+        <div class="brand-sub">HONMARU KEEPER V3.61</div>
       </div>
     </div>
 
@@ -6078,22 +6078,19 @@ function repaintCard(no){
   el.parentNode.replaceChild(tmp.firstChild, el);
 }
 
-/* 保存后卡片从编辑态收回去，页面高度一变，人就被甩到卡片外面了 ——
-   把这一振整张摆回视口里：已经看得见就不动，免得平白跳一下 */
+/* 编辑结束（保存/取消）后，把这一把刀的卡片顶端对齐到视口顶部——视线始终落在刚操作的那振上。
+   之前只在「整张不在视口」时才滚，刀在屏幕中下方就停在半路、看着像没定位；现在无条件顶端对齐。
+   即时跳转 + 下一帧兜底，避开手机端 smooth 偶发不到位；卡片重绘后重新取元素，位置才准。 */
 function focusCard(no){
   const card = document.querySelector('#grid .card[data-no="' + no + '"]');
   if(!card) return;
-  const r = card.getBoundingClientRect();
-  const vh = window.innerHeight || document.documentElement.clientHeight;
-  const pad = 16;
-  if(r.top >= pad && r.bottom <= vh - pad) return;         // 整张都在视口里
-  let top;
-  if(r.height >= vh - pad * 2 || r.top < pad){
-    top = window.pageYOffset + r.top - pad;                 // 比屏幕还高，或上沿被切：顶端对齐
-  }else{
-    top = window.pageYOffset + r.bottom - vh + pad;         // 下沿被切：底端对齐
-  }
-  window.scrollTo({top: Math.max(0, Math.round(top)), behavior:'smooth'});
+  const scroll = function(){
+    const r = card.getBoundingClientRect();
+    const top = Math.max(0, Math.round(window.pageYOffset + r.top - 12));
+    try{ window.scrollTo({top: top, behavior:'auto'}); }catch(e){ window.scrollTo(0, top); }
+  };
+  scroll();
+  requestAnimationFrame(scroll);
 }
 
 /* 把一个控件当前的值校验后写进 draft */
@@ -6344,10 +6341,7 @@ function commitEdit(no){
   }else{
     repaintCard(no);
   }
-  /* 保存完统一回到图鉴页顶部：之前用 focusCard 把刚编辑那振留在视口，刀在列表下方时就停在半路，
-     看着像「没跳回顶部」。回顶部用即时跳转，并在下一帧兜一次，避免手机上 smooth 偶发不到位。 */
-  try{ window.scrollTo(0, 0); }catch(e){ window.scrollY = 0; }
-  requestAnimationFrame(function(){ try{ window.scrollTo(0, 0); }catch(e){} });
+  focusCard(no);                        // 回到这一把刀的卡片顶部（不是页面顶部）
   renderStats();
   renderFilters();
   renderLogs();
@@ -6531,9 +6525,9 @@ function applyBatch(mode, val){
   if(nos.length > changed) msg += ' · 另 ' + (nos.length - changed) + ' 振本来就是';
   if(skipped) msg += ' · ' + skipped + ' 振未开放极化没动';
   toast(msg);
-  /* 批量保存同样跳回图鉴页顶部，跟单把编辑保存的落点一致 */
-  try{ window.scrollTo(0, 0); }catch(e){ window.scrollY = 0; }
-  requestAnimationFrame(function(){ try{ window.scrollTo(0, 0); }catch(e){} });
+  /* 批量保存：定位到第一把改动刀的顶部；若它被筛掉看不到，就退回第一把勾选的刀 */
+  const firstNo = nos.find(function(n){ const r = rowOf(n); return r && Number(r.own) !== 0; });
+  if(firstNo) focusCard(firstNo);
 }
 
 /* 删除一振（新增错了，或想清掉不想要的条目） */
@@ -13189,6 +13183,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.61 保存后回到这一把刀的顶部',
+     '<p>纠正上一版：<b>不要回整页顶部，而是回到刚编辑/操作那把刀的卡片顶部</b>。现在保存、取消编辑后都会把这把刀的卡片顶端对齐到屏幕上方，视线始终落在刚弄的那振上；批量设置则定位到第一把改动的刀。改成即时跳转并兜底一帧，不再出现「刀在列表中间/下方就停在半路、时灵时不灵」的情况。</p>',
+     '2026.11'],
     ['V3.60 保存后固定跳回图鉴页顶部',
      '<p>修掉「有时候保存完没回到顶部」：<b>编辑/批量保存后统一跳回图鉴页顶部</b>。原来保存后是把刚编辑那振刀滚进视口——刀在列表上方时看着像回了顶部，刀在中间或下方时就停在半路，所以时灵时不灵。现在不管编辑哪振、保存后都回到最上面，用即时跳转并兜底一帧，手机上也不会偶发卡住。取消编辑、新增刀剑仍定位到对应卡片，方便接着看。</p>',
      '2026.11'],
