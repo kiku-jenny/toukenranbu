@@ -2309,7 +2309,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.53</div>
+        <div class="brand-sub">HONMARU KEEPER V3.54</div>
       </div>
     </div>
 
@@ -7664,10 +7664,11 @@ function logDeltaList(l){
   const changes = l.changes || [];
   /* 乱舞升级那一把会把进度清零，这个负数不是「跌」，不放进变动值 */
   const rUp = changes.some(function(c){ return c.f === 'r' && Number(c.to) > Number(c.from); });
-  /* 切极那条等级/经验是跨口径换算（普99→极72），不是涨跌，和明细/汇总口径一致地跳过 */
+  /* 切极那条：等级是跨口径换算（普99→极72 其实都极72）不算涨跌；
+     经验扣掉门槛是真实减少（41,851,974→41,081,174），照算涨跌。 */
   const kChg = changes.some(function(c){ return c.f === 'k'; });
   changes.forEach(function(c){
-    if(kChg && (c.f === 'lv' || c.f === 'plv' || c.f === 'exp')) return;
+    if(kChg && (c.f === 'lv' || c.f === 'plv')) return;
     if(c.f === 'ranbu'){ out.push(ranbuChangeGain(c)); return; }
     if(c.f === 'roster'){ out.push((Number(c.to) || 0) - (Number(c.from) || 0)); return; }
     if(c.f === 'res'){ out.push((Number(c.to) || 0) - (Number(c.from) || 0)); return; }
@@ -7697,13 +7698,13 @@ function logDeltaHTML(l){
    等级 = 普刀等级 + 极化等级；经验；乱舞等级；获得振数 */
 function dayRowDeltas(l){
   const cs = l.changes || [];
-  /* 切极（k 变化）那条：等级/经验是普刀↔极化两套口径的换算（如普99→极72、
-     36,754,051→36,105,251 扣掉门槛），不是真实涨跌，跨口径没法比对，
-     与 dailyAgg 汇总口径一致——跳过，chip 里照常显示换算前后的值即可。 */
+  /* 切极（k 变化）那条：等级是跨口径换算（普99→极72 其实都极72）不算涨跌；
+     经验扣掉门槛是真实减少（如 36,754,051→36,105,251 少了门槛段），照算涨跌。
+     与 dailyAgg / logDeltaList 口径一致。 */
   const kChg = cs.some(function(c){ return c.f === 'k'; });
   let lv = 0, exp = 0, rbLv = 0, rbGain = 0;
   cs.forEach(function(c){
-    if(kChg && (c.f === 'lv' || c.f === 'plv' || c.f === 'exp')) return;
+    if(kChg && (c.f === 'lv' || c.f === 'plv')) return;
     if(c.f === 'lv' || c.f === 'plv') lv += (Number(c.to) || 0) - (Number(c.from) || 0);
     else if(c.f === 'exp') exp += (Number(c.to) || 0) - (Number(c.from) || 0);
     else if(c.f === 'ranbu'){
@@ -8164,7 +8165,10 @@ function dailyAgg(d, from, to){
         plvA = a;
         plvD += (b - a);
       }else if(c.f === 'exp'){
-        if(!kChg){ hasExp = true; expD += (Number(c.to) || 0) - (Number(c.from) || 0); }
+        /* 切极时经验被扣掉门槛（普累计→极化经验，如 41,851,974→41,081,174）
+           是真实的经验减少，照算涨跌；只有「等级」才是跨口径换算不算。 */
+        hasExp = true;
+        expD += (Number(c.to) || 0) - (Number(c.from) || 0);
       }else if(c.f === 'ranbu'){
         hasRb = true;
         if(!rbB) rbB = {r:Number(c.r2), rp:Number(c.rp2) || 0, n:Number(c.n2) || 0};
@@ -12917,6 +12921,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.54 切极扣的门槛经验 · 算进涨跌',
+     '<p>切极时「普刀累计 → 极化经验」会扣掉门槛那一段（如 41,851,974 → 41,081,174，少了 <b>770,800</b>），这是真实的经验减少，之前和等级一起被跳过了。现在<b>等级仍按同口径不算涨跌</b>（普99→极72 其实都极72），但<b>经验扣除的门槛照算涨跌</b>：每日统计汇总、明细逐条、日志页变动值列都会显示这笔 -770,800；反向切回普刀则相应 +770,800。真正涨/跌经验照常统计。</p>',
+     '2026.11'],
     ['V3.53 每日统计主列表也改成同口径',
      '<p>上一版只改了日志 / 明细弹窗里的 chip，<b>每日统计主列表那行还是「Lv 99 → 极 Lv 72」</b>。现在这行也按同一口径显示成「<b>(普)极72 → 极72</b>」：普刀那侧按切极前的累计经验折算成极化等级，两端都带「极」一眼可比；「当天极化」标记照旧。</p>',
      '2026.11'],
