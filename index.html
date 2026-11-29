@@ -1215,6 +1215,11 @@
   .card-del:hover{background:var(--tint-b);border-color:var(--line-strong);color:#c25151;}
   .card-del-na{flex:0 0 auto;padding:5px 9px;border-radius:8px;border:1px solid var(--line-soft);
     background:var(--surface-2);font-size:10px;color:var(--muted-2);letter-spacing:.06em;cursor:default;}
+  /* 多号机快捷角标：右上角很低调的小 ⧉，点开带二次确认 */
+  .clone-tag{flex:0 0 auto;width:21px;height:21px;display:inline-flex;align-items:center;justify-content:center;
+    padding:0;border-radius:6px;border:1px solid var(--line-soft);background:var(--surface-2);
+    font-size:12px;line-height:1;color:var(--muted-2);transition:.16s;cursor:pointer;}
+  .clone-tag:hover{background:var(--tint-b);border-color:var(--accent);color:var(--accent-deep);}
   /* 极化后等级预估 */
   .kw-pre{
     display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;margin-top:9px;padding:5px 8px;
@@ -2379,7 +2384,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.64</div>
+        <div class="brand-sub">HONMARU KEEPER V3.65</div>
       </div>
     </div>
 
@@ -5953,6 +5958,9 @@ function cardHTML(x){
       '</span>' +
       '<span class="tag-wrap">' +
         (owned ? '' : '<span class="own-tag" title="还没拿到这振">未拥有</span>') +
+        /* 只读态已拥有的刀：右上角放个小 ⧉，一键开多号机（带二次确认防误触） */
+        (!editing && owned ? '<button class="clone-tag" data-act="clone" data-no="' + x.no +
+          '" title="再开一振同名的刀（' + padNo(baseOf(x.no)) + '-2 等，Lv1 全新进度）" aria-label="新建多号机">⧉</button>' : '') +
         '<span class="fl-tag" title="初始花数（可在修改里改）">' + (fl ? fl + '花' : '—') + '</span>' +
         '<span class="type-tag">'+esc(v.type)+'</span>' +
         /* 编辑态：固定/删除收进右上角标签区当小角标，把吸顶操作栏让给取消/保存 */
@@ -6604,6 +6612,39 @@ function toggleRosterLock(){
     });
   }
 }
+/* 多号机快捷角标：开一振同名的刀（003 → 003-2 → 003-3…），Lv1 全新数据、跟主刀各自独立；弹二次确认防误触 */
+function cloneSword(no){
+  const d = curData();
+  const row = rowOf(no);
+  if(!d || !row) return;
+  if(Number(row.own) === 0){ toast('未拥有的刀不能开多号机', true); return; }
+  if(rosterLocked()){
+    toast('刀账已锁定，先点顶部「🔓 解锁刀账」才能开多号机', true); return;
+  }
+  const dupNo = nextSubNo(baseOf(no));
+  openModal({
+    title:'新建多号机',
+    sub:'再开一振「' + esc(row.name) + '」（No.' + padNo(dupNo) + '）。',
+    body:'<p style="font-size:12px;color:var(--sub);margin:0;line-height:1.8;">新开的是 <b>Lv1、无经验、乱舞1</b> 的全新一振，和主刀各自独立记录。编号自动排成 <b>' + padNo(dupNo) + '</b>。<br>要直接设等级 / 经验，请用右上角 <b>＋ 新增刀剑</b> → 输入这把刀名 → 「新建多号机」。</p>',
+    actions:[
+      {text:'取消', cls:'btn', onClick:closeModal},
+      {text:'确认新建', cls:'btn primary', onClick:function(){
+        const dd = curData();
+        const dup = {no:dupNo, name:row.name, type:row.type, k:0, r:1, rp:0,
+                     lv:1, exp:0, src:'', fl:Number(row.fl) || 0, own:1};
+        const before = dd.tw.length;
+        dd.tw.push(dup);
+        dd.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
+        pushLog({kind:'new', no:dupNo, name:dup.name,
+                 changes:[{f:'roster', from:before, to:dd.tw.length}]});
+        save(); closeModal();
+        renderStats(); renderFilters(); renderCatalog(); renderSidebar(); renderLogs();
+        showSwordAfterAdd(dupNo);
+        toast('已新建「' + dup.name + '」的多号机 No.' + padNo(dupNo) + '（Lv1 · 全新进度）');
+      }}
+    ]
+  });
+}
 function deleteSword(no){
   const d = curData();
   const row = rowOf(no);
@@ -7222,7 +7263,8 @@ function bindGrid(){
     const act = e.target.closest('[data-act]');
     if(act){
       const no = noOf(act);
-      if(act.dataset.act === 'edit') startEdit(no);
+      if(act.dataset.act === 'clone') cloneSword(no);
+      else if(act.dataset.act === 'edit') startEdit(no);
       else if(act.dataset.act === 'fav') toggleFav(no);
       else if(act.dataset.act === 'favtop'){ if(topFav(no)) toast('⇈ 已一键置顶「' + (rowOf(no)||{}).name + '」'); }
       else if(act.dataset.act === 'favup'){ if(shiftFav(no,-1)) toast('已上移一位'); }
@@ -13310,6 +13352,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.65 多号机快捷角标（一键开分身）',
+     '<p>按你选的方案加了个<b>快捷入口</b>：已拥有刀的卡片<b>右上角多了个小 ⧉</b>，点一下弹确认框，确认就开一振同名的多号机（Lv1、无经验、乱舞1 的全新数据，编号自动排 003-2 / 003-3）。小角标放在角标区、不挨着「✎ 修改」，<b>不容易误点</b>，而且有二次确认兜底。要直接设等级 / 经验，仍走「＋ 新增刀剑」→ 输入刀名 →「新建多号机」。</p>',
+     '2026.11'],
     ['V3.64 多号机创建收进新增弹窗 · 可填数据',
      '<p>修掉多号机三处别扭：<b>① 新建的多号机能填数据了</b>——等级 / 经验 / 乱舞 / 极化 / 获取方式都按你填的存，不再一律 Lv1 空数据。<b>② 提示说清楚</b>：输入已在图鉴内的刀，会明确提示「<b>点取消放弃，或填好数据后点新建多号机</b>」，按钮也改成「新建多号机」，不再是个看起来像禁用态的「已在图鉴内」。<b>③ 卡片上的「＋分身」按钮撤掉了</b>——它挨着「✎ 修改」太容易误点，现在多号机统一从「＋ 新增刀剑」弹窗开，编号照旧自动排 003-2 / 003-3。</p>',
      '2026.11'],
