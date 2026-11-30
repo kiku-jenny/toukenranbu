@@ -1260,6 +1260,9 @@
   .asw-hint.info{border-color:var(--line);background:var(--tint-a);color:var(--sub);}
   .asw-hint.add{border-color:var(--line);background:var(--tint-a);color:var(--sub);}
   .asw-hint .asw-reset{color:var(--accent-deep);text-decoration:underline;text-underline-offset:2px;}
+  .asw-mode-switch{margin-top:7px;display:flex;justify-content:flex-end;}
+  .asw-mode-btn{border:0;background:none;color:var(--accent-deep);font-size:11.5px;
+    padding:3px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
   /* 新增刀剑：模糊搜索候选 */
   .asw-sug{
     margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);
@@ -2384,7 +2387,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.66</div>
+        <div class="brand-sub">HONMARU KEEPER V3.67</div>
       </div>
     </div>
 
@@ -3713,10 +3716,19 @@ const ui = {tab:'catalog', q:'', type:'', own:'', kiwame:'', ranbu:'', level:'',
 
 function uid(){ return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function seedTw(ownVal){
-  /* 以全服模板为准生成初始图鉴（含第 131 振）；个人默认值沿用内置 RAW，
+  /* 以全服模板为准生成初始图鉴：优先用作者发布的最新模板 TPL.rows（含作者新增刀），
+     离线 / 模板还没就绪时用内置兜底 TPL_BUILTIN。个人默认值沿用内置 RAW，
      RAW 里没有的新刀用一套保守默认（未极化 / 乱舞1 / Lv1 / 经验0）。 */
   var own = ownVal === undefined ? 1 : ownVal;
-  return TPL_BUILTIN.map(function(t){
+  var src = (typeof TPL !== 'undefined' && TPL && Array.isArray(TPL.rows) && TPL.rows.length)
+    ? TPL.rows : TPL_BUILTIN;
+  return src.map(function(t){
+    /* 全未拥有（own=0）：进度也归零，跟「填入刀帐」一致——新账号什么都没拿到，
+       极化/等级/经验从零开始，拿到哪振自己填。已拥有（own=1）才沿用 RAW 里的预置进度。 */
+    if(own === 0){
+      return {no:t.no, name:t.name, type:t.type, k:0, r:1, lv:1, exp:0,
+              src:t.src, fl:t.fl, rp:0, own:0, note:''};
+    }
     var r = RAW.filter(function(z){ return z[0] === t.no; })[0];
     return {no:t.no, name:t.name, type:t.type, k:r ? r[3] : 0, r:r ? r[4] : 1,
             lv:r ? r[5] : 1, exp:r ? r[6] : 0, src:t.src, fl:t.fl, rp:0, own:own, note:''};
@@ -4482,13 +4494,14 @@ function bindTplEdit(){
 
 /* 初次打开（本机还没有存档）时带的初始图鉴：直接铺全服模板（131 振） */
 function seedData(){
-  return {ver:6, roster:1, tw:seedTw(), open:seedOpen(), res:seedRes(), records:[], logs:[],
+  /* 全服共用刀帐：新账号直接铺满模板全部刀，统一标「未拥有」，拿到哪振自己改成已拥有 */
+  return {ver:6, roster:1, tw:seedTw(0), open:seedOpen(), res:seedRes(), records:[], logs:[],
           searchHist:[], logSearchHist:[], rosterLock:{on:0, at:0, n:0}, tplVer:TPL.ver,
           actTypes:seedActTypes(), calc:seedCalc()};
 }
-/* 新建的账号从零开始：图鉴、资源、活动、变动记录全空 */
+/* 新建账号：按全服模板铺满刀帐、全部「未拥有」；资源/活动/记录仍从零开始 */
 function blankData(){
-  return {ver:6, roster:1, tw:[], open:[], res:[], records:[], logs:[],
+  return {ver:6, roster:1, tw:seedTw(0), open:seedOpen(), res:[], records:[], logs:[],
           searchHist:[], logSearchHist:[], rosterLock:{on:0, at:0, n:0}, tplVer:TPL.ver,
           actTypes:seedActTypes(),
           calc:{acts:[], cur:'', curS:'', boost:true, lvlSync:true}};
@@ -6884,12 +6897,11 @@ function openAddSword(){
   aswHit = null;
   aswForceNew = false;
   openModal({
-    title:'＋ 新增刀剑',
-    sub:'输入编号或名称查刀帐（当前 ' + poolN +
-        ' 振）。刀帐里有的：图鉴没有就补回、未拥有就标记拥有、<b>已拥有可新建多号机</b>；都没有才作为新刀加入。',
+    title:'＋ 新增刀剑 / 多号机',
+    sub:'刀剑由<b>全服模板</b>统一维护、更新后自动同步，不用自己加新刀。这里主要用来<b>标记已拥有</b>或<b>新建多号机</b>（003-2 等）；输入编号或名称查刀帐（当前 ' + poolN + ' 振）。',
     body:
       '<div class="asw-hint info" id="aswHint">输入编号或名称查刀帐（当前 ' + poolN +
-      ' 振）；已拥有的刀可以在这里新建多号机。</div>' +
+      ' 振）：已拥有→新建多号机，未拥有→可标记已拥有或新建多号机。</div>' +
       '<div class="add-grid asw-main">' +
         '<label class="fld full"><span>名称</span><input type="text" id="aswName" maxlength="20" placeholder="如 小狐丸（打「小」就会列出刀帐里带小的刀）"></label>' +
         '<label class="fld"><span>编号（可留空，自动排最后）</span><input type="number" id="aswNo" min="1" max="9999" step="1" placeholder="如 003"></label>' +
@@ -6918,12 +6930,13 @@ function openAddSword(){
         const name = ($('#aswName').value || '').trim();
         const raw = rawOfInput($('#aswNo').value, name);
 
-        /* ① 刀帐里有的刀：未拥有就标记拥有；已拥有再加就是新开一振分身（003-2 / 003-3…） */
+        /* ① 刀帐里有的刀：本体未拥有默认标记拥有；已拥有 / 用户选了「新建多号机」则开分身（003-2 / 003-3…） */
         if(raw){
           const exist = d.tw.filter(function(x){ return x.no === raw.no; })[0];
           if(exist){
-            if(Number(exist.own) !== 0){
-              /* 已在图鉴内 → 新建多号机：数据取弹窗里填的（不再写死 Lv1 空数据） */
+            /* 已在图鉴内已拥有，或本次选了「新建多号机」→ 开分身，数据取弹窗里填的 */
+            const asDup = (Number(exist.own) !== 0) || (aswHit && aswHit.mode === 'dup');
+            if(asDup){
               const dupNo = nextSubNo(baseOf(raw.no));
               const baseOpen = isOpen(raw.no);
               const wantK = Number($('#aswK').value) === 1;
@@ -6953,6 +6966,7 @@ function openAddSword(){
                     (kBad ? '（该刀未开放极化，已按普刀建）' : ''));
               return;
             }
+            /* 本体未拥有、且没选新建多号机 → 标记为已拥有 */
             exist.own = 1;
             if(!(Number(exist.fl) > 0)) exist.fl = poolFl(raw);
             pushLog({kind:'sword', no:exist.no, name:exist.name,
@@ -7041,9 +7055,12 @@ function openAddSword(){
   syncAswRp();
 
   /* 边输边查刀帐 */
-  const preview = function(){
-    const box = $('#aswHint'); if(!box) return;
-    const nameEl = $('#aswName'), noEl = $('#aswNo');
+    const preview = function(){
+      const box = $('#aswHint'); if(!box) return;
+      /* 每次重算先清掉上一轮的「标记为已拥有 / 新建多号机」切换按钮 */
+      const oldSw = document.querySelector('#modalRoot .asw-mode-switch');
+      if(oldSw) oldSw.parentNode.removeChild(oldSw);
+      const nameEl = $('#aswName'), noEl = $('#aswNo');
     const sug = $('#aswSug');
     const raw = aswForceNew ? null : rawOfInput(noEl.value, nameEl.value);
     const extra = $('#aswExtra');
@@ -7073,7 +7090,7 @@ function openAddSword(){
              '</button>';
       });
       h += '<button type="button" class="asw-sug-item asw-sug-new" data-pick="new">' +
-           '＋ 都不对，把「' + esc(kw) + '」作为<b>新刀</b>添加</button>';
+           '＋ 模板里确实没有，把「' + esc(kw) + '」作为新刀添加（全服同步后一般不需要）</button>';
       sug.innerHTML = h;
       sug.hidden = false;
       return all.length;
@@ -7100,10 +7117,39 @@ function openAddSword(){
         aswHit = {raw:raw, mode:'dup'};
         if(saveBtn) saveBtn.textContent = '新建多号机';
       }else if(exist){
+        /* 本体未拥有：二选一——默认「标记为已拥有」，或切到「新建多号机」开分身（本体不动） */
+        ['aswK','aswR','aswLv','aswExp','aswSrc','aswRp'].forEach(function(id){
+          const el = $('#'+id); if(el) el.disabled = false;
+        });
+        const ownSel = $('#aswOwn'); if(ownSel) ownSel.value = '0';
         box.className = 'asw-hint hit';
-        box.innerHTML = '刀帐命中：<b>' + esc(base) + '</b><br>图鉴里已有这振但标着<b>未拥有</b>，保存后改成已拥有，进度不变。';
-        aswHit = {raw:raw, mode:'own'};
-        if(saveBtn) saveBtn.textContent = '标记为已拥有';
+        let sw = document.querySelector('#modalRoot .asw-mode-switch');
+        if(!sw && box.parentNode){
+          sw = document.createElement('div');
+          sw.className = 'asw-mode-switch';
+          box.parentNode.insertBefore(sw, box.nextSibling);
+        }
+        const setOwn = function(){
+          aswHit = {raw:raw, mode:'own'};
+          box.innerHTML = '刀帐命中：<b>' + esc(base) + '</b><br>这振在图鉴里标着<b>未拥有</b>。' +
+            '点「标记为已拥有」就是把本体设为已拥有；要连开一振多号机，点下面的「改为新建多号机」。';
+          if(saveBtn) saveBtn.textContent = '标记为已拥有';
+          if(sw){
+            sw.innerHTML = '<button type="button" class="asw-mode-btn" data-aswmode="dup">改为新建多号机 →</button>';
+            const b = sw.querySelector('[data-aswmode="dup"]'); if(b) b.onclick = setDup;
+          }
+        };
+        const setDup = function(){
+          aswHit = {raw:raw, mode:'dup'};
+          box.innerHTML = '刀帐命中：<b>' + esc(base) + '</b><br>本体保持「未拥有」不动。在<b>下面填好等级 / 经验 / 乱舞</b>后点「<b>新建多号机</b>」再开一振（编号自动排成 ' +
+                          padNo(baseOf(raw.no)) + '-2 等）。';
+          if(saveBtn) saveBtn.textContent = '新建多号机';
+          if(sw){
+            sw.innerHTML = '<button type="button" class="asw-mode-btn" data-aswmode="own">← 改回标记为已拥有</button>';
+            const b = sw.querySelector('[data-aswmode="own"]'); if(b) b.onclick = setOwn;
+          }
+        };
+        setOwn();
       }else{
         box.className = 'asw-hint hit';
         box.innerHTML = '刀帐命中：<b>' + esc(base) + '</b><br>图鉴里没有这振，保存后按刀帐资料补回（级别/进度从头开始）。';
@@ -13355,6 +13401,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.67 全服模板铺底 · 新账号全未拥有 · 多号机入口',
+     '<p>刀剑以后<b>全靠全服模板</b>：作者更新后自动同步到你的刀账、标「未拥有」，不用自己加新刀。<b>新账号（含新建第二本丸）直接铺满模板、全部未拥有</b>，进度从零开始，拿到哪振自己改成已拥有、填自己的进度。「＋新增刀剑」改名为「＋新增刀剑 / 多号机」，主用于两件事：本体<b>已拥有→直接新建多号机</b>；本体<b>未拥有→可标记已拥有，或点「改为新建多号机」开分身（本体保持未拥有不动）</b>。两种都能填等级/经验/乱舞。</p>',
+     '2026.12'],
     ['V3.66 练级进度「已开放极化」含多号机口径',
      '<p>练级进度页的「已开放极化」现在分口径：<b>刀账总数（模板）</b>保持原样（按模板可极化数，不含分身）；<b>刀账总数（含多号机）</b>改成<b>按图鉴逐振判断、把分身算进去</b>——二号机先看编号（基础号）是否开放极化，开放了就计入，跟顶栏极化进度、图鉴卡片口径一致。已拥有、分母原本就按口径处理，未改。</p>',
      '2026.11'],
