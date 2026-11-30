@@ -1220,6 +1220,12 @@
     padding:0;border-radius:6px;border:1px solid var(--line-soft);background:var(--surface-2);
     font-size:12px;line-height:1;color:var(--muted-2);transition:.16s;cursor:pointer;}
   .clone-tag:hover{background:var(--tint-b);border-color:var(--accent);color:var(--accent-deep);}
+  /* 多号机删除角标：只读态分身卡右上角的小 🗑，点开走确认弹窗（误触也不会真删） */
+  .del-tag{flex:0 0 auto;width:21px;height:21px;display:inline-flex;align-items:center;justify-content:center;
+    padding:0;border-radius:6px;border:1px solid var(--line-soft);background:var(--surface-2);
+    font-size:11px;line-height:1;color:var(--muted-2);transition:.16s;cursor:pointer;}
+  .del-tag:hover{background:var(--tint-b);border-color:#c25151;color:#c25151;}
+  .del-tag.locked{opacity:.6;cursor:not-allowed;}
   /* 极化后等级预估 */
   .kw-pre{
     display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;margin-top:9px;padding:5px 8px;
@@ -2387,7 +2393,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.67</div>
+        <div class="brand-sub">HONMARU KEEPER V3.68</div>
       </div>
     </div>
 
@@ -5974,6 +5980,12 @@ function cardHTML(x){
         /* 只读态已拥有的刀：右上角放个小 ⧉，一键开多号机（带二次确认防误触） */
         (!editing && owned ? '<button class="clone-tag" data-act="clone" data-no="' + x.no +
           '" title="再开一振同名的刀（' + padNo(baseOf(x.no)) + '-2 等，Lv1 全新进度）" aria-label="新建多号机">⧉</button>' : '') +
+        /* 只读态分身刀：右上角放个小 🗑，直接删这一振（带确认，误触也不真删）。主刀不显示——模板刀本来就删不了 */
+        (!editing && owned && subOf(x.no) > 0
+          ? (rosterLocked()
+              ? '<button class="del-tag locked" data-act="dellocked" title="刀账已锁定，先在顶部解锁才能删除">🔒</button>'
+              : '<button class="del-tag" data-act="del" title="删除这振多号机 No.' + padNo(x.no) + '（带确认）" aria-label="删除多号机">🗑</button>')
+          : '') +
         '<span class="fl-tag" title="初始花数（可在修改里改）">' + (fl ? fl + '花' : '—') + '</span>' +
         '<span class="type-tag">'+esc(v.type)+'</span>' +
         /* 编辑态：固定/删除收进右上角标签区当小角标，把吸顶操作栏让给取消/保存 */
@@ -6954,16 +6966,31 @@ function openAddSword(){
                 src: ($('#aswSrc').value || '').trim().slice(0, 24),
                 fl: fl, own: 1
               };
-              const before = d.tw.length;
-              d.tw.push(dup);
-              d.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
-              pushLog({kind:'new', no:dupNo, name:dup.name,
-                       changes:[{f:'roster', from:before, to:d.tw.length}]});
-              save(); closeModal();
-              showSwordAfterAdd(dupNo); renderSidebar(); renderLogs();
-              toast('已新建「' + dup.name + '」的多号机 No.' + padNo(dupNo) +
-                    ' · Lv' + dup.lv + ' · 乱舞' + dup.r + (k ? ' · 极' : '') +
-                    (kBad ? '（该刀未开放极化，已按普刀建）' : ''));
+              /* 新建多号机前先确认，防手滑误建（角标 ⧉ 那条路径也有自己的确认） */
+              const dupInfo = 'Lv' + dup.lv + ' · 乱舞' + dup.r + (k ? ' · 极' : ' · 普') +
+                              (kBad ? '（该刀未开放极化，将按普刀建）' : '');
+              closeModal();
+              openModal({
+                title:'确认新建多号机',
+                sub:'再开一振「' + esc(dup.name) + '」（No.' + padNo(dupNo) + '）。',
+                body:'<p style="font-size:12px;color:var(--sub);margin:0;line-height:1.8;">' +
+                     '新开的是 <b>' + esc(dupInfo) + '</b> 的全新一振，和主刀各自独立记录。<br>' +
+                     '建成后卡片右上角会有 <b>🗑</b> 角标，随时可以删除。确认要新建吗？</p>',
+                actions:[
+                  {text:'取消', cls:'btn', onClick:closeModal},
+                  {text:'确认新建', cls:'btn primary', onClick:function(){
+                    const dd = curData();
+                    const before = dd.tw.length;
+                    dd.tw.push(dup);
+                    dd.tw.sort(function(a,b){ return cmpNo(a.no, b.no); });
+                    pushLog({kind:'new', no:dupNo, name:dup.name,
+                             changes:[{f:'roster', from:before, to:dd.tw.length}]});
+                    save(); closeModal();
+                    showSwordAfterAdd(dupNo); renderSidebar(); renderLogs();
+                    toast('已新建「' + dup.name + '」的多号机 No.' + padNo(dupNo) + ' · ' + dupInfo);
+                  }}
+                ]
+              });
               return;
             }
             /* 本体未拥有、且没选新建多号机 → 标记为已拥有 */
@@ -13401,6 +13428,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.68 多号机可删除 · 新建前确认',
+     '<p>多号机现在<b>能直接删</b>了：分身卡片右上角多了个小 <b>🗑</b> 角标，点一下弹确认、确认就删掉这一振（主刀是模板刀、不给删，不受影响）。以前删除藏在「✎ 修改」进编辑态后的小图标里，不好找。<br>另外<b>新建多号机前会先确认</b>：走「＋新增刀剑 → 新建多号机」时，先弹一框写明要开的编号和等级/乱舞，点「确认新建」才建，防止手滑误建；角标 ⧉ 那条路径原本就有确认。</p>',
+     '2026.12'],
     ['V3.67 全服模板铺底 · 新账号全未拥有 · 多号机入口',
      '<p>刀剑以后<b>全靠全服模板</b>：作者更新后自动同步到你的刀账、标「未拥有」，不用自己加新刀。<b>新账号（含新建第二本丸）直接铺满模板、全部未拥有</b>，进度从零开始，拿到哪振自己改成已拥有、填自己的进度。「＋新增刀剑」改名为「＋新增刀剑 / 多号机」，主用于两件事：本体<b>已拥有→直接新建多号机</b>；本体<b>未拥有→可标记已拥有，或点「改为新建多号机」开分身（本体保持未拥有不动）</b>。两种都能填等级/经验/乱舞。</p>',
      '2026.12'],
