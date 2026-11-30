@@ -2384,7 +2384,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.65</div>
+        <div class="brand-sub">HONMARU KEEPER V3.66</div>
       </div>
     </div>
 
@@ -8906,7 +8906,10 @@ function trStats(type){
   return {
     rows: rows, buckets: buckets,
     total: rows.length,                                   /* ① 该范围已拥有数（按当前口径） */
-    tplPolarOpen: tpl.filter(function(t){ return Number(t.pk) === 1; }).length,  /* ② 模板中已开放极化 */
+    /* ② 已开放极化：模板口径仍按模板 pk 数（不变）；含多号机口径按图鉴逐振 isOpen（基础号判断，分身共享主刀开放），把分身也计入 */
+    tplPolarOpen: withSub
+      ? (((d && d.tw) || []).filter(function(x){ return isOpen(x.no) && (all || x.type === type); }).length)
+      : tpl.filter(function(t){ return Number(t.pk) === 1; }).length,
     tplTotal: tpl.length + subsInScope,                   /* ⑨ 分母：模板数（+含多号机时的分身数） */
     baseTplTotal: tpl.length,                             /* 纯模板数，供说明用 */
     subCount: subsInScope
@@ -8932,7 +8935,7 @@ function renderTraining(){
   if(intro){
     const isAll = ui.trMode === 'all';
     intro.innerHTML = (isAll
-      ? '当前口径<b>含多号机</b>：分母 = 模板刀数 + 分身（003-2 等），分身也计入进度。'
+      ? '当前口径<b>含多号机</b>：分母 = 模板刀数 + 分身，已开放极化按图鉴逐振、含分身。'
       : '当前口径<b>仅模板</b>：只看刀账编号 1-' + (TPL.rows || []).length + ' 的主刀，不含分身。') +
       ' <b>已拥有</b>=个人图鉴已拥有。极199/100 按折算极化等级算，未极化经验够也计入（≥<b>' + MAX + '</b> / ≥<b>100</b>）。';
   }
@@ -13352,6 +13355,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.66 练级进度「已开放极化」含多号机口径',
+     '<p>练级进度页的「已开放极化」现在分口径：<b>刀账总数（模板）</b>保持原样（按模板可极化数，不含分身）；<b>刀账总数（含多号机）</b>改成<b>按图鉴逐振判断、把分身算进去</b>——二号机先看编号（基础号）是否开放极化，开放了就计入，跟顶栏极化进度、图鉴卡片口径一致。已拥有、分母原本就按口径处理，未改。</p>',
+     '2026.11'],
     ['V3.65 多号机快捷角标（一键开分身）',
      '<p>按你选的方案加了个<b>快捷入口</b>：已拥有刀的卡片<b>右上角多了个小 ⧉</b>，点一下弹确认框，确认就开一振同名的多号机（Lv1、无经验、乱舞1 的全新数据，编号自动排 003-2 / 003-3）。小角标放在角标区、不挨着「✎ 修改」，<b>不容易误点</b>，而且有二次确认兜底。要直接设等级 / 经验，仍走「＋ 新增刀剑」→ 输入刀名 →「新建多号机」。</p>',
      '2026.11'],
