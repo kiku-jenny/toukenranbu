@@ -2387,7 +2387,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.69</div>
+        <div class="brand-sub">HONMARU KEEPER V3.70</div>
       </div>
     </div>
 
@@ -6259,14 +6259,11 @@ function startEdit(no){
   repaintCard(no);
   const card = document.querySelector('#grid .card[data-no="'+no+'"]');
   if(card){
-    /* 点进来时卡片顶部（含取消/保存操作栏）可能已滚出视口 —— 先把顶端对齐到视口，
-       保证一进编辑就能看到并点到取消/保存，不用往回划 */
-    const r = card.getBoundingClientRect();
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-    const pad = 14;
-    if(r.top < pad || r.top > vh * 0.45){
-      window.scrollTo({top: Math.max(0, window.pageYOffset + r.top - pad), behavior:'smooth'});
-    }
+    /* 编辑态比只读态高得多（字段/预估全展开）。旧逻辑按展开「前」的位置决定滚不滚，
+       卡片停在半屏时展开、底部（含取消/保存）就落到屏幕外，看着像没显示完整——
+       二号机尤甚。改为展开后无条件把这张卡顶端对齐视口顶部，跟保存/取消回位一致；
+       focusCard 即时 + 下一帧兜底，避开手机端 smooth 偶发不到位。 */
+    focusCard(no);
     const first = card.querySelector('.seg-b');
     if(first) first.focus({preventScroll:true});
   }
@@ -13416,6 +13413,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.70 修图鉴页编辑卡片显示不全',
+     '<p>修掉点「✎ 修改」后进编辑态、卡片下半截（含取消/保存）落到屏幕外、看着像<b>没显示完整</b>的问题——尤其是多号机二号机，展开后卡片更高更容易超出。现在进编辑态会把这张卡顶端对齐到屏幕顶部，整张完整可见；保存/取消回位仍是原来那套。</p>',
+     '2026.12'],
     ['V3.69 撤回多号机删除角标 · 保留新建前确认',
      '<p>撤回上一版加的只读态分身 <b>🗑</b> 删除角标：删除仍走原来的「✎ 修改」进编辑态后删（刀账锁定时先解锁），入口不变。<br><b>新建多号机前会先确认</b>保留：走「＋新增刀剑 → 新建多号机」时，先弹一框写明要开的编号和等级/乱舞，点「确认新建」才建，防止手滑误建；角标 ⧉ 那条路径原本就有确认。</p>',
      '2026.12'],
