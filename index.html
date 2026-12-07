@@ -1160,17 +1160,20 @@
   input[type=number]{-moz-appearance:textfield;}
   input[type=number]::-webkit-outer-spin-button,
   input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-  /* 编辑态数字步进器：等级 / 升乱舞还需，手机点按免弹键盘 */
-  .num-step{display:flex;align-items:center;gap:6px;}
-  .num-step .num-sbtn{flex:0 0 40px;height:38px;border:1px solid var(--line);border-radius:9px;
-    background:var(--surface-2);color:var(--accent-deep);font-size:20px;line-height:1;cursor:pointer;user-select:none;}
-  .num-step .num-sbtn:active{background:var(--tint-b);transform:scale(.95);}
-  .num-step input{width:0;flex:1;min-width:0;text-align:center;font-weight:700;font-size:16px;
-    color:var(--accent-deep);padding:8px 4px;}
-  .num-quick{display:flex;gap:6px;margin-top:7px;}
-  .num-quick button{flex:1;padding:7px 0;border:1px solid var(--line-soft);border-radius:8px;
-    background:var(--surface-2);color:var(--muted);font-size:11px;cursor:pointer;}
-  .num-quick button:active{background:var(--tint-b);color:var(--accent-deep);}
+  /* 编辑态数字步进：−/+ 与输入框等高成一条，不额外撑高卡片；快捷弱化成小胶囊 */
+  .num-step{display:flex;align-items:stretch;gap:5px;}
+  .num-step .num-sbtn{flex:0 0 30px;min-height:30px;border:1px solid var(--line);border-radius:7px;
+    background:var(--surface-2);color:var(--accent-deep);font-size:15px;line-height:1;cursor:pointer;
+    user-select:none;display:flex;align-items:center;justify-content:center;transition:.15s;}
+  .num-step .num-sbtn:hover{background:var(--tint-b);}
+  .num-step .num-sbtn:active{transform:scale(.94);}
+  .num-step input{flex:1;min-width:0;text-align:center;font-weight:700;font-size:13px;
+    color:var(--accent-deep);padding:5px 4px;height:auto;}
+  .num-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px;}
+  .num-quick button{padding:3px 0;border:1px solid var(--line-soft);border-radius:20px;
+    background:transparent;color:var(--muted);font-size:10px;cursor:pointer;line-height:1.5;}
+  .num-quick button:hover{border-color:var(--accent);color:var(--accent-deep);}
+  .num-quick button:active{background:var(--tint-b);}
   /* ---------- 卡片：只读 / 编辑 ---------- */
   .ro{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:baseline;}
   .ro span{font-size:9.5px;color:var(--muted-2);letter-spacing:.1em;white-space:nowrap;}
@@ -2398,7 +2401,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.71</div>
+        <div class="brand-sub">HONMARU KEEPER V3.72</div>
       </div>
     </div>
 
@@ -13474,6 +13477,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.72 步进器样式收紧',
+     '<p>上版的步进按钮太大块、快捷按钮还换行，显得笨。现在 −/+ 与输入框等高成一条细栏，「喂满 / 一半 / 清零」收成同一行等宽小胶囊，整体更紧凑。功能与口径不变。</p>',
+     '2026.12'],
     ['V3.71 等级 / 升乱舞还需改步进调节',
      '<p>图鉴页编辑态里，「等级」和「升乱舞 N 还需」从手输数字框改成<b>点按调节</b>：− / + 每次 ±1，不用弹键盘；「升乱舞还需」另配<b>喂满 / 一半 / 清零(上限)</b>三个快捷，按钮上直接标出本级上限。改完提示、经验联动照旧实时刷新，保存口径不变（仍按「还差几把」换算成已喂数）。</p>',
      '2026.12'],
