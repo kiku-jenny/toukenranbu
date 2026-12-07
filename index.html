@@ -1167,7 +1167,7 @@
     user-select:none;display:flex;align-items:center;justify-content:center;transition:.15s;}
   .num-step .num-sbtn:hover{background:var(--tint-b);}
   .num-step .num-sbtn:active{transform:scale(.94);}
-  .num-step input{flex:1;min-width:0;text-align:center;font-weight:700;font-size:13px;
+  .num-step input{flex:1;min-width:0;text-align:center;font-weight:400;font-size:13px;
     color:var(--ink);padding:5px 4px;height:auto;}
   .num-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px;}
   .num-quick button{padding:3px 0;border:1px solid var(--line-soft);border-radius:20px;
@@ -2401,7 +2401,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.73</div>
+        <div class="brand-sub">HONMARU KEEPER V3.74</div>
       </div>
     </div>
 
@@ -13477,6 +13477,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.74 步进数字取消加粗',
+     '<p>步进器中间的数字取消加粗，用常规字重，和普通输入框一致。功能不变。</p>',
+     '2026.12'],
     ['V3.73 步进数字改回常规色',
      '<p>步进器中间的等级 / 还需把数改回跟普通输入框一样的深色，不再用主题粉色。功能不变。</p>',
      '2026.12'],
