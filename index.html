@@ -1160,6 +1160,17 @@
   input[type=number]{-moz-appearance:textfield;}
   input[type=number]::-webkit-outer-spin-button,
   input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  /* 编辑态数字步进器：等级 / 升乱舞还需，手机点按免弹键盘 */
+  .num-step{display:flex;align-items:center;gap:6px;}
+  .num-step .num-sbtn{flex:0 0 40px;height:38px;border:1px solid var(--line);border-radius:9px;
+    background:var(--surface-2);color:var(--accent-deep);font-size:20px;line-height:1;cursor:pointer;user-select:none;}
+  .num-step .num-sbtn:active{background:var(--tint-b);transform:scale(.95);}
+  .num-step input{width:0;flex:1;min-width:0;text-align:center;font-weight:700;font-size:16px;
+    color:var(--accent-deep);padding:8px 4px;}
+  .num-quick{display:flex;gap:6px;margin-top:7px;}
+  .num-quick button{flex:1;padding:7px 0;border:1px solid var(--line-soft);border-radius:8px;
+    background:var(--surface-2);color:var(--muted);font-size:11px;cursor:pointer;}
+  .num-quick button:active{background:var(--tint-b);color:var(--accent-deep);}
   /* ---------- 卡片：只读 / 编辑 ---------- */
   .ro{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:baseline;}
   .ro span{font-size:9.5px;color:var(--muted-2);letter-spacing:.1em;white-space:nowrap;}
@@ -2387,7 +2398,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.70</div>
+        <div class="brand-sub">HONMARU KEEPER V3.71</div>
       </div>
     </div>
 
@@ -6074,19 +6085,33 @@ function cardHTML(x){
     /* 乱舞已满级（10）：等级本身就是终点，不再显示「满级共需 X 把」，下拉占满整行 */
     '<div class="card-grid2" data-rb-row="1"' + (r >= RB_MAX() ? ' style="grid-template-columns:1fr"' : '') + '>' +
       '<label class="fld"><span>乱舞</span><select data-no="'+x.no+'" data-f="r">'+opts.join('')+'</select></label>' +
-      '<label class="fld" data-rp-wrap="1"' + (r >= RB_MAX() ? ' style="display:none"' : '') + '>' +
-        '<span title="填还差几把才能升到下一级乱舞；填 0 表示下一把就升">升乱舞 ' + (r+1) + ' 还需</span>' +
-        '<input type="number" min="0" max="' + (needNext || 0) + '" step="1" data-no="'+x.no+'" data-f="rp" value="' +
-        Math.max(0, (needNext || 0) - rp) + '"></label>' +
+      '<div class="fld" data-rp-wrap="1"' + (r >= RB_MAX() ? ' style="display:none"' : '') + '>' +
+        '<span data-rp-label="1" title="填还差几把才能升到下一级乱舞；填 0 表示下一把就升">升乱舞 ' + (r+1) + ' 还需</span>' +
+        '<div class="num-step">' +
+          '<button type="button" class="num-sbtn" data-act="rbstep" data-d="-1" title="少算一把">−</button>' +
+          '<input type="number" min="0" max="' + (needNext || 0) + '" step="1" inputmode="numeric" data-no="'+x.no+'" data-f="rp" value="' +
+          Math.max(0, (needNext || 0) - rp) + '">' +
+          '<button type="button" class="num-sbtn" data-act="rbstep" data-d="1" title="多算一把">+</button>' +
+        '</div>' +
+        '<div class="num-quick">' +
+          '<button type="button" data-act="rbquick" data-v="0">喂满</button>' +
+          '<button type="button" data-act="rbquick" data-v="half">一半(' + Math.ceil((needNext || 0) / 2) + ')</button>' +
+          '<button type="button" data-act="rbquick" data-v="cap">清零(' + (needNext || 0) + ')</button>' +
+        '</div>' +
+      '</div>' +
     '</div>' +
     '<div class="rb-tip" data-rbtip="1"' + (r >= RB_MAX() ? ' style="display:none"' : '') + '>' + ranbuTipHTML(fl, r, rp) + '</div>' +
-    '<div class="card-grid2">' +
-      '<label class="fld"><span>等级</span><input type="number" min="1" max="'+(v.k===1?POL_MAX():99)+'" step="1" ' +
-        'title="'+(v.k===1?'极化刀上限 '+POL_MAX():'普刀上限 99')+'" data-no="'+x.no+'" data-f="lv" value="'+v.lv+'"></label>' +
-      '<label class="fld"><span title="'+esc(expTitle(v))+'">'+(v.k===1?'极化经验':'普刀累计')+'</span>' +
-        '<input type="number" min="0" max="999999999" step="any" data-no="'+x.no+'" data-f="exp" value="'+v.exp+'"' +
-          ' placeholder="'+(v.k===1?'填极化经验':'填普刀累计经验')+'"></label>' +
+    '<div class="fld"><span>等级</span>' +
+      '<div class="num-step">' +
+        '<button type="button" class="num-sbtn" data-act="lvstep" data-d="-1" title="等级 −1">−</button>' +
+        '<input type="number" min="1" max="'+(v.k===1?POL_MAX():99)+'" step="1" inputmode="numeric" ' +
+          'title="'+(v.k===1?'极化刀上限 '+POL_MAX():'普刀上限 99')+'" data-no="'+x.no+'" data-f="lv" value="'+v.lv+'">' +
+        '<button type="button" class="num-sbtn" data-act="lvstep" data-d="1" title="等级 +1">+</button>' +
+      '</div>' +
     '</div>' +
+    '<div class="fld"><span title="'+esc(expTitle(v))+'">'+(v.k===1?'极化经验':'普刀累计')+'</span>' +
+      '<input type="number" min="0" max="999999999" step="any" data-no="'+x.no+'" data-f="exp" value="'+v.exp+'"' +
+        ' placeholder="'+(v.k===1?'填极化经验':'填普刀累计经验')+'"></div>' +
     '<div data-pre="1">' + (showEst ? estHTML(v.type, v.exp, v.fl, {k:v.k, lv:v.lv, no:x.no, editable:true}) : '') + '</div>' +
     '<label class="fld"><span title="只给自己记，改了会保存下来；全服模板同步时不会覆盖">获取方式（自己记）</span><input type="text" maxlength="24" data-no="'+x.no+'" data-f="src" value="'+esc(srcTxt)+'" placeholder="如 7-4王点"></label>' +
     '<label class="fld"><span title="只给自己看的标注，不进全服模板，可点卡片名下方查看">备注（自己记）</span><input type="text" maxlength="60" data-no="'+x.no+'" data-f="note" value="'+esc(v.note || '')+'" placeholder="如 主力队 / 待练 / 等材料"></label>' +
@@ -6180,11 +6205,16 @@ function refreshRanbu(card, draft){
     inp.value = Math.max(0, (cap || 0) - draft.rp);               /* 显示「还差几把」 */
     inp.max = String(cap || 0);
     inp.disabled = false;
-    const lb = inp.parentNode.querySelector('span');
+    const lb = card.querySelector('[data-rp-label="1"]');
     if(lb){
       lb.textContent = '升乱舞 ' + (draft.r + 1) + ' 还需';
       lb.title = '填还差几把才能升到下一级乱舞；填 0 表示下一把就升';
     }
+    /* 快捷按钮文案带动态上限，卡片里一眼看清量程 */
+    const capBtn = card.querySelector('[data-act="rbquick"][data-v="cap"]');
+    if(capBtn) capBtn.textContent = '清零(' + (cap || 0) + ')';
+    const halfBtn = card.querySelector('[data-act="rbquick"][data-v="half"]');
+    if(halfBtn) halfBtn.textContent = '一半(' + Math.ceil((cap || 0) / 2) + ')';
   }
   /* 满级：整格「还需」隐藏，乱舞下拉占满整行；改回非满级再恢复 */
   const rpWrap = card.querySelector('[data-rp-wrap="1"]');
@@ -7321,6 +7351,37 @@ function bindGrid(){
     const act = e.target.closest('[data-act]');
     if(act){
       const no = noOf(act);
+      /* 数字步进器：改对应输入框的值后派发 change，复用已有的 readField/联动/刷新逻辑，
+         保证与手输完全同口径（rp 输入框填的是"还差几把"，内部换算成已喂数） */
+      if(act.dataset.act === 'rbstep'){
+        const inp = act.parentNode.querySelector('input[data-f="rp"]');
+        if(!inp) return;
+        const cap = Number(inp.max) || 0;
+        const cur = Number(inp.value) || 0;
+        const next = Math.max(0, Math.min(cap, cur + (Number(act.dataset.d) || 0)));
+        inp.value = next;
+        inp.dispatchEvent(new Event('change', {bubbles:true}));
+        return;
+      }
+      if(act.dataset.act === 'rbquick'){
+        const inp = act.closest('[data-rp-wrap="1"]').querySelector('input[data-f="rp"]');
+        if(!inp) return;
+        const cap = Number(inp.max) || 0;
+        const vv = act.dataset.v;
+        const next = vv === '0' ? 0 : vv === 'half' ? Math.ceil(cap / 2) : cap;
+        inp.value = next;
+        inp.dispatchEvent(new Event('change', {bubbles:true}));
+        return;
+      }
+      if(act.dataset.act === 'lvstep'){
+        const inp = act.parentNode.querySelector('input[data-f="lv"]');
+        if(!inp) return;
+        const mx = Number(inp.max) || 99;
+        const cur = Number(inp.value) || 0;
+        inp.value = Math.max(1, Math.min(mx, cur + (Number(act.dataset.d) || 0)));
+        inp.dispatchEvent(new Event('change', {bubbles:true}));
+        return;
+      }
       if(act.dataset.act === 'clone') cloneSword(no);
       else if(act.dataset.act === 'edit') startEdit(no);
       else if(act.dataset.act === 'fav') toggleFav(no);
@@ -13413,6 +13474,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.71 等级 / 升乱舞还需改步进调节',
+     '<p>图鉴页编辑态里，「等级」和「升乱舞 N 还需」从手输数字框改成<b>点按调节</b>：− / + 每次 ±1，不用弹键盘；「升乱舞还需」另配<b>喂满 / 一半 / 清零(上限)</b>三个快捷，按钮上直接标出本级上限。改完提示、经验联动照旧实时刷新，保存口径不变（仍按「还差几把」换算成已喂数）。</p>',
+     '2026.12'],
     ['V3.70 修图鉴页编辑卡片显示不全',
      '<p>修掉点「✎ 修改」后进编辑态、卡片下半截（含取消/保存）落到屏幕外、看着像<b>没显示完整</b>的问题——尤其是多号机二号机，展开后卡片更高更容易超出。现在进编辑态会把这张卡顶端对齐到屏幕顶部，整张完整可见；保存/取消回位仍是原来那套。</p>',
      '2026.12'],
