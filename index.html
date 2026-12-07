@@ -1168,7 +1168,7 @@
   .num-step .num-sbtn:hover{background:var(--tint-b);}
   .num-step .num-sbtn:active{transform:scale(.94);}
   .num-step input{flex:1;min-width:0;text-align:center;font-weight:700;font-size:13px;
-    color:var(--accent-deep);padding:5px 4px;height:auto;}
+    color:var(--ink);padding:5px 4px;height:auto;}
   .num-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px;}
   .num-quick button{padding:3px 0;border:1px solid var(--line-soft);border-radius:20px;
     background:transparent;color:var(--muted);font-size:10px;cursor:pointer;line-height:1.5;}
@@ -2401,7 +2401,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.72</div>
+        <div class="brand-sub">HONMARU KEEPER V3.73</div>
       </div>
     </div>
 
@@ -13477,6 +13477,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.73 步进数字改回常规色',
+     '<p>步进器中间的等级 / 还需把数改回跟普通输入框一样的深色，不再用主题粉色。功能不变。</p>',
+     '2026.12'],
     ['V3.72 步进器样式收紧',
      '<p>上版的步进按钮太大块、快捷按钮还换行，显得笨。现在 −/+ 与输入框等高成一条细栏，「喂满 / 一半 / 清零」收成同一行等宽小胶囊，整体更紧凑。功能与口径不变。</p>',
      '2026.12'],
