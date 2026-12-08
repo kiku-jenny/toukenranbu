@@ -9,7 +9,9 @@
      正在输入或开着弹窗时不刷新，避免打断。全程不弹提示条。
    - 离线时用缓存照常可用。 */
 
-const CACHE = 'honmaru-cache-v95';
+const CACHE = 'honmaru-cache-v96';
+/* build 2026-12-08c 活动结束入口+统计合计排序：聚焦栏加常驻 #cfClose（结束/重新打开，走 calcCloseSes 双态）；
+   统计弹窗花费明细加 st-buy-sum 合计行、新增「每把刀本次合计」statSwordListHTML（statDropSort 多→少/少→多排序）。 */
 /* build 2026-12-08b 活动总览天数口径：进行中的记录按活动跨度（开始日→结束日/今天，自然日含首尾）
    而非登记掉落天数，跟日期范围「–今/–结束日」一致；已结束记录仍按登记天数。新增 sesLiveDays()。 */
 /* build 2026-12-08a 「升乱舞还需」加减按钮左右对调：+ 移到左、− 移到右（符号与 data-d 绑定一起移动），功能不变。 */
