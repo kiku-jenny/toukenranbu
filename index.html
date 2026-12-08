@@ -1018,6 +1018,14 @@
   .ov-tabs button b{display:inline-block;min-width:16px;text-align:center;font-size:10.5px;margin-left:3px;
     padding:0 4px;border-radius:8px;background:rgba(127,127,127,.14);line-height:16px;}
   .ov-tabs button.on b{background:rgba(255,255,255,.24);}
+  .ov-actfilter{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .ov-actfilter button{
+    border:1px solid var(--line);background:var(--surface);color:var(--muted);
+    border-radius:20px;padding:6px 12px;font-size:11.5px;cursor:pointer;transition:.16s;
+    font-family:inherit;white-space:nowrap;
+  }
+  .ov-actfilter button:hover{border-color:var(--accent);color:var(--accent-deep);}
+  .ov-actfilter button.on{border-color:var(--accent);color:#fff;background:var(--accent);font-weight:700;}
   .ov-list{display:flex;flex-direction:column;gap:9px;}
   .ov-card{
     position:relative;display:block;width:100%;text-align:left;cursor:pointer;
@@ -1437,9 +1445,10 @@
 
   /* 聚焦模式：顶栏 + 只留当前这一条记录 */
   .calc-focusbar{
-    display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:8px 11px;
+    display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;margin-bottom:12px;padding:8px 11px;
     border:1px solid var(--line);border-radius:11px;background:var(--tint-a);
   }
+  @media (max-width:700px){ .cf-tag{display:none;} }
   .calc-focusbar[hidden]{display:none;}
   .cf-back{
     flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--accent-deep);
@@ -2432,7 +2441,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.78</div>
+        <div class="brand-sub">HONMARU KEEPER V3.79</div>
       </div>
     </div>
 
@@ -2846,7 +2855,7 @@
           <p>掉一把记一次 · 未拥有 / 新刀会高亮</p>
           <button class="btn primary calc-newrec" id="btnNewRecord">＋ 新建活动记录</button>
           <button class="btn calc-focusin" id="btnFocusIn" title="进入聚焦页：整页只显示当前这一条记录">🎯 聚焦查看</button>
-          <button class="btn calc-stattop" id="btnStatTop" title="按活动类型汇总查看振数/小判/每把刀合计">📊 查看统计</button>
+          <button class="btn calc-stattop" id="btnStatTop" title="查看当前这条记录的振数/小判/每把刀合计">📊 查看统计</button>
           <details class="calc-help"><summary>操作说明 ▾</summary>
             <div>改名称 / 花数到图鉴页 · 同一个活动可开多条记录，结束后进历史总表 · 登记时勾选「同步乱舞」会自动喂进度 · 登错可点「撤销一把」完整回退 · 需要门票的活动可勾选后按张购买。</div>
           </details>
@@ -2860,6 +2869,7 @@
               <button data-ovs="closed">已结束 <b id="ovNClosed">0</b></button>
               <button data-ovs="all">全部 <b id="ovNAll">0</b></button>
             </div>
+            <div class="ov-actfilter" id="ovActFilter"></div>
           </div>
           <div class="ov-list" id="ovList"></div>
         </div>
@@ -2887,7 +2897,7 @@
           <span class="cf-title" id="cfTitle"></span>
           <button class="cf-undo" id="cfUndo" hidden title="撤销最近一把登记">↩ 撤销</button>
           <button class="cf-close" id="cfClose" title="结束本次记录；已结束后点它可重新打开继续修改">🔒 结束</button>
-          <button class="cf-stat" id="cfStat" title="按活动类型汇总查看统计">📊 统计</button>
+          <button class="cf-stat" id="cfStat" title="查看当前这条记录的统计">📊 统计</button>
           <span class="cf-tag">聚焦</span>
         </div>
 
@@ -9793,6 +9803,7 @@ let calcSuggestIdx = -1;
 let calcActQ = '';         /* 活动名搜索词 */
 let calcActState = 'all';  /* 活动状态筛选：all | live | closed（切换面板内用） */
 let calcOvState = 'live';  /* 总览状态分段：live | closed | all（默认进行中） */
+let calcOvAct = '';        /* 总览活动类型筛选：空=全部，否则按活动名（act.name）过滤 */
 let calcActShowAll = false;/* 活动列表：是否展开更早的活动（默认只显最近几条） */
 const CALC_ACT_FOLD = 6;   /* 默认显示最近几条活动，其余折叠 */
 
@@ -10113,7 +10124,20 @@ function renderOverview(){
   const tabs = $('#ovTabs');
   if(tabs) tabs.querySelectorAll('[data-ovs]').forEach(function(b){ b.classList.toggle('on', b.dataset.ovs === calcOvState); });
 
+  /* 活动类型筛选 chips：按活动名去重；选中的类型若已不存在则回落到「全部」 */
+  const actNames = [];
+  c.acts.forEach(function(a){ if(a && a.name && actNames.indexOf(a.name) < 0) actNames.push(a.name); });
+  if(calcOvAct && actNames.indexOf(calcOvAct) < 0) calcOvAct = '';
+  const af = $('#ovActFilter');
+  if(af){
+    af.innerHTML = '<button data-ovact=""' + (calcOvAct === '' ? ' class="on"' : '') + '>全部活动</button>' +
+      actNames.map(function(n){
+        return '<button data-ovact="' + esc(n) + '"' + (n === calcOvAct ? ' class="on"' : '') + '>' + esc(n) + '</button>';
+      }).join('');
+  }
+
   let list = items.filter(function(x){
+    if(calcOvAct && x.act.name !== calcOvAct) return false;   /* 按活动类型筛选 */
     if(calcOvState === 'live') return !x.closed;
     if(calcOvState === 'closed') return x.closed;
     return true;
@@ -10583,38 +10607,31 @@ function calcStatsHTML(act, ses){
   return h;
 }
 
-/* 查看统计弹窗：按活动类型汇总，只显示合计（振数 / 小判 / 每把刀 / 花数），不列逐笔明细 */
+/* 查看统计弹窗：只统计当前这一条活动记录，只显示合计（振数 / 小判 / 每把刀 / 花数），不列逐笔明细 */
 function openCalcStats(){
-  const names = statActNames();
-  if(!names.length){ toast('先新建一条活动记录再看统计', true); return; }
-  /* 默认跟随当前活动类型；切换过就记住用户选的 */
-  if(!statActName || names.indexOf(statActName) < 0){
-    const cur = curAct();
-    statActName = (cur && names.indexOf(cur.name) >= 0) ? cur.name : names[0];
-  }
-  const agg = statAggregate(statActName);
-  const st = agg.st, spend = agg.spend, qty = agg.qty;
-
-  /* 活动类型切换 chips */
-  let body = '<div class="st-actpick"><span class="st-actpick-l">活动类型</span><div class="st-actpick-chips">' +
-    names.map(function(n){
-      return '<button class="st-actchip' + (n === statActName ? ' on' : '') + '" data-statact="' + esc(n) + '">' + esc(n) + '</button>';
-    }).join('') + '</div></div>';
+  const act = curAct();
+  const ses = curSes();
+  if(!ses){ toast('先新建一条活动记录再看统计', true); return; }
+  const st = sesStats(ses);
+  const t = ses.ticket || {buys:[]};
+  const buys = Array.isArray(t.buys) ? t.buys : [];
+  const spend = buys.reduce(function(s, b){ return s + (Number(b.cost) || 0); }, 0);
+  const qty = buys.reduce(function(s, b){ return s + (Number(b.q) || 0); }, 0);
 
   /* 汇总四格：振数 / 小判合计（带张数）/ 登记天数 / 刀种 */
-  body += '<div class="st-sum">' +
+  let body = '<div class="st-sum">' +
     '<div class="st-sum-i"><b>' + st.total + '</b><span>振数</span></div>' +
     '<div class="st-sum-i"><b>' + fmtNum(spend) + '</b><span>花费小判</span></div>' +
     '<div class="st-sum-i"><b>' + st.days + '</b><span>登记天数</span></div>' +
     '<div class="st-sum-i"><b>' + st.kinds + '</b><span>刀种</span></div>' +
     '</div>';
   /* 小判合计一行：本次买券共几张 / 合计多少，不逐笔列 */
-  if(agg.buys.length){
+  if(buys.length){
     body += '<div class="st-sec"><div class="st-sec-t">🎫 花费小判合计 · 共 ' + qty + ' 张 / <b>' + fmtNum(spend) + '</b> 小判</div></div>';
   }
 
   /* 每把刀本次合计：可按数量多→少 / 少→多排序 */
-  body += statSwordListHTML(agg.ses, st);
+  body += statSwordListHTML(ses, st);
 
   /* 花数分布 */
   const keys = Object.keys(st.byFlower).map(Number).sort(function(a, b){
@@ -10636,22 +10653,20 @@ function openCalcStats(){
     body += '</div>';
   }
 
-  if(!st.total && !agg.buys.length){
-    body += '<div class="muted" style="text-align:center;padding:18px 0;">这类活动还没有登记掉落或买门票～</div>';
+  if(!st.total && !buys.length){
+    body += '<div class="muted" style="text-align:center;padding:18px 0;">这条记录还没有登记掉落或买门票～</div>';
   }
 
   openModal({
-    title: '📊 统计 · ' + esc(statActName),
-    sub: '按活动类型汇总：同名活动下所有记录加起来算。共 ' + agg.nSes + ' 条记录。',
+    title: '📊 本次统计 · ' + ((act && act.name) || '活动'),
+    sub: esc(ses.name) + (ses.closed ? '（已结束）' : '') + '　只看这一条记录的振数 / 小判 / 每把刀合计。',
     body: body,
     actions: [{text:'关闭', cls:'btn', onClick:closeModal}]
   });
-  /* 类型切换 / 排序：重绘弹窗内容，保持弹窗打开 */
+  /* 排序：重绘弹窗内容，保持弹窗打开 */
   const mbody = document.querySelector('#modalRoot .modal-body');
   if(mbody){
     mbody.addEventListener('click', function(e){
-      const ac = e.target.closest('[data-statact]');
-      if(ac){ statActName = ac.dataset.statact; openCalcStats(); return; }
       const sb = e.target.closest('[data-statsort]');
       if(sb){ statDropSort = sb.dataset.statsort === 'asc' ? 'asc' : 'desc'; openCalcStats(); return; }
     });
@@ -12102,6 +12117,14 @@ function bindCalc(){
     const b = e.target.closest('[data-ovs]');
     if(!b) return;
     calcOvState = b.dataset.ovs;
+    renderOverview();
+  });
+  /* 总览页活动类型筛选：按活动名过滤记录卡片 */
+  const ovActFilter = $('#ovActFilter');
+  if(ovActFilter) ovActFilter.addEventListener('click', function(e){
+    const b = e.target.closest('[data-ovact]');
+    if(!b) return;
+    calcOvAct = b.dataset.ovact || '';
     renderOverview();
   });
   const ovList = $('#ovList');
@@ -13589,6 +13612,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.79 统计改回单条记录 · 总览按活动类型筛选 · 聚焦栏排版',
+     '<p>纠正上版口径：<b>统计改回「当前这一条活动记录」</b>，不再按活动类型跨记录汇总——弹窗顶部那排活动类型切换已去掉，数据只看你正在看的这一条。<br>真正要的<b>活动类型筛选</b>放到了<b>活动总览列表页</b>：状态分段下方多一排「全部活动 / 各活动名」筛选，点一下只看这类活动的记录卡片。<br>顺手修了聚焦页顶栏：按钮挤到一起时会自动换行，手机上不再把「统计」挤出面板，「聚焦」小标签窄屏隐藏。</p>',
+     '2026.12'],
     ['V3.78 统计精简 · 按活动类型汇总 · 入口移顶部',
      '<p>「查看统计」从页面中间的大按钮挪到<b>顶部工具栏</b>（列表页标题栏、聚焦页顶栏各一个），不再占中间位置。弹窗删掉冗长的逐笔明细（每笔买券、每日登记的刀），只留<b>合计</b>：振数 / 花费小判 / 登记天数 / 刀种、小判合计一行、每把刀本次合计（仍可多→少 / 少→多排序）、花数分布。<br>统计改为<b>按活动类型汇总</b>：顶部选活动类型，同名活动下所有记录加起来算，并标出共几条记录。</p>',
      '2026.12'],
