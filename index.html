@@ -1253,6 +1253,7 @@
   .clone-tag:hover{background:var(--tint-b);border-color:var(--accent);color:var(--accent-deep);}
   /* 极化后等级预估 */
   .kw-pre{
+    position:relative;
     display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;margin-top:9px;padding:5px 8px;
     border-radius:8px;background:var(--tint-a);border:1px dashed var(--line);
     font-size:10px;color:var(--muted);letter-spacing:.02em;line-height:1.4;
@@ -1265,6 +1266,11 @@
   }
   .kw-pre i.kw-left{color:var(--muted-2);}
   .kw-pre i.kw-left.done{color:#5f9a74;}
+  /* 满级态：「满级」小胶囊紧跟 Lv 数字同一行（配合满级时标签缩成「极化」腾宽度） */
+  .kw-pill{flex:0 0 auto;margin-left:1px;padding:1px 5px;border-radius:6px;background:#e6f4ea;
+    color:#3d7a52;font-size:9px;line-height:1.5;white-space:nowrap;}
+  .kw-pre.is-max.has-swap{padding-right:4px;}
+  .kw-pre.is-max.has-swap .kw-swap{width:15px;height:15px;}
   .kw-swap{
     flex:0 0 auto;margin-left:auto;width:18px;height:18px;padding:0;border-radius:50%;
     border:1px solid var(--line);background:var(--surface);color:var(--accent-deep);
@@ -2450,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.81</div>
+        <div class="brand-sub">HONMARU KEEPER V3.82</div>
       </div>
     </div>
 
@@ -3498,15 +3504,19 @@ function estHTML(type, exp, fl, opt){
 
   const unsure = k === 0 && String(type) === '打刀' && !(Number(fl) > 0);
   if(unsure) tip += '（花数未设，暂按 3 花打算；2 花打请先选花数）';
-  /* 普刀的「还差」只读时已经摆在卡片那一行（距极199），小条这里只讲折算等级；
-     编辑态卡片没有那一行，还差留在这里，改等级 / 经验时能立刻看到 */
-  const leftBit = (k === 1 || opt.editable)
-    ? '<i class="kw-left' + (left ? '' : ' done') + '">' +
-        (left ? '还差 ' + fmtNum(left) : '已达 Lv199') + '</i>'
+  /* 满级：Lv 199 后跟一枚行内「满级」小胶囊，不再占第二行重复写「已达 Lv199」；
+     未满级：第二行照旧「还差 X」。普刀只读的「还差」本就在卡片那一行（距极199），这里不重复 */
+  const donePill = (!left && (k === 1 || opt.editable)) ? '<span class="kw-pill">满级</span>' : '';
+  const leftBit = (left && (k === 1 || opt.editable))
+    ? '<i class="kw-left">还差 ' + fmtNum(left) + '</i>'
     : '';
-  return '<div class="kw-pre" data-pre="1" title="' + esc(tip) + '">' +
-         '<span>' + head + '</span><b>Lv ' + lv + '</b>' +
-         (opt.editable && opt.no ? '<button class="kw-swap" data-act="expcalc" data-no="' + opt.no +
+  const hasSwap = !!(opt.editable && opt.no);
+  /* 满级时标签缩成「极化」两字，给同行的 Lv 数字 + 满级胶囊 + ⇄ 按钮腾出宽度 */
+  const headTxt = donePill ? '极化' : head;
+  return '<div class="kw-pre' + (donePill ? ' is-max' : '') + (donePill && hasSwap ? ' has-swap' : '') +
+         '" data-pre="1" title="' + esc(tip) + '">' +
+         '<span>' + headTxt + '</span><b>Lv ' + lv + '</b>' + donePill +
+         (hasSwap ? '<button class="kw-swap" data-act="expcalc" data-no="' + opt.no +
            '" title="打开换算：填等级看所需经验，填经验定等级">⇄</button>' : '') +
          leftBit +
          '</div>';
@@ -13644,6 +13654,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.82 极化199满级标注改「满级」胶囊',
+     '<p>图鉴页极化 199 的虚线框里，原来第二行那句「已达 Lv199」和上面的 Lv 199 重复，现在改成紧跟数字的一枚<b>「满级」小胶囊</b>：满级时显示「极化 Lv 199 满级」，第二行不再出现；未满级的「还差 X」照旧不变。窄屏一行放不下时，满级态的标签自动缩成「极化」两字给胶囊让位，和 ⇄ 换算按钮互不遮挡。</p>',
+     '2026.12'],
     ['V3.81 图鉴页等级移到乱舞前',
      '<p>图鉴页编辑态的字段顺序调整：<b>「等级」挪到「乱舞 / 升乱舞还需」前面</b>，先看等级再看乱舞，顺着练级流程走。步进、快捷、经验联动与保存口径都不变。</p>',
      '2026.12'],
