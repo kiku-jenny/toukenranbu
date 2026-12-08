@@ -2450,7 +2450,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.80</div>
+        <div class="brand-sub">HONMARU KEEPER V3.81</div>
       </div>
     </div>
 
@@ -6138,6 +6138,15 @@ function cardHTML(x){
             '<input type="text" maxlength="20" data-no="'+x.no+'" data-f="name" value="'+esc(v.name)+'" placeholder="刀剑名称"></label>' +
           typeHTML +
         '</div>') +
+    /* 等级放在乱舞前面（V3.81） */
+    '<div class="fld"><span>等级</span>' +
+      '<div class="num-step">' +
+        '<button type="button" class="num-sbtn" data-act="lvstep" data-d="-1" title="等级 −1">−</button>' +
+        '<input type="number" min="1" max="'+(v.k===1?POL_MAX():99)+'" step="1" inputmode="numeric" ' +
+          'title="'+(v.k===1?'极化刀上限 '+POL_MAX():'普刀上限 99')+'" data-no="'+x.no+'" data-f="lv" value="'+v.lv+'">' +
+        '<button type="button" class="num-sbtn" data-act="lvstep" data-d="1" title="等级 +1">+</button>' +
+      '</div>' +
+    '</div>' +
     /* 乱舞已满级（10）：等级本身就是终点，不再显示「满级共需 X 把」，下拉占满整行 */
     '<div class="card-grid2" data-rb-row="1"' + (r >= RB_MAX() ? ' style="grid-template-columns:1fr"' : '') + '>' +
       '<label class="fld"><span>乱舞</span><select data-no="'+x.no+'" data-f="r">'+opts.join('')+'</select></label>' +
@@ -6157,14 +6166,6 @@ function cardHTML(x){
       '</div>' +
     '</div>' +
     '<div class="rb-tip" data-rbtip="1"' + (r >= RB_MAX() ? ' style="display:none"' : '') + '>' + ranbuTipHTML(fl, r, rp) + '</div>' +
-    '<div class="fld"><span>等级</span>' +
-      '<div class="num-step">' +
-        '<button type="button" class="num-sbtn" data-act="lvstep" data-d="-1" title="等级 −1">−</button>' +
-        '<input type="number" min="1" max="'+(v.k===1?POL_MAX():99)+'" step="1" inputmode="numeric" ' +
-          'title="'+(v.k===1?'极化刀上限 '+POL_MAX():'普刀上限 99')+'" data-no="'+x.no+'" data-f="lv" value="'+v.lv+'">' +
-        '<button type="button" class="num-sbtn" data-act="lvstep" data-d="1" title="等级 +1">+</button>' +
-      '</div>' +
-    '</div>' +
     '<div class="fld"><span title="'+esc(expTitle(v))+'">'+(v.k===1?'极化经验':'普刀累计')+'</span>' +
       '<input type="number" min="0" max="999999999" step="any" data-no="'+x.no+'" data-f="exp" value="'+v.exp+'"' +
         ' placeholder="'+(v.k===1?'填极化经验':'填普刀累计经验')+'"></div>' +
@@ -13643,6 +13644,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.81 图鉴页等级移到乱舞前',
+     '<p>图鉴页编辑态的字段顺序调整：<b>「等级」挪到「乱舞 / 升乱舞还需」前面</b>，先看等级再看乱舞，顺着练级流程走。步进、快捷、经验联动与保存口径都不变。</p>',
+     '2026.12'],
     ['V3.80 统计按钮放卡片上 · 筛选默认收起',
      '<p>总览页的「查看统计」从顶部工具栏挪到<b>每条活动卡片上</b>（振数旁边的小「📊 统计」），点哪条就看哪条的统计，不用先进聚焦页。活动类型筛选改成<b>默认收起</b>：状态分段旁多了个「▾ 筛选」开关，想按类型筛时点开、选完再收起，平时不占位置。</p>',
      '2026.12'],
