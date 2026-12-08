@@ -2401,7 +2401,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.75</div>
+        <div class="brand-sub">HONMARU KEEPER V3.76</div>
       </div>
     </div>
 
@@ -10041,7 +10041,8 @@ function renderOverview(){
     const sp = sesSpan(x.ses);
     const range = sp[0].slice(5).replace('-', '/') + (x.ses.startT ? ' ' + x.ses.startT : '') +
       '–' + (x.ses.end ? sp[1].slice(5).replace('-', '/') + (x.ses.endT ? ' ' + x.ses.endT : '') : '今');
-    const days = st.days;
+    /* 进行中：天数按活动跨度（开始–今）；已结束：仍按登记掉落的天数 */
+    const days = x.closed ? st.days : sesLiveDays(x.ses);
     return '<div class="ov-card" data-ov="' + x.act.id + '|' + x.ses.id + '" title="点击进入这一条的详情页">' +
       '<div class="ov-flow">' +
         '<span class="ov-act">' + esc(x.act.name) + '</span>' +
@@ -10261,6 +10262,18 @@ function sesSpanText(ses, sp){
   }
   const days = Math.round((new Date(sp[1] + 'T00:00:00') - new Date(sp[0] + 'T00:00:00')) / 86400000) + 1;
   return '共 ' + days + ' 天';
+}
+/* 进行中活动的「活动天数」：从开始日到结束日（没填结束日就到今天），自然日含首尾，
+   与总览日期范围「开始–今 / 开始–结束日」一致。
+   不按「登记过掉落的天数」算（那样进行中的活动会显示成 2 天，跟「–今」矛盾）。 */
+function sesLiveDays(ses){
+  if(!ses) return 0;
+  const sp = sesSpan(ses);                 /* sp[0] 已处理 start / created 兜底 */
+  let end = (ses.end && ses.end >= sp[0]) ? ses.end : fmtDate(new Date());
+  if(end < sp[0]) end = sp[0];
+  const a = new Date(sp[0] + 'T00:00:00'), b = new Date(end + 'T00:00:00');
+  if(isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
+  return Math.max(1, Math.round((b - a) / 86400000) + 1);
 }
 function isDungeonAct(act){
   return /大阪城|千两箱|地下城/.test(String((act && act.name) || ''));
@@ -13477,6 +13490,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.76 活动总览天数按活动跨度算',
+     '<p>进行中的活动，总览卡片上的「X 天」原来按登记过掉落的天数算（比如 12/01 开始、今天 12/08，只登记了两天就显示「2 天」，跟旁边的「–今」对不上）。现在改成按<b>活动跨度</b>算：从开始日到今天、自然日含首尾（填了结束日就算到结束日），跟日期范围一致。已结束的记录仍按登记天数，不变。</p>',
+     '2026.12'],
     ['V3.75 乱舞加减按钮左右对调',
      '<p>图鉴页编辑态「升乱舞还需」的加减按钮从「− 数字 +」改成「+ 数字 −」：＋ 在左、− 在右。点按功能跟着符号走（点 ＋ 仍是还差多一把、点 − 还差少一把），只是位置对调。等级栏不变。</p>',
      '2026.12'],
