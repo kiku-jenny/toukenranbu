@@ -1453,6 +1453,13 @@
   }
   .cf-undo:hover{color:var(--accent-deep);}
   .cf-undo[hidden]{display:none;}
+  .cf-close{
+    flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--accent-deep);
+    font-size:11px;font-weight:600;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap;
+  }
+  .cf-close:hover{border-color:var(--accent);background:var(--tint-b);}
+  .cf-close.reopen{color:var(--muted);}
+  .cf-close[hidden]{display:none;}
   .cf-tag{flex:0 0 auto;font-size:10px;color:var(--muted);border:1px solid var(--line);
     border-radius:6px;padding:1px 6px;letter-spacing:.1em;}
 
@@ -1729,6 +1736,15 @@
   .st-buy span:first-child{flex:0 0 104px;font-family:ui-monospace,Menlo,monospace;color:var(--sub);}
   .st-buy span:nth-child(2){flex:1;color:var(--ink-2);}
   .st-buy span:last-child{font-family:ui-monospace,Menlo,monospace;color:var(--accent-deep);}
+  .st-buy-sum{border-top:1px solid var(--line);border-bottom:none;margin-top:2px;padding-top:6px;font-weight:600;}
+  .st-buy-sum span{color:var(--accent-deep)!important;}
+  .st-sword{display:flex;gap:9px;align-items:baseline;font-size:11.5px;padding:4px 0;border-bottom:1px dotted var(--line-soft);}
+  .st-sword:last-child{border-bottom:none;}
+  .st-sword-no{flex:0 0 62px;font-family:ui-monospace,Menlo,monospace;color:var(--sub);font-size:10.5px;}
+  .st-sword-name{flex:1;color:var(--ink-2);}
+  .st-sword-cnt{flex:0 0 auto;color:var(--muted);font-size:10.5px;}
+  .st-sword-cnt b{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--accent-deep);}
+  .st-sec-t .calc-sort{margin-left:8px;}
   .st-day{display:flex;gap:9px;align-items:baseline;font-size:11.5px;padding:5px 0;border-bottom:1px dotted var(--line-soft);}
   .st-day:last-child{border-bottom:none;}
   .st-day-d{flex:0 0 40px;font-family:ui-monospace,Menlo,monospace;color:var(--accent-deep);}
@@ -2401,7 +2417,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.76</div>
+        <div class="brand-sub">HONMARU KEEPER V3.77</div>
       </div>
     </div>
 
@@ -2854,6 +2870,7 @@
           <button class="cf-back" id="cfBack" title="返回总览：可切换 / 查看 / 新建">← 返回总览</button>
           <span class="cf-title" id="cfTitle"></span>
           <button class="cf-undo" id="cfUndo" hidden title="撤销最近一把登记">↩ 撤销</button>
+          <button class="cf-close" id="cfClose" title="结束本次记录；已结束后点它可重新打开继续修改">🔒 结束</button>
           <span class="cf-tag">聚焦</span>
         </div>
 
@@ -9690,6 +9707,30 @@ const SORT_MODES = [
   {dim:'no',    dir:'desc', label:'编号后→前'}
 ];
 let calcSortMode = 0;      /* SORT_MODES 索引，0 = 数量多→少 */
+let statDropSort = 'desc'; /* 统计弹窗「每把刀合计」排序：desc=多→少, asc=少→多（独立于主页面掉落明细） */
+/* 统计弹窗：每把刀本次活动的合计振数，可按数量多→少 / 少→多切换 */
+function statSwordListHTML(ses, st){
+  const rows = Object.keys(st.drops).map(Number).filter(function(n){ return st.drops[n] > 0; });
+  rows.sort(function(a, b){
+    const d = st.drops[a] - st.drops[b];
+    return statDropSort === 'desc' ? (-d || a - b) : (d || a - b);
+  });
+  const btnDesc = '<button class="calc-sort-btn' + (statDropSort === 'desc' ? ' active' : '') +
+    '" data-statsort="desc" title="按获得振数多→少">数量多→少</button>';
+  const btnAsc = '<button class="calc-sort-btn' + (statDropSort === 'asc' ? ' active' : '') +
+    '" data-statsort="asc" title="按获得振数少→多">数量少→多</button>';
+  let h = '<div class="st-sec"><div class="st-sec-t">🗡 每把刀本次合计 <span class="calc-sort">' +
+    btnDesc + btnAsc + '</span></div>';
+  if(!rows.length){
+    return h + '<div class="muted" style="padding:8px 0;">还没有登记掉落</div></div>';
+  }
+  h += rows.map(function(no){
+    return '<div class="st-sword"><span class="st-sword-no">No.' + padNo(no) + '</span>' +
+      '<span class="st-sword-name">' + esc(swordName(no)) + '</span>' +
+      '<span class="st-sword-cnt"><b>' + st.drops[no] + '</b> 振</span></div>';
+  }).join('') + '</div>';
+  return h;
+}
 let calcFocus = false;     /* 聚焦模式：只显示当前这一条活动记录（新建后自动进入，返回回总览） */
 let calcNewOpen = false;   /* 新建模式：整页表单（顶部返回 → 回总览），类型下拉选 */
 let calcOpsOpen = false;   /* 已结束记录：管理操作是否展开（默认收起，防误触） */
@@ -10085,6 +10126,14 @@ function renderCalc(){
       if(ft) ft.textContent = (act ? act.name : '') + ' › ' + (ses ? ses.name : '');
       const fu = $('#cfUndo');
       if(fu) fu.hidden = !(ses && !ses.closed && ses.lastOp && ses.lastOp.no);
+      /* 聚焦栏的结束/重新打开按钮：跟随当前记录状态，始终可见（.calc-acts 在聚焦页被隐藏） */
+      const fc = $('#cfClose');
+      if(fc){
+        fc.hidden = !ses;
+        fc.classList.toggle('reopen', !!(ses && ses.closed));
+        fc.textContent = ses && ses.closed ? '🔓 重新打开' : '🔒 结束';
+        fc.title = ses && ses.closed ? '重新打开这条记录，继续登记和修改' : '结束并锁定本次记录';
+      }
     }
   }
 
@@ -10515,8 +10564,14 @@ function openCalcStats(){
       return '<div class="st-buy"><span>' + esc(b.date) + ' ' + tm + '</span>' +
         '<span>× ' + b.q + ' 张</span><span>-' + fmtNum(b.cost) + '</span></div>';
     }).join('');
+    /* 合计行：把本次买门票的小判汇总单列出来，不用自己一条条加 */
+    body += '<div class="st-buy st-buy-sum"><span>合计</span>' +
+      '<span>共 ' + qty + ' 张</span><span>' + fmtNum(spend) + ' 小判</span></div>';
     body += '</div>';
   }
+
+  /* 每把刀本次合计：整场活动各刀一共获得几振，可按数量多→少 / 少→多排序 */
+  body += statSwordListHTML(ses, st);
 
   /* 每日登记的刀：按日期列当天登记的刀名与数量 */
   if(st.dayList.length){
@@ -10560,10 +10615,20 @@ function openCalcStats(){
 
   openModal({
     title: '📊 统计 · ' + ((act && act.name) || '活动'),
-    sub: esc(ses.name) + (ses.closed ? '（已结束）' : '') + '　振数 / 花费小判 / 每日登记的刀，都在这儿看。',
+    sub: esc(ses.name) + (ses.closed ? '（已结束）' : '') + '　振数 / 小判合计 / 每把刀合计 / 每日登记，都在这儿看。',
     body: body,
     actions: [{text:'关闭', cls:'btn', onClick:closeModal}]
   });
+  /* 排序按钮：切换计数方向后只重绘弹窗 body 里的统计内容，保持弹窗打开 */
+  const mbody = document.querySelector('#modalRoot .modal-body');
+  if(mbody){
+    mbody.addEventListener('click', function(e){
+      const sb = e.target.closest('[data-statsort]');
+      if(!sb) return;
+      statDropSort = sb.dataset.statsort === 'asc' ? 'asc' : 'desc';
+      openCalcStats();   /* 用新方向重新渲染，仍停留在统计弹窗 */
+    });
+  }
 }
 
 function calcDropsHTML(ses){
@@ -11976,6 +12041,8 @@ function bindCalc(){
   };
   const cfUndo = $('#cfUndo');
   if(cfUndo) cfUndo.onclick = function(){ undoLastDrop(); };
+  const cfClose = $('#cfClose');
+  if(cfClose) cfClose.onclick = function(){ calcCloseSes(); };
 
   /* 新建整页表单：顶部返回 → 回总览；建好开记 → 提交进聚焦页 */
   const cnpBack = $('#cnpBack');
@@ -13490,6 +13557,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.77 活动结束入口 · 统计合计与排序',
+     '<p>①修掉<em>聚焦页没有结束按钮</em>：进入一条记录的聚焦页后，顶栏常驻「🔒 结束 / 🔓 重新打开」按钮，随时能结束；结束后点它<b>重新打开</b>即可继续登记、改记录资料，不用再回总览找藏在管理操作里的入口。<br>②「查看统计」弹窗：花费小判明细底部加<b>合计行</b>（共几张 / 合计多少小判），不用自己一条条加；新增<b>每把刀本次合计</b>——整场活动每振一共掉几把，可按<b>数量多→少 / 少→多</b>排序，和每日明细并列看。</p>',
+     '2026.12'],
     ['V3.76 活动总览天数按活动跨度算',
      '<p>进行中的活动，总览卡片上的「X 天」原来按登记过掉落的天数算（比如 12/01 开始、今天 12/08，只登记了两天就显示「2 天」，跟旁边的「–今」对不上）。现在改成按<b>活动跨度</b>算：从开始日到今天、自然日含首尾（填了结束日就算到结束日），跟日期范围一致。已结束的记录仍按登记天数，不变。</p>',
      '2026.12'],
