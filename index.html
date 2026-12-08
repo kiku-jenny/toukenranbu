@@ -2401,7 +2401,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.74</div>
+        <div class="brand-sub">HONMARU KEEPER V3.75</div>
       </div>
     </div>
 
@@ -6091,10 +6091,10 @@ function cardHTML(x){
       '<div class="fld" data-rp-wrap="1"' + (r >= RB_MAX() ? ' style="display:none"' : '') + '>' +
         '<span data-rp-label="1" title="填还差几把才能升到下一级乱舞；填 0 表示下一把就升">升乱舞 ' + (r+1) + ' 还需</span>' +
         '<div class="num-step">' +
-          '<button type="button" class="num-sbtn" data-act="rbstep" data-d="-1" title="少算一把">−</button>' +
+          '<button type="button" class="num-sbtn" data-act="rbstep" data-d="1" title="多算一把">+</button>' +
           '<input type="number" min="0" max="' + (needNext || 0) + '" step="1" inputmode="numeric" data-no="'+x.no+'" data-f="rp" value="' +
           Math.max(0, (needNext || 0) - rp) + '">' +
-          '<button type="button" class="num-sbtn" data-act="rbstep" data-d="1" title="多算一把">+</button>' +
+          '<button type="button" class="num-sbtn" data-act="rbstep" data-d="-1" title="少算一把">−</button>' +
         '</div>' +
         '<div class="num-quick">' +
           '<button type="button" data-act="rbquick" data-v="0">喂满</button>' +
@@ -13477,6 +13477,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.75 乱舞加减按钮左右对调',
+     '<p>图鉴页编辑态「升乱舞还需」的加减按钮从「− 数字 +」改成「+ 数字 −」：＋ 在左、− 在右。点按功能跟着符号走（点 ＋ 仍是还差多一把、点 − 还差少一把），只是位置对调。等级栏不变。</p>',
+     '2026.12'],
     ['V3.74 步进数字取消加粗',
      '<p>步进器中间的数字取消加粗，用常规字重，和普通输入框一致。功能不变。</p>',
      '2026.12'],
