@@ -9,9 +9,9 @@
      正在输入或开着弹窗时不刷新，避免打断。全程不弹提示条。
    - 离线时用缓存照常可用。 */
 
-const CACHE = 'honmaru-cache-v98';
-/* build 2026-12-08e 纠正口径：openCalcStats 改回只看当前 curSes() 这一条（去掉活动类型 chips/statAggregate 跨记录汇总）；
-   活动类型筛选移到总览列表 #ovActFilter（calcOvAct 按 act.name 过滤记录）；聚焦栏 flex-wrap 防按钮挤出、窄屏隐藏 .cf-tag。 */
+const CACHE = 'honmaru-cache-v99';
+/* build 2026-12-08f 统计入口移到每张总览卡片 .ov-stat[data-ovstat]（openCalcStats 支持指定 act/ses，statViewAct/statViewSes 供排序重绘复用），
+   删掉顶部 #btnStatTop；活动类型筛选 #ovActFilter 默认 hidden，#ovFilterToggle(calcOvFilterOpen) 点开才展开。 */
 /* build 2026-12-08c 活动结束入口+统计合计排序：聚焦栏加常驻 #cfClose（结束/重新打开，走 calcCloseSes 双态）；
    统计弹窗花费明细加 st-buy-sum 合计行、新增「每把刀本次合计」statSwordListHTML（statDropSort 多→少/少→多排序）。 */
 /* build 2026-12-08b 活动总览天数口径：进行中的记录按活动跨度（开始日→结束日/今天，自然日含首尾）
