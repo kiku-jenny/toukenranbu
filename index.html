@@ -2456,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.83</div>
+        <div class="brand-sub">HONMARU KEEPER V3.84</div>
       </div>
     </div>
 
@@ -2472,6 +2472,7 @@
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
+      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.84</span></button>
     </div>
 
     <div class="theme-box">
@@ -13679,6 +13680,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.84 强制更新按钮 · 页面网络优先',
+     '<p>遇到「明明发了新版、打开还是旧的」？现在有两道保险：<br>① <b>侧栏新增「🔄 强制更新」按钮</b>（就在「公告与更新」下面）——点一下确认，会清掉本机旧缓存、重新载入最新版。你的账号、刀账、日志都存在本机，<b>数据不会丢</b>。<br>② 页面本身改成<b>网络优先</b>：只要能联网打开，就拿最新版；断网时才用离线缓存。以后发版不用再担心卡在旧版。</p>',
+     '2026.12'],
     ['V3.83 保存后显示具体变动 · 各页面统一',
      '<p>图鉴页点「保存」后的提示不再只说「记录 N 处变动」，而是<b>逐行列出到底改了什么</b>——等级 42→50、乱舞 2→3、经验、备注等，和「变动记录」页的口径一致。<br>顺手把其他有「保存修改」的地方也统一了：<b>资源记录</b>（新增/编辑）、<b>日志编辑</b>、<b>记录资料</b>（名称/起止日期）现在都会列出具体字段变动，没改动则照旧提示。</p>',
      '2026.12'],
@@ -14810,6 +14814,10 @@ function initEvents(){
   $('#btnOpenPool').onclick = openOpenPool;
 
   $('#btnNotice').onclick = openNotice;
+  const btnForce = $('#btnForceUpdate');
+  if(btnForce) btnForce.onclick = function(){
+    if(confirm('强制更新会清掉旧缓存并重新载入最新版。\n你的账号、刀账、日志等数据都存在本机，不会丢失。\n确定继续吗？')) forceUpdate();
+  };
   /* 活动设置页：改名 / 删除 / 新增 / 门票单价 */
   const asBody = $('#actSetBody');
   if(asBody){
@@ -15128,6 +15136,35 @@ function initPetals(){
   tplBoot();     /* 拉取全服刀帐模板（公共库），覆盖静态字段；离线用内置兜底 */
   cloudBoot();   /* 已启用云同步时：先拉云端，再允许自动上传 */
 })();
+
+/* ---------- 强制更新：手动兜底，绕开 SW 自动更新链卡住的情况 ----------
+   做法：注销本域所有 SW → 删掉本域所有 Cache Storage → 带时间戳跳回页面（绕过 HTTP/CDN 缓存）。
+   localStorage 里的数据不动，账号 / 刀账 / 日志全保留。 */
+function forceUpdate(){
+  if(!('serviceWorker' in navigator) && !('caches' in window)){
+    location.replace(location.pathname + '?v=' + Date.now());
+    return;
+  }
+  const btn = document.getElementById('btnForceUpdate');
+  if(btn){ btn.textContent = '⏳ 正在更新…'; btn.disabled = true; }
+  const jobs = [];
+  if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+    jobs.push(navigator.serviceWorker.getRegistrations().then(function(regs){
+      return Promise.all(regs.map(function(r){ return r.unregister(); }));
+    }).catch(function(){}));
+  }
+  if(window.caches && caches.keys){
+    jobs.push(caches.keys().then(function(keys){
+      return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+    }).catch(function(){}));
+  }
+  Promise.all(jobs).then(function(){
+    /* 强制到网络上取：时间戳查询参数让 CDN / HTTP 缓存都失效 */
+    location.replace(location.pathname + '?v=' + Date.now());
+  }).catch(function(){
+    location.replace(location.pathname + '?v=' + Date.now());
+  });
+}
 
 /* ---------- 离线缓存 ----------
    在线版每次打开都要重新下载整页（约 150 KB），手机网络下就是几秒白屏。
