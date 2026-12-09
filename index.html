@@ -2456,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.82</div>
+        <div class="brand-sub">HONMARU KEEPER V3.83</div>
       </div>
     </div>
 
@@ -6479,7 +6479,7 @@ function commitEdit(no){
   renderLogs();
   renderSidebar();
   if(changes.length){
-    toast('「' + row.name + '」已保存 · 记录 ' + changes.length + ' 处变动');
+    toast('「' + row.name + '」已保存 · ' + changes.length + ' 处变动\n' + changeToast(changes).join('\n'), false, 4600);
   }else{
     toast('「' + row.name + '」没有改动，未写入日志');
   }
@@ -7814,7 +7814,7 @@ function saveResEdit(id){
   save();
   closeModal(); renderResources();
   toast('已更新 ' + date + ' 的资源记录' +
-    (changes.length ? ' · 记下 ' + changes.length + ' 项改动' : ' · 没有改动'));
+    (changes.length ? ' · ' + changes.length + ' 项改动\n' + changeToast(changes).join('\n') : ' · 没有改动'), false, 4600);
 }
 
 function addRes(){
@@ -7851,7 +7851,7 @@ function commitRes(date, vals, logKeys){
     const el = $('#res' + it.key.charAt(0).toUpperCase() + it.key.slice(1));
     if(el) el.value = '';
   });
-  let logged = 0;
+  let logged = 0, resDetail = '';
   if(prev){
     const changes = [];
     RES_ITEMS.forEach(function(it){
@@ -7862,10 +7862,11 @@ function commitRes(date, vals, logKeys){
     if(changes.length){
       pushLog({kind:'res', name:'资源记录', date:date, src:'手动', changes:changes});
       logged = changes.length;
+      resDetail = changeToast(changes).join('\n');
     }
   }
   save(); renderResources();
-  toast('已保存 ' + date + ' 的资源记录' + (logged ? ' · 记下 ' + logged + ' 项变动' : ''));
+  toast('已保存 ' + date + ' 的资源记录' + (logged ? ' · ' + logged + ' 项变动\n' + resDetail : ''), false, 4600);
 }
 
 /* 有资源项没填时：列出空项，让用户选 按 0 / 沿用上次 / 返回重填 */
@@ -7964,7 +7965,7 @@ function logActOf(l){
      时刻不在任何活动区间内则留空。 */
   return actNameAtMoment(l.ts);
 }
-function logFlat(l){
+function logFlat(l, sep){
   return l.changes.map(function(c){
     if(c.f === 'ranbu'){
       const r = Number(c.r) || 1, r2 = Number(c.r2) || r;
@@ -7988,7 +7989,11 @@ function logFlat(l){
       return '极199进度 ' + (Number(c.from) || 0) + '→' + (Number(c.to) || 0);
     }
     return LOG_FIELDS[c.f] + ' ' + logVal(c.f, c.from) + '→' + logVal(c.f, c.to);
-  }).join('  ');
+  }).join(sep === undefined ? '  ' : sep);
+}
+/* 保存后的 toast 明细：每条变动独占一行，直接复用日志口径（logFlat）避免两处写法不一致 */
+function changeToast(changes){
+  return changes.map(function(c){ return logFlat({changes:[c]}); });
 }
 /* 单条变动渲染成 chip：乱舞 +1 / 资源增减 / 图鉴字段 */
 function logChangeHTML(c, kind, l){
@@ -9664,13 +9669,26 @@ function saveLogEdit(id){
     synced++;
   });
 
+  /* 列出这次真正改了什么：拿改前的 l.changes 和改后的 next 逐项比 */
+  const logEdits = [];
+  next.forEach(function(c, i){
+    const o = (l.changes || [])[i] || {};
+    if(c.f === 'ranbu'){
+      if(Number(c.r2) !== Number(o.r2) || Number(c.rp2) !== Number(o.rp2)){
+        logEdits.push('乱舞 ' + (Number(o.r2) || 1) + '→' + (Number(c.r2) || 1));
+      }
+    }else if(String(c.to) !== String(o.to)){
+      logEdits.push((LOG_FIELDS[c.f] || c.f) + ' ' + logVal(c.f, o.to) + '→' + logVal(c.f, c.to));
+    }
+  });
   l.changes = next;
   refreshDayAgg(d, fmtDate(new Date(l.ts)));   /* 那天的每日汇总按改后的日志重算 */
   save(); closeModal();
   renderLogs(); renderCatalog(); renderStats(); renderFilters(); renderDaily(); renderResources(); renderSidebar();
-  if(missing) toast('日志已改；有 ' + missing + ' 项没找到对应的资源记录，只改了日志', true);
-  else if(synced) toast('日志已改，数据已同步（' + synced + ' 项）');
-  else toast('日志已改（历史记录，当前数据不变）');
+  const logDetail = logEdits.length ? '\n' + logEdits.join('\n') : '';
+  if(missing) toast('日志已改；有 ' + missing + ' 项没找到对应的资源记录，只改了日志' + logDetail, true, 4600);
+  else if(synced) toast('日志已改，数据已同步（' + synced + ' 项）' + logDetail, false, 4600);
+  else toast('日志已改（历史记录，当前数据不变）' + logDetail, false, 4600);
 }
 
 /* 单条日志删除：只删记录，不动图鉴 / 活动 / 资源数据 */
@@ -11704,12 +11722,19 @@ function calcEditSes(){
         let start = validDate($('#esStart').value) ? $('#esStart').value : (ses.start || sp[0]);
         let end = validDate($('#esEnd').value) ? $('#esEnd').value : '';
         if(end && end < start) end = start;
-        const oldName = ses.name;
+        const oldName = ses.name, oldStart = ses.start, oldStartT = ses.startT;
+        const oldEnd = ses.end, oldEndT = ses.endT;
+        const newStartT = validHour($('#esStartT').value) || (ses.startT || '15:00');
+        const newEndT = end ? (validHour($('#esEndT').value) || ses.endT || '12:00') : '';
+        const dts = [];
+        if(oldName !== name.slice(0, 30)) dts.push('名称 ' + oldName + '→' + name.slice(0, 30));
+        if(oldStart !== start || oldStartT !== newStartT) dts.push('开始 ' + (oldStart || '—') + ' ' + (oldStartT || '') + '→' + start + ' ' + newStartT);
+        if(oldEnd !== end || oldEndT !== newEndT) dts.push('结束 ' + (oldEnd || '进行中') + ' ' + (oldEndT || '') + '→' + (end || '进行中') + ' ' + newEndT);
         ses.name = name.slice(0, 30);
         ses.start = start;
-        ses.startT = validHour($('#esStartT').value) || (ses.startT || '15:00');
+        ses.startT = newStartT;
         ses.end = end;
-        ses.endT = end ? (validHour($('#esEndT').value) || ses.endT || '12:00') : '';
+        ses.endT = newEndT;
         syncSesResDate(ses);
         /* 资源记录里带的活动名跟着改，免得对不上 */
         if(oldName !== ses.name && Array.isArray(curData().res)){
@@ -11717,7 +11742,7 @@ function calcEditSes(){
         }
         save(); closeModal(); renderCalc();
         if(oldName !== ses.name) renderResources();
-        toast('记录资料已保存');
+        toast(dts.length ? '记录资料已保存 · ' + dts.length + ' 处变动\n' + dts.join('\n') : '记录资料已保存 · 没有改动', false, 4600);
       }}
     ]
   });
@@ -13654,6 +13679,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.83 保存后显示具体变动 · 各页面统一',
+     '<p>图鉴页点「保存」后的提示不再只说「记录 N 处变动」，而是<b>逐行列出到底改了什么</b>——等级 42→50、乱舞 2→3、经验、备注等，和「变动记录」页的口径一致。<br>顺手把其他有「保存修改」的地方也统一了：<b>资源记录</b>（新增/编辑）、<b>日志编辑</b>、<b>记录资料</b>（名称/起止日期）现在都会列出具体字段变动，没改动则照旧提示。</p>',
+     '2026.12'],
     ['V3.82 极化199满级标注改「满级」胶囊',
      '<p>图鉴页极化 199 的虚线框里，原来第二行那句「已达 Lv199」和上面的 Lv 199 重复，现在改成紧跟数字的一枚<b>「满级」小胶囊</b>：满级时显示「极化 Lv 199 满级」，第二行不再出现；未满级的「还差 X」照旧不变。窄屏一行放不下时，满级态的标签自动缩成「极化」两字给胶囊让位，和 ⇄ 换算按钮互不遮挡。</p>',
      '2026.12'],
