@@ -1,7 +1,11 @@
 /* 刀剑乱舞管家 · 离线缓存
    第一次打开正常下载，之后缓存优先，几乎瞬时出页面。
 
-   更新机制（v53 起：打开即主动核对 + 静默自动刷新）：
+   更新机制（v103 起：页面网络优先 + 手动强制更新按钮）：
+   - 页面导航请求改为网络优先：发版后只要能联网打开就是最新版，离线才回退缓存。
+     sw.js 仍是版本清单，发版 CACHE +1；skipWaiting + clients.claim + controllerchange 静默刷新照旧。
+   - 侧栏「🔄 强制更新」按钮：注销所有 SW + 删光缓存 + 带时间戳重载，作自动更新链卡住时的兜底。
+   - 以下为原有的自动更新说明，仍保留作为双保险：
    - sw.js 当版本清单：发版时把 CACHE 版本号 +1，浏览器发现 sw.js 变了就安装新 SW、
      预缓存新页面，activate 时清掉旧缓存并自动接管（skipWaiting + clients.claim）。
    - 页面每次打开都会主动 reg.update() 核对 sw.js，不再等浏览器慢节奏（可能一天）才检查。
@@ -9,7 +13,9 @@
      正在输入或开着弹窗时不刷新，避免打断。全程不弹提示条。
    - 离线时用缓存照常可用。 */
 
-const CACHE = 'honmaru-cache-v102';
+const CACHE = 'honmaru-cache-v103';
+/* build 2026-12-09b 修「更新了却没生效」：页面导航改网络优先（联网即拿最新版、离线回退缓存），
+   新增侧栏「🔄 强制更新」按钮 forceUpdate()（注销 SW+删缓存+带时间戳重载，localStorage 数据不动）。 */
 /* build 2026-12-09a 保存后显示具体变动：logFlat 加 sep 参数 + changeToast 复用日志口径逐行列出；
    图鉴 commitEdit、资源新增/编辑、日志编辑 saveLogEdit、活动记录资料保存 均列出字段 旧→新，无改动照旧提示。 */
 /* build 2026-12-08h estHTML 满级态：去掉第二行「已达 Lv199」，改行内 .kw-pill「满级」胶囊；
@@ -87,7 +93,26 @@ async function serve(req){
   let hit = null;
   try{ hit = await cache.match(key, {ignoreSearch:true}); }catch(e){}
 
-  if(hit) return hit;                                       /* 缓存优先，不再后台探测 */
+  /* 页面导航：网络优先。发版后只要能联网打开，就能拿到最新版，不再只靠 sw.js 更新链。
+     网络失败（离线 / 信号差）才回退缓存，保证离线照常可用。 */
+  if(isPage){
+    try{
+      const res = await fetch(req);
+      if(res && res.ok && res.type === 'basic'){
+        cache.put(key, res.clone());                        /* 顺手把最新页面写回缓存 */
+        return res;
+      }
+      if(hit) return hit;
+      return res;
+    }catch(err){
+      if(hit) return hit;
+      return new Response('现在打不开，也没有本地缓存。等网络恢复后再试。',
+        {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
+    }
+  }
+
+  /* 其它静态请求：缓存优先 */
+  if(hit) return hit;
   try{
     const res = await fetch(req);
     if(res && res.ok && res.type === 'basic') cache.put(key, res.clone());
