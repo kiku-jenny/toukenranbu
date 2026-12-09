@@ -9,7 +9,9 @@
      正在输入或开着弹窗时不刷新，避免打断。全程不弹提示条。
    - 离线时用缓存照常可用。 */
 
-const CACHE = 'honmaru-cache-v101';
+const CACHE = 'honmaru-cache-v102';
+/* build 2026-12-09a 保存后显示具体变动：logFlat 加 sep 参数 + changeToast 复用日志口径逐行列出；
+   图鉴 commitEdit、资源新增/编辑、日志编辑 saveLogEdit、活动记录资料保存 均列出字段 旧→新，无改动照旧提示。 */
 /* build 2026-12-08h estHTML 满级态：去掉第二行「已达 Lv199」，改行内 .kw-pill「满级」胶囊；
    满级时标签缩成「极化」给数字+胶囊+⇄让宽，四元素同行不遮挡；未满级「还差 X」不变。 */
 /* build 2026-12-08c 活动结束入口+统计合计排序：聚焦栏加常驻 #cfClose（结束/重新打开，走 calcCloseSes 双态）；
