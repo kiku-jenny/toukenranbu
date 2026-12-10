@@ -10,7 +10,9 @@
    - 侧栏「🔄 强制更新」按钮兜底：注销 SW + 删光缓存 + 带时间戳重载。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v105';
+const CACHE = 'honmaru-cache-v106';
+/* build 2026-12-10c 图鉴页「升乱舞还需」的快捷按钮去掉「一半 / 清零」，只留「一键喂满」；
+   布局三列改单列。CACHE → v106。 */
 /* build 2026-12-10b 修「又慢又卡」：v104 的后台 revalidate 每次打开都下载整页(860KB)做逐字比对，
    手机上是新卡顿源。彻底移除，回到纯缓存优先 + sw.js 版本清单更新；CACHE → v105。 */
 /* build 2026-12-09b 修「更新了却没生效」：新增侧栏「🔄 强制更新」按钮 forceUpdate()
