@@ -1186,7 +1186,7 @@
   .num-step .num-sbtn:active{transform:scale(.94);}
   .num-step input{flex:1;min-width:0;text-align:center;font-weight:400;font-size:13px;
     color:var(--ink);padding:5px 4px;height:auto;}
-  .num-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px;}
+  .num-quick{display:grid;grid-template-columns:1fr;gap:4px;margin-top:6px;}
   .num-quick button{padding:3px 0;border:1px solid var(--line-soft);border-radius:20px;
     background:transparent;color:var(--muted);font-size:10px;cursor:pointer;line-height:1.5;}
   .num-quick button:hover{border-color:var(--accent);color:var(--accent-deep);}
@@ -2456,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.86</div>
+        <div class="brand-sub">HONMARU KEEPER V3.87</div>
       </div>
     </div>
 
@@ -2472,7 +2472,7 @@
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
-      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.86</span></button>
+      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.87</span></button>
     </div>
 
     <div class="theme-box">
@@ -6170,9 +6170,7 @@ function cardHTML(x){
           '<button type="button" class="num-sbtn" data-act="rbstep" data-d="-1" title="少算一把">−</button>' +
         '</div>' +
         '<div class="num-quick">' +
-          '<button type="button" data-act="rbquick" data-v="0">喂满</button>' +
-          '<button type="button" data-act="rbquick" data-v="half">一半(' + Math.ceil((needNext || 0) / 2) + ')</button>' +
-          '<button type="button" data-act="rbquick" data-v="cap">清零(' + (needNext || 0) + ')</button>' +
+          '<button type="button" data-act="rbquick" data-v="0">一键喂满（下一把就升级）</button>' +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -6278,11 +6276,6 @@ function refreshRanbu(card, draft){
       lb.textContent = '升乱舞 ' + (draft.r + 1) + ' 还需';
       lb.title = '填还差几把才能升到下一级乱舞；填 0 表示下一把就升';
     }
-    /* 快捷按钮文案带动态上限，卡片里一眼看清量程 */
-    const capBtn = card.querySelector('[data-act="rbquick"][data-v="cap"]');
-    if(capBtn) capBtn.textContent = '清零(' + (cap || 0) + ')';
-    const halfBtn = card.querySelector('[data-act="rbquick"][data-v="half"]');
-    if(halfBtn) halfBtn.textContent = '一半(' + Math.ceil((cap || 0) / 2) + ')';
   }
   /* 满级：整格「还需」隐藏，乱舞下拉占满整行；改回非满级再恢复 */
   const rpWrap = card.querySelector('[data-rp-wrap="1"]');
@@ -7434,10 +7427,7 @@ function bindGrid(){
       if(act.dataset.act === 'rbquick'){
         const inp = act.closest('[data-rp-wrap="1"]').querySelector('input[data-f="rp"]');
         if(!inp) return;
-        const cap = Number(inp.max) || 0;
-        const vv = act.dataset.v;
-        const next = vv === '0' ? 0 : vv === 'half' ? Math.ceil(cap / 2) : cap;
-        inp.value = next;
+        inp.value = 0;   /* 一键喂满：还差 0 把，下一把就升级 */
         inp.dispatchEvent(new Event('change', {bubbles:true}));
         return;
       }
@@ -13680,6 +13670,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.87 升乱舞快捷精简：只留「一键喂满」',
+     '<p>图鉴页编辑态「升乱舞还需」下面的快捷按钮，去掉了<b>「一半」和「清零」</b>（这两个平时基本用不上），只保留<b>「一键喂满（下一把就升级）」</b>。−/+ 步进、手输、经验联动和保存口径都不变。</p>',
+     '2026.12'],
     ['V3.86 回到纯缓存 · 打开零下载不卡',
      '<p>V3.85 为保证「总能拿到新版」，改成每次打开都在后台下载整页（约 860 KB）去比对，手机慢网络上就成了新的卡顿源——这版<b>彻底去掉这个后台下载</b>。<br>现在打开<b>只读本机缓存、零网络请求</b>，秒开且不占流量；更新改由浏览器标准机制完成：发版时只检查几 KB 的 sw.js，发现新版才在后台静默装好、自动刷新一次。「🔄 强制更新」按钮仍作兜底。</p>',
      '2026.12'],
