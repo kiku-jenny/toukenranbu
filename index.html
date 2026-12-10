@@ -2456,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.84</div>
+        <div class="brand-sub">HONMARU KEEPER V3.85</div>
       </div>
     </div>
 
@@ -2472,7 +2472,7 @@
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
-      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.84</span></button>
+      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.85</span></button>
     </div>
 
     <div class="theme-box">
@@ -13680,6 +13680,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.85 打开速度恢复 · 后台静默更新',
+     '<p>上一版为保证拿到最新内容改成「网络优先」，代价是每次打开都要等网络、变慢了。这版改回<b>缓存秒开</b>：打开立刻显示页面，同时后台悄悄核对是否发了新版——真发了才自动静默刷新一次，正在输入或开着弹窗时不打断。<br>快和「总能拿到新版」两者兼得，离线也照常可用；「🔄 强制更新」按钮仍作为兜底保留。</p>',
+     '2026.12'],
     ['V3.84 强制更新按钮 · 页面网络优先',
      '<p>遇到「明明发了新版、打开还是旧的」？现在有两道保险：<br>① <b>侧栏新增「🔄 强制更新」按钮</b>（就在「公告与更新」下面）——点一下确认，会清掉本机旧缓存、重新载入最新版。你的账号、刀账、日志都存在本机，<b>数据不会丢</b>。<br>② 页面本身改成<b>网络优先</b>：只要能联网打开，就拿最新版；断网时才用离线缓存。以后发版不用再担心卡在旧版。</p>',
      '2026.12'],
@@ -15180,15 +15183,25 @@ function forceUpdate(){
       /* 页面加载时是否已有老 SW 在控制：只有「老版本 → 新版本接管」才自动刷新，首次安装不刷 */
       const hadController = !!navigator.serviceWorker.controller;
       let upgraded = false;
-      navigator.serviceWorker.addEventListener('controllerchange', function(){
-        if(upgraded || !hadController) return;
-        /* 正在输入 / 开着弹窗时不打断，避免吞掉没保存的内容 */
+      /* 两条更新通道（SW 后台核对 postMessage / 新 SW 接管 controllerchange）都走这里，
+         只静默刷一次；正在输入或开着弹窗时不打断，留到下次打开。 */
+      function softReload(fromController){
+        if(upgraded) return;
+        if(fromController && !hadController) return;
         const ae = document.activeElement;
         const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
         const modalOpen = !!document.querySelector('#modalRoot .modal');
         if(typing || modalOpen) return;
         upgraded = true;
-        location.reload();     /* 静默刷新：新 SW 已备好新页面，一次打开即最新版 */
+        location.reload();     /* 静默刷新：缓存已备好新页面，一次打开即最新版 */
+      }
+      navigator.serviceWorker.addEventListener('controllerchange', function(){
+        softReload(true);
+      });
+      /* 后台核对发现新版时，SW 会 postMessage 过来 */
+      navigator.serviceWorker.addEventListener('message', function(ev){
+        if(!ev.data || ev.data.type !== 'HM_NEW_VERSION') return;
+        softReload(false);
       });
       /* updateViaCache:'none' + 主动 update()：每次打开都核对 sw.js，
          不再等浏览器自己的慢节奏（可能要一天或开好几次才发现新版） */
