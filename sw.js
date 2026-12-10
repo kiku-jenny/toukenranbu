@@ -1,21 +1,20 @@
 /* 刀剑乱舞管家 · 离线缓存
    第一次打开正常下载，之后缓存优先，几乎瞬时出页面。
 
-   更新机制（v103 起：页面网络优先 + 手动强制更新按钮）：
-   - 页面导航请求改为网络优先：发版后只要能联网打开就是最新版，离线才回退缓存。
-     sw.js 仍是版本清单，发版 CACHE +1；skipWaiting + clients.claim + controllerchange 静默刷新照旧。
-   - 侧栏「🔄 强制更新」按钮：注销所有 SW + 删光缓存 + 带时间戳重载，作自动更新链卡住时的兜底。
-   - 以下为原有的自动更新说明，仍保留作为双保险：
-   - sw.js 当版本清单：发版时把 CACHE 版本号 +1，浏览器发现 sw.js 变了就安装新 SW、
-     预缓存新页面，activate 时清掉旧缓存并自动接管（skipWaiting + clients.claim）。
-   - 页面每次打开都会主动 reg.update() 核对 sw.js，不再等浏览器慢节奏（可能一天）才检查。
-   - 新 SW 接管(controllerchange)时前端静默 location.reload() 一次，一次打开即最新版；
-     正在输入或开着弹窗时不刷新，避免打断。全程不弹提示条。
-   - 离线时用缓存照常可用。 */
+   更新机制（v104 起：缓存秒开 + 后台静默核对，stale-while-revalidate）：
+   - 页面导航请求改为缓存优先：命中缓存立即返回，不再等网络往返，所以每次打开都是秒开。
+   - 同时后台 fetch 最新版比对内容（waitUntil 保活，不阻塞本次渲染）：内容真变了才写回缓存，
+     并给所有打开的页面 postMessage，前端静默 reload 一次；正在输入或开着弹窗时不打断，留到下次。
+   - 断网时后台核对失败无所谓，缓存照常秒开；只有首次安装没有缓存时才等网络。
+   - 以下两条仍是双保险：sw.js 版本清单（发版 CACHE +1 → skipWaiting + clients.claim + controllerchange
+     静默刷新）、侧栏「🔄 强制更新」按钮（注销 SW + 删光缓存 + 带时间戳重载）。
+   - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v103';
-/* build 2026-12-09b 修「更新了却没生效」：页面导航改网络优先（联网即拿最新版、离线回退缓存），
-   新增侧栏「🔄 强制更新」按钮 forceUpdate()（注销 SW+删缓存+带时间戳重载，localStorage 数据不动）。 */
+const CACHE = 'honmaru-cache-v104';
+/* build 2026-12-10a 修「每次进去加载变慢」：v103 把导航改成网络优先，每次开都要等网络往返。
+   现改回缓存优先秒开 + 后台 revalidate 静默比对，兼顾「快」与「自动更新」；CACHE → v104。 */
+/* build 2026-12-09b 修「更新了却没生效」：新增侧栏「🔄 强制更新」按钮 forceUpdate()
+   （注销 SW+删缓存+带时间戳重载，localStorage 数据不动）。 */
 /* build 2026-12-09a 保存后显示具体变动：logFlat 加 sep 参数 + changeToast 复用日志口径逐行列出；
    图鉴 commitEdit、资源新增/编辑、日志编辑 saveLogEdit、活动记录资料保存 均列出字段 旧→新，无改动照旧提示。 */
 /* build 2026-12-08h estHTML 满级态：去掉第二行「已达 Lv199」，改行内 .kw-pill「满级」胶囊；
@@ -83,29 +82,32 @@ self.addEventListener('fetch', function(e){
   try{ url = new URL(req.url); }catch(err){ return; }
   if(url.origin !== self.location.origin) return;          /* 云同步等跨域请求一律不插手 */
   if(url.pathname.indexOf(new URL(PAGE, self.location.href).pathname) !== 0) return;
-  e.respondWith(serve(req));
+  e.respondWith(serve(req, e));
 });
 
-async function serve(req){
+async function serve(req, e){
   const cache = await caches.open(CACHE);
   const isPage = req.mode === 'navigate';
   const key = isPage ? PAGE : req;
   let hit = null;
-  try{ hit = await cache.match(key, {ignoreSearch:true}); }catch(e){}
+  try{ hit = await cache.match(key, {ignoreSearch:true}); }catch(err){}
 
-  /* 页面导航：网络优先。发版后只要能联网打开，就能拿到最新版，不再只靠 sw.js 更新链。
-     网络失败（离线 / 信号差）才回退缓存，保证离线照常可用。 */
+  /* 页面导航：缓存优先，命中就秒开（不再等网络往返）。
+     同时后台静默拉最新版比对——内容变了才更新缓存并通知页面刷新。 */
   if(isPage){
+    if(hit){
+      /* 不 await：让页面立刻用缓存渲染；把核对挂到事件生命周期，SW 不会被回收。
+         hit 马上要被返回给浏览器消费，先克隆一份留给后台比对（body 只能读一次）。 */
+      const snapshot = hit.clone();
+      if(e && e.waitUntil) e.waitUntil(revalidate(req, cache, key, snapshot));
+      return hit;
+    }
+    /* 首次安装没有缓存：只能等网络 */
     try{
       const res = await fetch(req);
-      if(res && res.ok && res.type === 'basic'){
-        cache.put(key, res.clone());                        /* 顺手把最新页面写回缓存 */
-        return res;
-      }
-      if(hit) return hit;
+      if(res && res.ok && res.type === 'basic') cache.put(key, res.clone());
       return res;
     }catch(err){
-      if(hit) return hit;
       return new Response('现在打不开，也没有本地缓存。等网络恢复后再试。',
         {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
     }
@@ -121,4 +123,22 @@ async function serve(req){
     return new Response('现在打不开，也没有本地缓存。等网络恢复后再试。',
       {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
   }
+}
+
+/* 后台静默核对：拉最新版 → 和缓存逐字比对 → 真变了才写回缓存并通知所有页面静默刷新。
+   用 cache:'reload' 绕过 HTTP/CDN 缓存拿真·最新；离线或失败时什么都不做，不影响秒开。 */
+async function revalidate(req, cache, key, hit){
+  try{
+    const res = await fetch(req, {cache:'reload'});
+    if(!res || !res.ok || res.type !== 'basic') return;
+    const fresh = await res.text();
+    const old = await hit.text();                          /* hit 已是克隆体，可读 */
+    if(fresh === old) return;                              /* 内容没变，别惊动页面 */
+    await cache.put(key, new Response(fresh, {headers:{'Content-Type':'text/html; charset=utf-8'}})); /* 新版写回缓存 */
+    let clients = [];
+    try{ clients = await self.clients.matchAll({type:'window', includeUncontrolled:true}); }catch(err){}
+    clients.forEach(function(c){
+      try{ c.postMessage({type:'HM_NEW_VERSION'}); }catch(err){}
+    });
+  }catch(err){}
 }
