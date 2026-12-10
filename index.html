@@ -2456,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.85</div>
+        <div class="brand-sub">HONMARU KEEPER V3.86</div>
       </div>
     </div>
 
@@ -2472,7 +2472,7 @@
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
-      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.85</span></button>
+      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.86</span></button>
     </div>
 
     <div class="theme-box">
@@ -13680,6 +13680,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.86 回到纯缓存 · 打开零下载不卡',
+     '<p>V3.85 为保证「总能拿到新版」，改成每次打开都在后台下载整页（约 860 KB）去比对，手机慢网络上就成了新的卡顿源——这版<b>彻底去掉这个后台下载</b>。<br>现在打开<b>只读本机缓存、零网络请求</b>，秒开且不占流量；更新改由浏览器标准机制完成：发版时只检查几 KB 的 sw.js，发现新版才在后台静默装好、自动刷新一次。「🔄 强制更新」按钮仍作兜底。</p>',
+     '2026.12'],
     ['V3.85 打开速度恢复 · 后台静默更新',
      '<p>上一版为保证拿到最新内容改成「网络优先」，代价是每次打开都要等网络、变慢了。这版改回<b>缓存秒开</b>：打开立刻显示页面，同时后台悄悄核对是否发了新版——真发了才自动静默刷新一次，正在输入或开着弹窗时不打断。<br>快和「总能拿到新版」两者兼得，离线也照常可用；「🔄 强制更新」按钮仍作为兜底保留。</p>',
      '2026.12'],
@@ -15170,10 +15173,10 @@ function forceUpdate(){
 }
 
 /* ---------- 离线缓存 ----------
-   在线版每次打开都要重新下载整页（约 150 KB），手机网络下就是几秒白屏。
-   装一个 service worker：第一次正常下载，之后直接用本地那份。
-   真正发版时 sw.js 的缓存版本号会变，浏览器在后台静默装好新版，下次打开即新版；平时不探测、不误报。
-   本地双击打开（file://）或浏览器不支持时，整段自动跳过，不影响使用。 */
+   在线版每次打开都要重新下载整页（约 860 KB），手机网络下又慢又卡。
+   装一个 service worker：第一次正常下载，之后纯用本地缓存，打开零网络请求、秒开不卡。
+   发版时只改 sw.js 的缓存版本号（几 KB），浏览器后台静默装好新版、自动接管并静默刷新一次；
+   平时页面不下载、不比对、不探测。本地双击打开（file://）或浏览器不支持时整段跳过。 */
 (function offlineCache(){
   const secure = location.protocol === 'https:' ||
                  location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -15183,11 +15186,9 @@ function forceUpdate(){
       /* 页面加载时是否已有老 SW 在控制：只有「老版本 → 新版本接管」才自动刷新，首次安装不刷 */
       const hadController = !!navigator.serviceWorker.controller;
       let upgraded = false;
-      /* 两条更新通道（SW 后台核对 postMessage / 新 SW 接管 controllerchange）都走这里，
-         只静默刷一次；正在输入或开着弹窗时不打断，留到下次打开。 */
-      function softReload(fromController){
-        if(upgraded) return;
-        if(fromController && !hadController) return;
+      /* 新 SW 接管时静默刷一次；正在输入或开着弹窗时不打断，留到下次打开。 */
+      function softReload(){
+        if(upgraded || !hadController) return;
         const ae = document.activeElement;
         const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
         const modalOpen = !!document.querySelector('#modalRoot .modal');
@@ -15196,15 +15197,10 @@ function forceUpdate(){
         location.reload();     /* 静默刷新：缓存已备好新页面，一次打开即最新版 */
       }
       navigator.serviceWorker.addEventListener('controllerchange', function(){
-        softReload(true);
+        softReload();
       });
-      /* 后台核对发现新版时，SW 会 postMessage 过来 */
-      navigator.serviceWorker.addEventListener('message', function(ev){
-        if(!ev.data || ev.data.type !== 'HM_NEW_VERSION') return;
-        softReload(false);
-      });
-      /* updateViaCache:'none' + 主动 update()：每次打开都核对 sw.js，
-         不再等浏览器自己的慢节奏（可能要一天或开好几次才发现新版） */
+      /* updateViaCache:'none' + 主动 update()：每次打开核对 sw.js（只有几 KB，几乎无感），
+        发现新版就后台装好并静默接管；页面本身始终走缓存，零后台下载，不卡。 */
       navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(function(reg){
         try{ reg.update(); }catch(e){}
       }).catch(function(){});
