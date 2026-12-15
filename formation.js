@@ -16,14 +16,21 @@ const FM_MODE_LABEL = {target:'按目标等级', rounds:'按出阵轮次', budge
    非编辑态下所有配置只读，只做计算与展示；
    点「编辑」后所有修改先写入草稿 fmDraft，点「保存」才写回账号数据，
    点「取消」丢弃草稿恢复原样。 */
-let fmEditing = false;
+let fmEditing = false;          /* 顶部编辑：参数 + 全部行（含位置调整 / 重置） */
+let fmRowEdit = -1;             /* 行内单独编辑：正在编辑的行号，-1 表示无 */
 let fmDraft = null;
 let fmDraftRef = null;
 let fmDirty = false;
 function fmClone(o){ return JSON.parse(JSON.stringify(o)); }
+function fmInDraft(){ return fmEditing || fmRowEdit >= 0; }
+function fmRowAllowed(i){
+  if(fmEditing) return true;
+  if(fmRowEdit >= 0) return fmRowEdit === i;
+  return true;                  /* 查看态：锁定 / 删除 / 移动直接生效并保存 */
+}
 function fmCanEdit(quiet){
   if(fmEditing) return true;
-  if(!quiet) toast('请先点「编辑」再修改编队', true);
+  if(!quiet) toast('请先点上面的「编辑」再修改参数', true);
   return false;
 }
 function fmCleanForm(f){
@@ -39,9 +46,9 @@ function fmCleanForm(f){
 function fmState(){
   const d = curData();
   if(!d) return null;
-  if(fmEditing && fmDraft){
+  if(fmInDraft() && fmDraft){
     /* 账号被切换时丢弃旧账号的草稿，避免把草稿存进另一个账号 */
-    if(fmDraftRef && fmDraftRef !== d){ fmEditing = false; fmDraft = null; fmDraftRef = null; fmDirty = false; }
+    if(fmDraftRef && fmDraftRef !== d){ fmEditing = false; fmRowEdit = -1; fmDraft = null; fmDraftRef = null; fmDirty = false; }
     else return fmDraft;
   }
   const old = d.form;
@@ -56,23 +63,49 @@ function fmState(){
 }
 function fmSave(){
   /* 编辑态里只改草稿、不落盘，等「保存」时统一写入 */
-  if(fmEditing){ fmDirty = true; return; }
+  if(fmInDraft()){ fmDirty = true; return; }
   try{ save(); }catch(e){}
+}
+/* 行操作（锁定 / 删除 / 移动）：草稿态里改草稿，查看态直接保存生效 */
+function fmAfterRowOp(){
+  if(fmInDraft()){
+    fmDirty = true;
+    fmRenderFull();
+    return;
+  }
+  const d = curData();
+  if(d) d.form = normForm(fmCleanForm(fmState()));
+  try{ save(); }catch(e){}
+  fmRenderFull();
 }
 function fmEnterEdit(){
   const f = fmState();
   if(!f) return;
+  fmRowEdit = -1;
   fmDraft = fmClone(f);
   fmDraftRef = curData();
   fmEditing = true;
   fmDirty = false;
   fmRenderFull();
-  toast('已进入编辑，改完点「保存」生效');
+  toast('已进入编辑：可改参数、重置与调整位置，改完点「保存」生效');
+}
+function fmEnterRowEdit(i){
+  if(fmInDraft()) return;
+  const f = fmState();
+  if(!f || !f.rows[i]) return;
+  if(f.rows[i].locked){ toast('该位置已锁定，先解锁再编辑', true); return; }
+  fmDraft = fmClone(f);
+  fmDraftRef = curData();
+  fmRowEdit = i;
+  fmDirty = false;
+  fmRenderFull();
+  toast('单独编辑 ' + FM_POS[i] + '：改完点行内「保存」');
 }
 function fmCancelEdit(){
-  if(!fmEditing) return;
-  if(fmDirty && !confirm('放弃本次对编队的修改？')) return;
+  if(!fmInDraft()) return;
+  if(fmDirty && !confirm('放弃本次修改？')) return;
   fmEditing = false;
+  fmRowEdit = -1;
   fmDraft = null;
   fmDraftRef = null;
   fmDirty = false;
@@ -80,7 +113,7 @@ function fmCancelEdit(){
   toast('已取消修改');
 }
 function fmCommitEdit(){
-  if(!fmEditing) return;
+  if(!fmInDraft()) return;
   const f = fmState();
   if(!f) return;
   /* 保存前再校验一次目标等级不低于当前等级 */
@@ -94,14 +127,16 @@ function fmCommitEdit(){
   }
   const d = curData();
   if(!d) return;
+  const wasRow = fmRowEdit >= 0 ? fmRowEdit : -1;
   d.form = normForm(fmCleanForm(fmClone(f)));
   fmEditing = false;
+  fmRowEdit = -1;
   fmDraft = null;
   fmDraftRef = null;
   fmDirty = false;
   try{ save(); }catch(e){}
   fmRenderFull();
-  toast('编队已保存');
+  toast(wasRow >= 0 ? FM_POS[wasRow] + ' 已保存' : '编队已保存');
 }
 function fmSyncEditUI(){
   const bar = document.getElementById('fmEditBar');
@@ -109,16 +144,21 @@ function fmSyncEditUI(){
   const btnEdit = document.getElementById('fmEdit');
   const btnSave = document.getElementById('fmSaveEdit');
   const btnCancel = document.getElementById('fmCancelEdit');
-  if(bar) bar.classList.toggle('on', fmEditing);
+  const btnReset = document.getElementById('fmReset');
+  const rowEditing = fmRowEdit >= 0;
+  if(bar) bar.classList.toggle('on', fmEditing || rowEditing);
   if(tag) tag.textContent = fmEditing
-    ? (fmDirty ? '编辑中 · 有未保存的修改，保存后生效' : '编辑中 · 修改完点「保存」生效')
-    : '只读模式 · 点「编辑」修改编队与参数';
-  if(btnEdit) btnEdit.hidden = fmEditing;
+    ? (fmDirty ? '编辑中 · 有未保存的修改，保存后生效' : '编辑中 · 可改参数、重置与调整位置，改完点「保存」')
+    : (rowEditing
+      ? '单独编辑 ' + FM_POS[fmRowEdit] + ' · 在下方该行点「保存」或「取消」'
+      : '只读模式 · 顶部点「编辑」改参数与位置；每行点「编辑」单独改这把刀');
+  if(btnEdit) btnEdit.hidden = fmEditing || rowEditing;
   if(btnSave) btnSave.hidden = !fmEditing;
   if(btnCancel) btnCancel.hidden = !fmEditing;
+  if(btnReset) btnReset.hidden = !fmEditing;
   const view = document.getElementById('viewFormation');
-  if(view) view.classList.toggle('fm-readonly', !fmEditing);
-  ['fmReset', 'fmSyncPer', 'fmSyncTarget'].forEach(function(id){
+  if(view) view.classList.toggle('fm-readonly', !fmEditing && !rowEditing);
+  ['fmSyncPer', 'fmSyncTarget'].forEach(function(id){
     const b = document.getElementById(id);
     if(b) b.disabled = !fmEditing;
   });
@@ -470,40 +510,55 @@ function fmRenderRows(){
   if(!f || !box) return;
   const mode = f.mode;
   const srcAvg = f.perSource === 'avg';
+  const rowEditingSome = fmRowEdit >= 0;
   box.innerHTML = f.rows.map(function(r, i){
     const info = fmRowInfo(r);
     const eff = fmEffectivePerRound(f, r);
     const perVal = srcAvg ? (Math.round(eff * 100) / 100) : r.perRound;
     const locked = !!r.locked;
+    const rowOnly = fmRowEdit === i;
+    const canRow = fmEditing || rowOnly;        /* 这一行是否可改 */
+    const opsOk = fmRowAllowed(i);              /* 这一行的锁定 / 删除是否可点 */
     const prevLocked = i > 0 && f.rows[i - 1] && !!f.rows[i - 1].locked;
     const nextLocked = i < 5 && f.rows[i + 1] && !!f.rows[i + 1].locked;
     const prevAnyLocked = i > 0 && f.rows.slice(0, i).some(function(x){ return x && x.locked; });
-    return '<div class="fm-row' + (info ? '' : ' off') + (locked ? ' locked' : '') + '" data-i="' + i + '">' +
+    const lockBtn = '<button type="button" class="fm-posbtn fm-lockbtn' + (locked ? ' on' : '') + '" data-fmlock="' + i +
+      '" title="' + (locked ? '解锁此位置' : '锁定此位置（防止误改 / 移动 / 删除）') + '"' +
+      (opsOk ? '' : ' disabled') + '>' + (locked ? '🔒' : '🔓') + '</button>';
+    const delBtn = '<button type="button" class="fm-posbtn fm-delbtn" data-fmdel="' + i + '" title="删除这个位置的刀剑与配置"' +
+      ((opsOk && info && !locked) ? '' : ' disabled') + '>🗑</button>';
+    let ops = '';
+    if(fmEditing){
+      ops = '<button type="button" class="fm-posbtn" data-fmmove="top" data-i="' + i + '" title="一键置顶：直接移到一号位（队长）"' +
+              ((i === 0 || locked || prevAnyLocked) ? ' disabled' : '') + '>⇈</button>' +
+            '<button type="button" class="fm-posbtn" data-fmmove="up" data-i="' + i + '" title="上移一位"' +
+              ((i === 0 || locked || prevLocked) ? ' disabled' : '') + '>▲</button>' +
+            '<button type="button" class="fm-posbtn" data-fmmove="down" data-i="' + i + '" title="下移一位"' +
+              ((i === 5 || locked || nextLocked) ? ' disabled' : '') + '>▼</button>' +
+            lockBtn + delBtn;
+    }else if(rowOnly){
+      ops = '<button type="button" class="fm-posbtn fm-txtbtn fm-savebtn" data-fmsave="' + i + '" title="保存这一行的修改">保存</button>' +
+            '<button type="button" class="fm-posbtn fm-txtbtn" data-fmcancel="' + i + '" title="取消这一行的修改">取消</button>' +
+            lockBtn + delBtn;
+    }else{
+      ops = '<button type="button" class="fm-posbtn fm-txtbtn" data-fmedit="' + i + '" title="单独编辑这一行"' +
+              ((rowEditingSome || locked) ? ' disabled' : '') + '>编辑</button>' +
+            lockBtn + delBtn;
+    }
+    return '<div class="fm-row' + (info ? '' : ' off') + (locked ? ' locked' : '') + (rowOnly ? ' editing' : '') + '" data-i="' + i + '">' +
       '<div class="fm-pos">' +
         '<div class="fm-pos-main">' +
           (i === 0 ? '<span class="fm-cap" title="一号位默认队长">队</span>' : '') +
           '<b>' + (i === 0 ? '一号位·队长' : FM_POS[i]) + '</b>' +
           '<span class="fm-slot-tag' + (info ? ' on' : '') + '">' + (locked ? '已锁定' : (info ? '已选' : '空位')) + '</span>' +
         '</div>' +
-        '<div class="fm-pos-ops">' +
-          '<button type="button" class="fm-posbtn" data-fmmove="top" data-i="' + i + '" title="一键置顶：直接移到一号位（队长）"' +
-            ((!fmEditing || i === 0 || locked || prevAnyLocked) ? ' disabled' : '') + '>⇈</button>' +
-          '<button type="button" class="fm-posbtn" data-fmmove="up" data-i="' + i + '" title="上移一位"' +
-            ((!fmEditing || i === 0 || locked || prevLocked) ? ' disabled' : '') + '>▲</button>' +
-          '<button type="button" class="fm-posbtn" data-fmmove="down" data-i="' + i + '" title="下移一位"' +
-            ((!fmEditing || i === 5 || locked || nextLocked) ? ' disabled' : '') + '>▼</button>' +
-          '<button type="button" class="fm-posbtn fm-lockbtn' + (locked ? ' on' : '') + '" data-fmlock="' + i +
-            '" title="' + (locked ? '解锁此位置' : '锁定此位置（防止误改 / 移动 / 删除）') + '"' +
-            (fmEditing ? '' : ' disabled') + '>' + (locked ? '🔒' : '🔓') + '</button>' +
-          '<button type="button" class="fm-posbtn fm-delbtn" data-fmdel="' + i + '" title="删除这个位置的刀剑与配置"' +
-            ((fmEditing && info && !locked) ? '' : ' disabled') + '>🗑</button>' +
-        '</div>' +
+        '<div class="fm-pos-ops">' + ops + '</div>' +
       '</div>' +
       '<div class="fm-cell fm-swordcell">' +
         '<span>刀剑（搜刀账已拥有）</span>' +
         '<div class="fm-sw-wrap">' +
-          '<input type="text" data-fmf="swordSearch" value="' + esc(info ? info.label : '') + '" placeholder="' + (fmEditing ? '搜刀名 / 编号' : '点编辑后可换刀') + '" autocomplete="off"' + ((!fmEditing || locked) ? ' disabled' : '') + '>' +
-          '<button type="button" class="fm-sw-clear" data-fmclear="' + i + '" title="清空这个位置"' + ((!fmEditing || locked) ? ' disabled' : '') + '>✕</button>' +
+          '<input type="text" data-fmf="swordSearch" value="' + esc(info ? info.label : '') + '" placeholder="' + (canRow ? '搜刀名 / 编号' : '点行内「编辑」后可换刀') + '" autocomplete="off"' + ((!canRow || locked) ? ' disabled' : '') + '>' +
+          '<button type="button" class="fm-sw-clear" data-fmclear="' + i + '" title="清空这个位置"' + ((!canRow || locked) ? ' disabled' : '') + '>✕</button>' +
           '<div class="fm-sw-list" data-fmlist="' + i + '" hidden></div>' +
         '</div>' +
         '<div class="fm-sw-meta">' + (info
@@ -513,11 +568,11 @@ function fmRenderRows(){
       '<label class="fm-cell fm-per"><span>每轮经验' + (srcAvg ? '（周回平均）' : '') + '</span>' +
         '<input data-fmf="perRound" type="number" min="0" step="1" value="' + perVal + '"' +
         (srcAvg ? ' readonly title="当前按「获取周回平均值」计算，去「周回统计」标签填圈数与本刀增加经验"' : '') +
-        ((fmEditing && info && !locked) ? '' : ' disabled') + ' inputmode="numeric"></label>' +
+        ((canRow && info && !locked) ? '' : ' disabled') + ' inputmode="numeric"></label>' +
       '<label class="fm-cell fm-target"' + (mode === 'target' ? '' : ' hidden') + '><span>目标等级</span>' +
         '<input data-fmf="targetLevel" type="number" min="1" max="199" step="1" placeholder="未设" value="' +
         (r.targetLevel > 0 ? r.targetLevel : '') + '"' +
-        ((fmEditing && info && !locked) ? '' : ' disabled') + ' inputmode="numeric"></label>' +
+        ((canRow && info && !locked) ? '' : ' disabled') + ' inputmode="numeric"></label>' +
       fmResultHtml() +
     '</div>';
   }).join('');
@@ -582,23 +637,35 @@ function fmRenderWeekRows(){
   if(!f || !box) return;
   const rows = [];
   const srcAvg = f.perSource === 'avg';
+  const rowEditingSome = fmRowEdit >= 0;
   f.rows.forEach(function(r, i){
     const info = fmRowInfo(r);
     if(!info) return;
     const eff = fmEffectivePerRound(f, r);
     const perVal = srcAvg ? (Math.round(eff * 100) / 100) : r.perRound;
-    rows.push('<div class="fm-wrow" data-i="' + i + '">' +
+    const rowOnly = fmRowEdit === i;
+    const canRow = fmEditing || rowOnly;
+    let ops = '';
+    if(rowOnly){
+      ops = '<button type="button" class="fm-posbtn fm-txtbtn fm-savebtn" data-fmsave="' + i + '" title="保存这一行的修改">保存</button>' +
+            '<button type="button" class="fm-posbtn fm-txtbtn" data-fmcancel="' + i + '" title="取消这一行的修改">取消</button>';
+    }else if(!fmEditing){
+      ops = '<button type="button" class="fm-posbtn fm-txtbtn" data-fmedit="' + i + '" title="单独编辑这一行"' +
+              ((rowEditingSome || r.locked) ? ' disabled' : '') + '>编辑</button>';
+    }
+    rows.push('<div class="fm-wrow' + (rowOnly ? ' editing' : '') + '" data-i="' + i + '">' +
       '<div class="fm-whead"><span class="fm-wpos">' + (i === 0 ? '队 · ' : '') + FM_POS[i] + '</span>' +
         '<b>' + esc(info.label) + '</b>' +
         '<span class="fm-wmeta">' + esc(info.type) + ' · Lv.' + info.level + ' · 经验 ' + fmtNum(info.exp) + '</span>' +
-        (r.locked ? '<span class="fm-wlock">🔒 已锁定</span>' : '') + '</div>' +
+        (r.locked ? '<span class="fm-wlock">🔒 已锁定</span>' : '') +
+        (ops ? '<span class="fm-wops">' + ops + '</span>' : '') + '</div>' +
       '<div class="fm-wgrid">' +
         '<label class="fm-cell"><span>本次周回增加经验（整数）</span>' +
-          '<input data-fmw="weekExp" type="number" min="0" step="1" value="' + (r.weekExp > 0 ? r.weekExp : '') + '" placeholder="0" inputmode="numeric"' + ((!fmEditing || r.locked) ? ' disabled' : '') + '></label>' +
+          '<input data-fmw="weekExp" type="number" min="0" step="1" value="' + (r.weekExp > 0 ? r.weekExp : '') + '" placeholder="0" inputmode="numeric"' + ((!canRow || r.locked) ? ' disabled' : '') + '></label>' +
         '<label class="fm-cell"><span>每轮经验' + (srcAvg ? '（周回平均）' : '（手动）') + '</span>' +
           '<input data-fmw="perRound" type="number" min="0" step="1" value="' + perVal + '"' +
           (srcAvg ? ' readonly title="当前按「获取周回平均值」计算，可在上方「每轮经验」切换为手动填入"' : '') +
-          ((!fmEditing || r.locked || srcAvg) ? ' disabled' : '') + ' inputmode="numeric"></label>' +
+          ((!canRow || r.locked || srcAvg) ? ' disabled' : '') + ' inputmode="numeric"></label>' +
         '<div class="fm-wavg"><span>每轮平均经验</span><b data-fwavg="' + i + '">—</b></div>' +
         fmResultHtml() +
       '</div>' +
@@ -716,7 +783,7 @@ function fmHideAllSuggest(){
   document.querySelectorAll('#fmRows .fm-sw-list').forEach(function(el){ el.hidden = true; });
 }
 function fmShowSuggest(i, query){
-  if(!fmEditing) return;
+  if(!(fmEditing || fmRowEdit === i)) return;
   const list = document.querySelector('#fmRows .fm-sw-list[data-fmlist="' + i + '"]');
   if(!list) return;
   const q = String(query || '').trim().toLowerCase();
@@ -744,7 +811,10 @@ function fmShowSuggest(i, query){
   list.hidden = false;
 }
 function fmSelectSword(i, no){
-  if(!fmCanEdit()) return;
+  if(!(fmEditing || fmRowEdit === i)){
+    if(!fmInDraft()) toast('请先点该行的「编辑」再换刀', true);
+    return;
+  }
   const f = fmState();
   if(!f || !f.rows[i]) return;
   if(f.rows[i].locked){ toast('该位置已锁定，先点 🔒 解锁再调整', true); return; }
@@ -759,7 +829,7 @@ function fmSelectSword(i, no){
 /* 调整位置：参考刀账置顶 —— ⇈ 一键置顶到一号位、▲▼ 与相邻位置交换整行配置
    （锁定位置不参与）；一号位默认队长 */
 function fmMoveRow(i, dir){
-  if(!fmCanEdit()) return;
+  if(fmRowEdit >= 0) return;      /* 行内单独编辑时不能移动位置，请用顶部「编辑」 */
   const f = fmState();
   if(!f) return;
   const keys = ['no', 'perRound', 'targetLevel', 'weekExp'];
@@ -774,9 +844,8 @@ function fmMoveRow(i, dir){
       keys.forEach(function(kk){ f.rows[k][kk] = f.rows[k - 1][kk]; });
     }
     keys.forEach(function(kk){ f.rows[0][kk] = moving[kk]; });
-    fmSave();
-    fmRenderFull();
-    toast(moving.no ? '已置顶到一号位，成为队长' : '已置顶到一号位');
+    fmAfterRowOp();
+    toast((moving.no ? '已置顶到一号位，成为队长' : '已置顶到一号位') + (fmEditing ? '，点「保存」生效' : ''));
     return;
   }
   const j = dir === 'up' ? i - 1 : i + 1;
@@ -787,12 +856,12 @@ function fmMoveRow(i, dir){
   keys.forEach(function(k){
     const t = a[k]; a[k] = b[k]; b[k] = t;
   });
-  fmSave();
-  fmRenderFull();
-  toast((j === 0 && b.no) ? '已上移到一号位，成为队长' : (dir === 'up' ? '已上移一位' : '已下移一位'));
+  fmAfterRowOp();
+  toast(((j === 0 && b.no) ? '已上移到一号位，成为队长' : (dir === 'up' ? '已上移一位' : '已下移一位')) +
+    (fmEditing ? '，点「保存」生效' : ''));
 }
 function fmDeleteRow(i){
-  if(!fmCanEdit()) return;
+  if(!fmRowAllowed(i)) return;
   const f = fmState();
   if(!f || !f.rows[i]) return;
   if(f.rows[i].locked){ toast('该位置已锁定，先点 🔒 解锁再删除', true); return; }
@@ -802,23 +871,24 @@ function fmDeleteRow(i){
   f.rows[i].perRound = 0;
   f.rows[i].targetLevel = 0;
   f.rows[i].weekExp = 0;
-  fmSave();
-  fmRenderFull();
-  toast('已删除 ' + FM_POS[i] + '「' + info.label + '」');
+  if(fmRowEdit === i) fmRowEdit = -1;
+  const inDraft = fmInDraft();
+  fmAfterRowOp();
+  toast('已删除 ' + FM_POS[i] + '「' + info.label + '」' + (inDraft ? '，点「保存」生效' : ''));
 }
 function fmToggleLock(i){
-  if(!fmCanEdit()) return;
+  if(!fmRowAllowed(i)) return;
   const f = fmState();
   if(!f || !f.rows[i]) return;
   f.rows[i].locked = !f.rows[i].locked;
-  fmSave();
-  fmRenderFull();
-  toast(f.rows[i].locked
+  const inDraft = fmInDraft();
+  fmAfterRowOp();
+  toast((f.rows[i].locked
     ? '已锁定 ' + FM_POS[i] + '：不能换刀、改数值或移动'
-    : '已解锁 ' + FM_POS[i]);
+    : '已解锁 ' + FM_POS[i]) + (inDraft && fmEditing ? '（点「保存」生效）' : ''));
 }
 function fmHandleUpdate(i, key, control, isLive){
-  if(!fmEditing) return;
+  if(!(fmEditing || fmRowEdit === i)) return;
   const f = fmState();
   if(!f) return;
   const row = f.rows[i];
@@ -902,6 +972,21 @@ function bindFormation(){
     fmHandleUpdate(Number(rowEl.dataset.i), el.dataset.fmf, el, false);
   });
   rowsBox.addEventListener('click', function(e){
+    const ed = e.target.closest('[data-fmedit]');
+    if(ed){
+      if(!ed.disabled) fmEnterRowEdit(Number(ed.dataset.fmedit));
+      return;
+    }
+    const sv = e.target.closest('[data-fmsave]');
+    if(sv){
+      fmCommitEdit();
+      return;
+    }
+    const cn = e.target.closest('[data-fmcancel]');
+    if(cn){
+      fmCancelEdit();
+      return;
+    }
     const mv = e.target.closest('[data-fmmove]');
     if(mv){
       if(!mv.disabled) fmMoveRow(Number(mv.dataset.i), mv.dataset.fmmove);
@@ -909,7 +994,7 @@ function bindFormation(){
     }
     const lk = e.target.closest('[data-fmlock]');
     if(lk){
-      fmToggleLock(Number(lk.dataset.fmlock));
+      if(!lk.disabled) fmToggleLock(Number(lk.dataset.fmlock));
       return;
     }
     const del = e.target.closest('[data-fmdel]');
@@ -949,6 +1034,17 @@ function bindFormation(){
       fmHandleUpdate(Number(rowEl.dataset.i), el.dataset.fmw, el, false);
       if(el.dataset.fmw === 'perRound'){ const f = fmState(); if(f) fmSyncParams(); }
     });
+    weekBox.addEventListener('click', function(e){
+      const ed = e.target.closest('[data-fmedit]');
+      if(ed){
+        if(!ed.disabled) fmEnterRowEdit(Number(ed.dataset.fmedit));
+        return;
+      }
+      const sv = e.target.closest('[data-fmsave]');
+      if(sv){ fmCommitEdit(); return; }
+      const cn = e.target.closest('[data-fmcancel]');
+      if(cn){ fmCancelEdit(); return; }
+    });
   }
 
   const tabs = document.getElementById('fmTabs');
@@ -958,7 +1054,7 @@ function bindFormation(){
     const f = fmState();
     if(!f) return;
     f.tab = b.dataset.fmtab === 'weekly' ? 'weekly' : 'calc';
-    if(!fmEditing) fmSave();
+    if(!fmInDraft()) fmSave();
     fmRenderFull();
   });
   const btnEdit = document.getElementById('fmEdit');
