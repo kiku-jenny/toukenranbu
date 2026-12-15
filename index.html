@@ -2363,6 +2363,11 @@
   .upd-bar .upd-go{background:var(--accent);border-color:transparent;color:#fff;font-weight:600;}
   .upd-bar .upd-go:hover{background:var(--accent-deep);}
   .upd-bar .upd-x{padding:3px 9px;font-size:15px;line-height:1;border-radius:999px;}
+  /* 后台更新进度条：胶囊里的细轨道 + 百分比数字 */
+  .upd-track{width:64px;height:5px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;flex:none;}
+  .upd-track i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .18s linear;}
+  .upd-pct{font-variant-numeric:tabular-nums;font-size:11px;min-width:34px;text-align:right;opacity:.9;}
+  .upd-bar.done{background:rgba(69,54,57,.97);}
 
   .menu-btn{
     display:none;position:fixed;top:14px;left:14px;z-index:100;
@@ -2456,7 +2461,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.93</div>
+        <div class="brand-sub">HONMARU KEEPER V3.94</div>
       </div>
     </div>
 
@@ -2472,7 +2477,7 @@
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
-      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.93</span></button>
+      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.94</span></button>
     </div>
 
     <div class="theme-box">
@@ -3007,6 +3012,13 @@
 
 <div id="modalRoot"></div>
 <div class="toast" id="toast"></div>
+<div class="upd-bar" id="updBar" role="status" aria-live="polite">
+  <span id="updMsg">发现新版本</span>
+  <span class="upd-track" id="updTrack" style="display:none;"><i id="updFill"></i></span>
+  <span class="upd-pct" id="updPct" style="display:none;">0%</span>
+  <button class="upd-go" id="updGo" style="display:none;">刷新即用</button>
+  <button class="upd-x" id="updX" style="display:none;" title="稍后再说">×</button>
+</div>
 
 <!-- 图鉴页滚动控件：右侧可拖的粗滚动条 + 底部胶囊（顶层 / 到底 / 进度） -->
 <div class="vscroll" id="vScroll" hidden>
@@ -13714,6 +13726,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.94 更新改成「后台加载 → 提示 → 点一下刷新」',
+     '<p>更新时机交给你掌控：点「🔄 强制更新」后，页面照常显示不动，底部弹出一条<b>下载进度条</b>（真实百分比）。<br>新版在后台下好存起来后，提示条变成「<b>🆕 新版已就绪</b>」并出现「<b>刷新即用</b>」按钮——<b>由你点一下才刷新</b>，不会自动打断。如果只是检测到自动更新，同样只提示、不自动刷。<br>已是最新会提示后自动收起；下载失败或超时才会退回强制跳转兜底。全程不白屏、不卡，数据照旧不动。</p>',
+     '2026.12'],
     ['V3.93 强更不再白屏 · 后台拉取秒切换',
      '<p>以前点「🔄 强制更新」，页面会先卸载、干等整页下载，弱网下就是几秒白屏。<br>现在改成<b>后台更新</b>：点完当前页面照常显示，Service Worker 在背后把最新版拉好存起来，完成后瞬间切过去——全程不空白。只有后台更新失败或超时（12 秒）才会退回原来的强制跳转兜底。数据和版本提示都照旧。</p>',
      '2026.12'],
@@ -15230,19 +15245,81 @@ function reportForceUpdate(){
 }
 window.addEventListener('load', reportForceUpdate);
 
-/* 无白屏强更：不立刻卸载页面，让 SW 后台拉最新版写缓存、回执后再静默 reload（缓存命中秒开）。
-   这样点强更期间当前页面一直显示，不再干等整页下载导致的空白。
-   SW 不可用 / 后台拉取失败 / 超时，才降级到带 hmforce 的硬跳兜底。 */
+/* ---------- 更新提示条：后台加载带进度 → 完成提示 → 用户点一下才刷新 ----------
+   全程不卸载当前页面、不白屏；刷新时机交给用户。 */
+const updEl = {
+  bar:null, msg:null, track:null, fill:null, pct:null, go:null, x:null,
+  onGo:null, timer:0
+};
+function updInit(){
+  updEl.bar  = document.getElementById('updBar');
+  updEl.msg  = document.getElementById('updMsg');
+  updEl.track= document.getElementById('updTrack');
+  updEl.fill = document.getElementById('updFill');
+  updEl.pct  = document.getElementById('updPct');
+  updEl.go   = document.getElementById('updGo');
+  updEl.x    = document.getElementById('updX');
+  if(updEl.go) updEl.go.onclick = function(){ if(updEl.onGo) updEl.onGo(); };
+  if(updEl.x)  updEl.x.onclick  = function(){ updHide(); };
+}
+/* 显示进度：phase='load' 显示轨道+百分比；msg 是文字 */
+function showProgress(pct, msg){
+  clearTimeout(updEl.timer);
+  if(!updEl.bar) return;
+  if(msg && updEl.msg) updEl.msg.textContent = msg;
+  if(updEl.bar.classList) updEl.bar.classList.remove('done');
+  if(updEl.track) updEl.track.style.display = '';
+  if(updEl.fill) updEl.fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if(updEl.pct){ updEl.pct.style.display = ''; updEl.pct.textContent = Math.round(pct) + '%'; }
+  if(updEl.go) updEl.go.style.display = 'none';
+  if(updEl.x)  updEl.x.style.display = 'none';
+  updEl.bar.classList.add('on');
+}
+/* 下载完成：显示「点一下刷新」，不自动 reload */
+function showReady(ver){
+  clearTimeout(updEl.timer);
+  if(!updEl.bar) return;
+  if(updEl.msg) updEl.msg.textContent = ver ? ('🆕 新版 ' + ver + ' 已就绪') : '🆕 发现新版本，可刷新体验';
+  if(updEl.track) updEl.track.style.display = 'none';
+  if(updEl.pct) updEl.pct.style.display = 'none';
+  if(updEl.go) updEl.go.style.display = '';
+  if(updEl.x)  updEl.x.style.display = '';
+  if(updEl.bar.classList) updEl.bar.classList.add('done');
+  updEl.onGo = function(){
+    try{ sessionStorage.setItem(HM_VER_KEY, JSON.stringify({v: hmCurVer(), t: Date.now()})); }catch(e){}
+    location.reload();          /* 缓存已备好新版，命中即秒开 */
+  };
+  updEl.bar.classList.add('on');
+}
+/* 已是最新 / 稍后：短暂提示后自动收起 */
+function showLatest(ver, ms){
+  clearTimeout(updEl.timer);
+  if(!updEl.bar) return;
+  if(updEl.msg) updEl.msg.textContent = '✅ 已是最新版本 ' + (ver || hmCurVer());
+  if(updEl.track) updEl.track.style.display = 'none';
+  if(updEl.pct) updEl.pct.style.display = 'none';
+  if(updEl.go) updEl.go.style.display = 'none';
+  if(updEl.x)  updEl.x.style.display = 'none';
+  updEl.bar.classList.add('on');
+  updEl.timer = setTimeout(updHide, ms || 2800);
+}
+function updHide(){ if(updEl.bar) updEl.bar.classList.remove('on'); }
+
+/* 无白屏强更：SW 后台拉最新版写缓存 + 回执进度 → 页面显示进度条 → 完成提示点刷新。
+   SW 不可用 / 拉取失败 / 超时，才降级到带 hmforce 的硬跳兜底。 */
 function forceUpdate(){
   try{ sessionStorage.setItem(HM_VER_KEY, JSON.stringify({v: hmCurVer(), t: Date.now()})); }catch(e){}
   const btn = document.getElementById('btnForceUpdate');
   const btnHTML = btn ? btn.innerHTML : '';
   if(btn){ btn.textContent = '⏳ 正在检测更新…'; btn.disabled = true; }
+  showProgress(0, '正在后台下载新版…');
   let settled = false;
+  function restoreBtn(){ if(btn){ btn.innerHTML = btnHTML; btn.disabled = false; } }
   /* 兜底硬跳：SW 不在控制 / 拉取失败 / 超时才走，保证一定能更、不卡住 */
   function hardJump(){
     if(settled) return;
     settled = true;
+    updHide(); restoreBtn();
     location.replace(location.pathname + '?hmforce=' + Date.now());
   }
   const ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
@@ -15250,21 +15327,21 @@ function forceUpdate(){
   let done = false;
   function onMsg(ev){
     const d = ev.data || {};
-    if(d.type === 'HM_FORCE_DONE'){
+    if(d.type === 'HM_FETCH_PROGRESS'){
+      if(done) return;
+      showProgress(Number(d.pct) || 0, '正在后台下载新版…');
+    }else if(d.type === 'HM_FORCE_DONE'){
       if(done) return;
       done = true; settled = true;
       navigator.serviceWorker.removeEventListener('message', onMsg);
+      restoreBtn();
       const cur = hmCurVer();
       const ver = d.ver || '';
-      /* 用页面当前显示的版本对比拉到的新版；不同（或取不到版本号）→ reload 到新版 */
       const changed = !ver || (cur !== ver);
-      if(changed){
-        /* 保留 sessionStorage 标记，reload 后由 reportForceUpdate 弹「已更新到 Vx.x」 */
-        setTimeout(function(){ location.reload(); }, 750);      /* 缓存已是新版，秒开无白屏 */
-      }else{
+      if(changed) showReady(ver);         /* 有新版：提示点一下刷新，不自动 reload */
+      else{
         try{ sessionStorage.removeItem(HM_VER_KEY); }catch(e){}
-        if(btn){ btn.innerHTML = btnHTML; btn.disabled = false; }
-        toast('✅ 已是最新版本 ' + ver, false, 3200);
+        showLatest(ver, 2800);
       }
     }else if(d.type === 'HM_FORCE_FAIL'){
       if(done) return;
@@ -15276,7 +15353,7 @@ function forceUpdate(){
   navigator.serviceWorker.addEventListener('message', onMsg);
   try{ ctl.postMessage({type:'HM_FORCE_FETCH'}); }catch(e){ hardJump(); }
   /* 后台拉取超时（慢网/卡住）→ 兜底硬跳，绝不让按钮一直转 */
-  setTimeout(function(){ if(!done) onMsg({data:{type:'HM_FORCE_FAIL'}}); }, 12000);
+  setTimeout(function(){ if(!done) onMsg({data:{type:'HM_FORCE_FAIL'}}); }, 20000);
 }
 
 /* ---------- 离线缓存 ----------
@@ -15290,32 +15367,28 @@ function forceUpdate(){
   if(!('serviceWorker' in navigator) || !secure) return;   /* 本地双击打开（file://）直接跳过 */
   window.addEventListener('load', function(){
     try{
-      /* 页面加载时是否已有老 SW 在控制：只有「老版本 → 新版本接管」才自动刷新，首次安装不刷 */
+      updInit();   /* 初始化更新提示条（进度 / 点此刷新 / 关闭） */
+      /* 页面加载时是否已有老 SW 在控制：只有「老版本 → 新版本接管」才提示，首次安装不提示 */
       const hadController = !!navigator.serviceWorker.controller;
-      let upgraded = false;
-      /* 新 SW 接管时静默刷一次；正在输入或开着弹窗时不打断，留到下次打开。 */
-      function softReload(){
-        if(upgraded || !hadController) return;
-        const ae = document.activeElement;
-        const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
-        const modalOpen = !!document.querySelector('#modalRoot .modal');
-        if(typing || modalOpen) return;
-        upgraded = true;
-        location.reload();     /* 静默刷新：缓存已备好新页面，一次打开即最新版 */
+      let notified = false;
+      /* 新 SW 接管（新页面已备好缓存）：不自动刷新，弹提示条让用户点一下再更新，不打断手头操作。 */
+      function softNotify(){
+        if(notified || !hadController) return;
+        notified = true;
+        showReady('');   /* 提示条：🆕 发现新版本 → 点「刷新即用」 */
       }
       navigator.serviceWorker.addEventListener('controllerchange', function(){
-        softReload();
+        softNotify();
       });
       /* updateViaCache:'none' + 主动 update()：每次打开核对 sw.js（只有几 KB，几乎无感），
-        发现新版就后台装好并静默接管；页面本身始终走缓存，零后台下载，不卡。 */
+        发现新版就后台装好并接管；页面本身始终走缓存，零后台下载，不卡。 */
       navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(function(reg){
         try{ reg.update(); }catch(e){}
       }).catch(function(){});
     }catch(e){}
   });
 })();
-/* 静默更新：SW 后台装好新页面后自动接管并静默刷新一次，一次打开即最新版，
-   全程不弹「载入新版本」提示条；正在输入或弹窗打开时不打断，留到下次。 */
+/* 自动更新：SW 后台装好新页面后接管 → 弹提示条 → 用户点一下才刷新，不打断输入 / 弹窗。 */
 </script>
 </body>
 </html>
