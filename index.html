@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=d0818b6bb7">
-  <link rel="stylesheet" href="calc.css?h=e1dec723fb">
+  <link rel="stylesheet" href="calc.css?h=7b8f159503">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.107</div>
+        <div class="brand-sub">HONMARU KEEPER V3.108</div>
       </div>
     </div>
 
@@ -241,7 +241,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。每行可 ⇈ 一键置顶到一号位、▲▼ 调整位置、🔒 锁定 / 解锁、🗑 删除该位置。目标等级添加后默认为空，可按每把刀单独设置不同等级（低于当前等级会提示且无法保存），也可同步队长目标等级；各位置按自己的目标分别计算，总轮次取最慢的一振。选活动后每轮小判自动读活动设置的门票单价，并按活动起止日期算每日免费门票（开始当天到结束前一天每天 6 张，结束当天 3 张）与预算可购门票；普图不需要门票。预计达成日期按周回计算的每轮经验与「每日统计」里该刀经验增长的日均值估算。</p>
+          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。每行可 ⇈ 一键置顶到一号位、▲▼ 调整位置、🔒 锁定 / 解锁、🗑 删除该位置。目标等级添加后默认为空，可按每把刀单独设置不同等级（低于当前等级会提示且无法保存），也可同步队长目标等级；各位置按自己的目标分别计算，总轮次取最慢的一振。选活动后每轮小判自动读活动设置的门票单价，并按活动起止日期算每日免费门票（开始当天到结束前一天每天 6 张，结束当天 3 张）与预算可购门票；普图不需要门票。每轮经验可选「手动填入」（每把刀单独填每轮经验后计算）或「获取周回平均值」（按周回统计算出的平均值）；预计达成日期仅「按目标等级」模式显示，按周回计算的每轮经验与「每日统计」里该刀经验增长的日均值估算（按出阵轮次 / 按小判预算不显示预计达成日期）。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -263,6 +263,11 @@
                 <option value="rounds">按出阵轮次</option>
                 <option value="budget">按小判预算</option>
               </select></label>
+            <label class="fm-p fm-p-sel"><span>每轮经验</span>
+              <select class="input" id="fmPerSourceCalc">
+                <option value="manual">手动填入</option>
+                <option value="avg">获取周回平均值</option>
+              </select></label>
             <label class="fm-p fm-p-sel fm-p-wide"><span>活动类型（进行中的活动 / 普图）</span>
               <select class="input" id="fmAct"></select></label>
             <div class="fm-p fm-p-ro"><span>每轮小判（来自活动设置）</span><b id="fmCostVal">—</b></div>
@@ -282,7 +287,7 @@
           <div class="fm-total">
             <div class="fm-total-i"><span>总轮次</span><b id="fmTotRounds">0</b></div>
             <div class="fm-total-i"><span>预计总小判</span><b id="fmTotKoban">0</b></div>
-            <div class="fm-total-i fm-total-eta"><span>预计全部达成</span><b id="fmTotEta">—</b></div>
+            <div class="fm-total-i fm-total-eta" id="fmTotEtaWrap"><span>预计全部达成（按每日统计）</span><b id="fmTotEta">—</b></div>
             <button class="btn" id="fmExport">🖼 导出图片</button>
           </div>
           <p class="fm-note" id="fmNote">经验数据与刀账一致；计算内容保存在当前账号里，随云同步一起走。</p>
@@ -292,15 +297,15 @@
             <label class="fm-p"><span>周回圈数（整数）</span><input class="input" id="fmWeekRounds" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
             <label class="fm-p fm-p-sel"><span>进度按哪种每轮经验显示</span>
               <select class="input" id="fmPerSource">
-                <option value="manual">手动填入的每轮经验</option>
-                <option value="avg">周回平均经验</option>
+                <option value="manual">手动填入</option>
+                <option value="avg">获取周回平均值</option>
               </select></label>
           </div>
-          <p class="fm-week-tip">按当前编队里已选中的刀剑统计：填入这次周回了几圈、每把刀各增加了多少经验，自动算出每轮平均经验；按上面选择的方式（手动填入的每轮经验 / 周回平均经验）计算「周回圈数」后的等级、累计经验与进度。</p>
+          <p class="fm-week-tip">按当前编队里已选中的刀剑统计：填入这次周回了几圈、每把刀各增加了多少经验，自动算出每轮平均经验；按上面选择的方式（手动填入 / 获取周回平均值）计算「周回圈数」后的等级、累计经验与进度。</p>
           <div class="fm-week-list" id="fmWeekRows"></div>
           <div class="fm-week-foot">
             <span>周回圈数 <b id="fmWeekOut">—</b></span>
-            <span>显示依据 <b id="fmWeekSrc">手动填入每轮经验</b></span>
+            <span>显示依据 <b id="fmWeekSrc">手动填入</b></span>
             <span>预计全部达成 <b id="fmWeekEta">—</b></span>
           </div>
         </div>
@@ -692,10 +697,10 @@
 <script src="core.js?h=5a41df54f1"></script>
 <script src="catalog.js?h=e4db919ebd"></script>
 <script src="stats.js?h=b197c5c537"></script>
-<script src="formation.js?h=cf091c65a3"></script>
+<script src="formation.js?h=368256b46d"></script>
 <script src="activity.js?h=6f4659bf85"></script>
 <script src="cloud.js?h=adc833e9ae"></script>
-<script src="notice.js?h=4a4efadc80"></script>
+<script src="notice.js?h=c173133a42"></script>
 <script src="boot.js?h=9b6ddee5bf"></script>
 
 </body>
