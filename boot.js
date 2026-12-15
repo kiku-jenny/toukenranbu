@@ -698,6 +698,25 @@ function forceUpdate(){
   setTimeout(function(){ if(!done) onMsg({data:{type:'HM_FORCE_FAIL'}}); }, 20000);
 }
 
+/* 向 SW 查询缓存里页面 HTML 的版本号（拿不到返回空串） */
+function cachePageVer(cb){
+  const ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if(!ctl){ cb(''); return; }
+  let done = false;
+  function fin(v){
+    if(done) return;
+    done = true;
+    try{ navigator.serviceWorker.removeEventListener('message', onMsg); }catch(e){}
+    cb(v || '');
+  }
+  function onMsg(ev){
+    const d = ev.data || {};
+    if(d.type === 'HM_CACHE_VER') fin(d.ver);
+  }
+  navigator.serviceWorker.addEventListener('message', onMsg);
+  try{ ctl.postMessage({type:'HM_VER_QUERY'}); }catch(e){ fin(''); }
+  setTimeout(function(){ fin(''); }, 900);
+}
 /* ---------- 离线缓存 ----------
    在线版每次打开都要重新下载整页（约 860 KB），手机网络下又慢又卡。
    装一个 service worker：第一次正常下载，之后纯用本地缓存，打开零网络请求、秒开不卡。
@@ -712,12 +731,23 @@ function forceUpdate(){
       updInit();   /* 初始化更新提示条（进度 / 点此刷新 / 关闭） */
       /* 页面加载时是否已有老 SW 在控制：只有「老版本 → 新版本接管」才提示，首次安装不提示 */
       const hadController = !!navigator.serviceWorker.controller;
-      let notified = false;
+      let checking = false;
       /* 新 SW 接管（新页面已备好缓存）：不自动刷新，弹提示条让用户点一下再更新，不打断手头操作。 */
       function softNotify(){
-        if(notified || !hadController) return;
-        notified = true;
-        showReady('');   /* 提示条：🆕 发现新版本 → 点「刷新即用」 */
+        if(!hadController || checking) return;
+        checking = true;
+        /* 先问 SW：缓存里的页面版本是多少。
+           如果和当前页面版本一致（比如刚用「检查更新」刷新过，页面已是新版，只是 SW 换代接管），
+           就不用再弹「刷新即用」；只有缓存里确实是另一个版本时才提示。 */
+        cachePageVer(function(ver){
+          checking = false;
+          const cur = hmCurVer();
+          if(ver && cur && ver === cur){
+            if(updEl.go && updEl.go.style.display !== 'none') updHide();
+            return;
+          }
+          showReady(ver);
+        });
       }
       navigator.serviceWorker.addEventListener('controllerchange', function(){
         softNotify();
