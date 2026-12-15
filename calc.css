@@ -718,6 +718,7 @@
   .fm-eta{font-size:9.5px;color:var(--muted);line-height:1.5;white-space:normal;word-break:break-word;}
   .fm-eta:empty{display:none;}
   .fm-total-eta{flex:1 1 220px;min-width:160px;}
+  .fm-total-eta[hidden]{display:none;}
   .fm-total-eta b{font-size:15px;}
   .fm-wgrid .fm-eta{white-space:normal;}
   .fm-row.is-error .fm-res b,.fm-row.is-error .fm-res em{color:var(--muted);}
