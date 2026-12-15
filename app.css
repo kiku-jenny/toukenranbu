@@ -1033,6 +1033,8 @@
     white-space:nowrap;transition:.16s;
   }
   .ov-stat:hover{border-color:var(--accent);background:var(--tint-b);}
+  .ov-stat.ov-del{color:#b85c5c;border-color:rgba(194,81,81,.28);margin-left:auto;}
+  .ov-stat.ov-del:hover{border-color:var(--red);background:rgba(194,81,81,.08);color:var(--red);}
   .ov-card{padding-right:64px;}
   .ov-empty{text-align:center;color:var(--muted);font-size:12px;padding:26px 10px;line-height:1.8;}
   @media (max-width:700px){
