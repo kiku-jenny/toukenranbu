@@ -2456,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.91</div>
+        <div class="brand-sub">HONMARU KEEPER V3.92</div>
       </div>
     </div>
 
@@ -2472,7 +2472,7 @@
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
-      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.91</span></button>
+      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.92</span></button>
     </div>
 
     <div class="theme-box">
@@ -13714,6 +13714,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.92 修「强更一直显示正在更新」',
+     '<p>修掉一个在部分手机上会出现的问题：点「🔄 强制更新」后，清理旧缓存的那步可能卡住不返回，按钮就一直停在「正在更新」、页面不跳转。<br>现在加了<b>超时兜底</b>——最多 3 秒一定强制跳转；跳转还会带专用标记，让 Service Worker <b>直接走网络拿最新版</b>，即使旧缓存没删干净也不会跳回旧版。总之不会再卡住。</p>',
+     '2026.12'],
     ['V3.91 强更后明确提示更新结果',
      '<p>点「🔄 强制更新」后，现在会先显示「⏳ 正在检测更新…」，重载完成时给你一条明确反馈：<b>版本变了</b>提示「✅ 已更新到 Vx.x，是最新版」，<b>本来就是最新</b>提示「✅ 已是最新版本 Vx.x」。按钮后面显示的版本号也会自动跟当前页面保持一致，不再停留在旧数字。</p>',
      '2026.12'],
@@ -15226,9 +15229,13 @@ window.addEventListener('load', reportForceUpdate);
 
 function forceUpdate(){
   try{ sessionStorage.setItem(HM_VER_KEY, JSON.stringify({v: hmCurVer(), t: Date.now()})); }catch(e){}
-  if(!('serviceWorker' in navigator) && !('caches' in window)){
-    location.replace(location.pathname + '?v=' + Date.now());
-    return;
+  /* go() 只执行一次：带 hmforce 参数跳转，SW 见到它会强制走网络拿最新版（即使缓存没删干净）。
+     关键：绝不让按钮卡在「正在更新」——下面用超时兜底强制跳转。 */
+  let navigated = false;
+  function go(){
+    if(navigated) return;
+    navigated = true;
+    location.replace(location.pathname + '?hmforce=' + Date.now());
   }
   const btn = document.getElementById('btnForceUpdate');
   if(btn){ btn.textContent = '⏳ 正在检测更新…'; btn.disabled = true; }
@@ -15243,12 +15250,15 @@ function forceUpdate(){
       return Promise.all(keys.map(function(k){ return caches.delete(k); }));
     }).catch(function(){}));
   }
-  Promise.all(jobs).then(function(){
-    /* 强制到网络上取：时间戳查询参数让 CDN / HTTP 缓存都失效 */
-    location.replace(location.pathname + '?v=' + Date.now());
-  }).catch(function(){
-    location.replace(location.pathname + '?v=' + Date.now());
-  });
+  /* 清理完成就立刻跳；但手机浏览器上这些 Promise 可能一直 pending，
+     所以用 Promise.race + 定时器兜底，保证最多 3 秒一定跳转。 */
+  try{
+    Promise.race([
+      Promise.all(jobs),
+      new Promise(function(res){ setTimeout(res, 2600); })
+    ]).then(go, go);
+  }catch(e){ go(); }
+  setTimeout(go, 3200);   /* 双保险：极端情况下仍会跳 */
 }
 
 /* ---------- 离线缓存 ----------
