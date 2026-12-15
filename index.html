@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=d0818b6bb7">
-  <link rel="stylesheet" href="calc.css?h=7b8f159503">
+  <link rel="stylesheet" href="calc.css?h=d568b457f3">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.108</div>
+        <div class="brand-sub">HONMARU KEEPER V3.109</div>
       </div>
     </div>
 
@@ -241,18 +241,19 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。每行可 ⇈ 一键置顶到一号位、▲▼ 调整位置、🔒 锁定 / 解锁、🗑 删除该位置。目标等级添加后默认为空，可按每把刀单独设置不同等级（低于当前等级会提示且无法保存），也可同步队长目标等级；各位置按自己的目标分别计算，总轮次取最慢的一振。选活动后每轮小判自动读活动设置的门票单价，并按活动起止日期算每日免费门票（开始当天到结束前一天每天 6 张，结束当天 3 张）与预算可购门票；普图不需要门票。每轮经验可选「手动填入」（每把刀单独填每轮经验后计算）或「获取周回平均值」（按周回统计算出的平均值）；预计达成日期仅「按目标等级」模式显示，按周回计算的每轮经验与「每日统计」里该刀经验增长的日均值估算（按出阵轮次 / 按小判预算不显示预计达成日期）。</p>
+          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。顶部「编辑」可改推演参数、⇈ 置顶 / ▲▼ 调整位置、重置（在编辑栏）、同步；每行可单独点「编辑」修改这把刀（保存 / 取消），行内也可直接 🔒 锁定 / 🗑 删除。目标等级添加后默认为空，可按每把刀单独设置不同等级（低于当前等级会提示且无法保存），也可同步队长目标等级；各位置按自己的目标分别计算，总轮次取最慢的一振。选活动后每轮小判自动读活动设置的门票单价，并按活动起止日期算每日免费门票（开始当天到结束前一天每天 6 张，结束当天 3 张）与预算可购门票；普图不需要门票。每轮经验可选「手动填入」（每把刀单独填每轮经验后计算）或「获取周回平均值」（按周回统计算出的平均值）；预计达成日期仅「按目标等级」模式显示，按周回计算的每轮经验与「每日统计」里该刀经验增长的日均值估算（按出阵轮次 / 按小判预算不显示预计达成日期）。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
           <button class="fm-tab" data-fmtab="weekly" role="tab">周回统计</button>
         </div>
         <div class="fm-editbar" id="fmEditBar">
-          <span class="fm-edit-tag" id="fmEditTag">只读模式 · 点「编辑」修改编队与参数</span>
+          <span class="fm-edit-tag" id="fmEditTag">只读模式 · 顶部点「编辑」改参数与位置；每行点「编辑」单独改这把刀</span>
           <div class="fm-edit-btns">
             <button class="btn" id="fmEdit">✏️ 编辑</button>
             <button class="btn primary" id="fmSaveEdit" hidden>💾 保存</button>
             <button class="btn" id="fmCancelEdit" hidden>取消</button>
+            <button class="btn" id="fmReset" hidden>↺ 重置</button>
           </div>
         </div>
         <div id="fmCalcPane">
@@ -275,7 +276,6 @@
             <label class="fm-p" data-fmp="budget"><span>小判预算（整数）</span><input class="input" id="fmBudget" type="number" min="0" step="1" value="10000" inputmode="numeric"></label>
             <div class="fm-param-btns">
               <button class="btn primary" id="fmCalc">开始推演</button>
-              <button class="btn" id="fmReset">重置</button>
             </div>
           </div>
           <div class="fm-tools">
@@ -697,10 +697,10 @@
 <script src="core.js?h=5a41df54f1"></script>
 <script src="catalog.js?h=e4db919ebd"></script>
 <script src="stats.js?h=b197c5c537"></script>
-<script src="formation.js?h=368256b46d"></script>
+<script src="formation.js?h=4c6bce68f7"></script>
 <script src="activity.js?h=6f4659bf85"></script>
 <script src="cloud.js?h=adc833e9ae"></script>
-<script src="notice.js?h=c173133a42"></script>
+<script src="notice.js?h=e90fd7e77d"></script>
 <script src="boot.js?h=9b6ddee5bf"></script>
 
 </body>
