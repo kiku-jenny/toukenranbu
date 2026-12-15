@@ -10,9 +10,10 @@
    - 侧栏「🔄 强制更新」按钮兜底：注销 SW + 删光缓存 + 带时间戳重载。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v108';
-/* build 2026-12-15b 口令双轨：统一口令 1234（写死代码、永远有效）与本机自设口令都能解锁，
-   自设后用 1234 也能进（忘了自设的后路）；写凭证仍用原 TPL_AUTHOR_PROOF，发布链路不动。CACHE → v108。 */
+const CACHE = 'honmaru-cache-v109';
+/* build 2026-12-15c 修「强制更新没用」：根因是 install 预缓存用固定 URL './' 命中 CDN 旧缓存，
+   把旧页面写回去——强更当时是新版、关掉重开又变旧。改为预缓存请求带时间戳绕过 CDN 回源拿最新版；
+   CACHE → v109。 */
 /* build 2026-12-10c 图鉴页「升乱舞还需」的快捷按钮去掉「一半 / 清零」，只留「一键喂满」；
    布局三列改单列。CACHE → v106。 */
 /* build 2026-12-10b 修「又慢又卡」：v104 的后台 revalidate 每次打开都下载整页(860KB)做逐字比对，
@@ -65,8 +66,17 @@ const PAGE = './';
 self.addEventListener('install', function(e){
   e.waitUntil(
     caches.open(CACHE)
-      /* reload：绕过 HTTP 缓存，确保新装的 SW 里存的一定是这次发的新页面 */
-      .then(function(c){ return c.add(new Request(PAGE, {cache:'reload'})); })
+      .then(function(c){
+        /* 关键：预缓存必须带时间戳绕过 CDN 边缘缓存，否则发版/强制更新后，
+           新 SW 会把 CDN 里还没刷新的旧页面缓存下来 → 关掉重开又变回旧版（"强制更新没用"）。
+           请求带随机参数回源拿最新版，再以固定 key PAGE 存入，供后续缓存命中。 */
+        const ub = PAGE + (PAGE.indexOf('?') >= 0 ? '&' : '?') + '_swbust=' + Date.now();
+        return fetch(new Request(ub, {cache:'reload'}))
+          .then(function(res){
+            if(res && res.ok && res.type === 'basic') return c.put(PAGE, res.clone());
+          })
+          .catch(function(){});   /* 装的时候没网：不预缓存，下次导航请求自会补上 */
+      })
       .then(function(){ return self.skipWaiting(); })
   );
 });
