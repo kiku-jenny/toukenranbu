@@ -231,7 +231,7 @@ function renderSyncNote(){
   let txt = '☁ 云同步：', cls = 'sync-note';
   if(!cloudCfgValid()){
     txt += (cloudEffUrl() || syncCfg.key) ? '未启用（点此完成设置）' : '未开启（点此设置）';
-  }else if(dataScale(curData()) <= 0 && loadSnaps().length){
+  }else if(ownedSwordCount() === 0 && loadSnaps().length){
     txt += '⚠ 本机数据为空（点此恢复）'; cls += ' warn';
   }else if(s === 'ok'){ txt += '已同步 · ' + fmtClock(syncState.lastSyncAt); cls += ' ok'; }
   else if(s === 'pending'){ txt += '待同步（改动已存本机）'; cls += ' warn'; }
@@ -325,6 +325,24 @@ async function cloudApply(obj, ts){
     renderAll();
   }finally{ syncApplying = false; }
 }
+/* ---------- 云端副本缓存（本机 IndexedDB）：空数据启动时先秒显上次云端数据，再后台核对最新 ----------
+   只存上次成功拉取/上传的云端数据快照，按 spaceId 隔离；换密钥/换库后自动失效。 */
+const CLOUD_CACHE_IDB = 'cloudcache';
+function cloudCacheSave(sid, updatedAt, data){
+  try{
+    idbSet(CLOUD_CACHE_IDB, JSON.stringify({sid:sid, updatedAt:updatedAt || '', ts:Date.now(), data:data}))
+      .catch(function(){});
+  }catch(e){}
+}
+async function cloudCacheLoad(sid){
+  try{
+    const raw = await idbGet(CLOUD_CACHE_IDB);
+    if(!raw) return null;
+    const o = JSON.parse(raw);
+    if(!o || o.sid !== sid || !o.data) return null;
+    return o;
+  }catch(e){ return null; }
+}
 /* 判断两份账号数据是不是「实质相同」：只比用户真正关心的内容，
    忽略 tplVer / savedAt / 日志时间戳这类会自然漂移或由程序改写的字段，
    用来避免「内容其实一致、却被判成两边都改过」的反复弹窗。 */
@@ -390,6 +408,7 @@ async function cloudPull(opts){
     try{ obj = JSON.parse(await cloudDecrypt(syncCfg.key, enc)); }
     catch(e){ throw new Error('DECRYPT:同步密钥不对，解不开云端数据'); }
     if(obj.app !== 'honmaru-cloud' || !obj.data) throw new Error('云端数据格式不对');
+    cloudCacheSave(sid, updatedAt || '', obj.data);
     syncState.remoteAt = updatedAt || '';
     /* ---- 数据保护：云端是空的 / 明显比本机少，绝不静默覆盖 ----
        「先在空设备启用同步」会把空数据传上云端，等全量设备来拉取时
@@ -440,8 +459,8 @@ async function cloudPull(opts){
 }
 async function cloudPush(force){
   if(!cloudCfgValid()) return false;
-  /* 本机是空的绝不上传：会把云端已有数据清空，是顺序坑的另一半 */
-  if(dataScale(curData()) <= 0){
+  /* 本机是空的绝不上传：会把云端已有数据清空，是顺序坑的另一半（模板铺底的 own:0 不算数据） */
+  if(ownedSwordCount() <= 0){
     setSyncStatus('empty', '本机没有数据，已阻止上传');
     toast('本机还没有数据，已阻止上传，避免把云端清空', true);
     return false;
@@ -475,6 +494,7 @@ async function cloudPush(force){
       syncFlavor = 'legacy'; syncState.expiresAt = '';
     }
     syncState.lastSyncAt = ts; syncState.remoteAt = ts; syncState.dirty = false;
+    cloudCacheSave(sid, ts, d);
     pendingGuard = null;                 /* 用户已明确上传，差异视为处理完毕 */
     setSyncStatus('ok', '已同步 · ' + fmtClock(ts));
     if(force) toast('☁ 已上传到云端');
@@ -497,24 +517,41 @@ function ownedSwordCount(){
 /* 「正在从云端恢复」提示条：只在本机空账号 + 已配置同步时显示，拉完立刻收起。
    若本机存有可用的自动快照，额外给一个「从本机缓存恢复」按钮，秒恢复、不用等慢云端。 */
 let cloudLoadTimer = null;
+let cloudLoadActive = false;
+function cloudLoadSetText(text){
+  const txt = document.getElementById('cloudLoadText');
+  if(txt) txt.textContent = text;
+}
 function cloudLoadShow(hasLocalCache){
   const el = document.getElementById('cloudLoad'); if(!el) return;
+  cloudLoadActive = true;
   const sec = document.getElementById('cloudLoadSec'); if(sec) sec.textContent = '0s';
-  const txt = document.getElementById('cloudLoadText');
-  const btn = document.getElementById('clRestore');
-  if(txt) txt.textContent = hasLocalCache
+  cloudLoadSetText(hasLocalCache
     ? '正在恢复云端… 本机有上次缓存，可秒恢复 ↓'
-    : '正在从云端恢复你的刀帐数据…';
+    : '正在从云端恢复你的刀帐数据…');
+  const btn = document.getElementById('clRestore');
   if(btn) btn.style.display = hasLocalCache ? '' : 'none';
   el.classList.add('on');
   let n = 0;
   clearInterval(cloudLoadTimer);
   cloudLoadTimer = setInterval(function(){ n++; const s = document.getElementById('cloudLoadSec'); if(s) s.textContent = n + 's'; }, 1000);
+  /* 空图鉴区同步显示「正在恢复」占位，避免对着「共 0 振」干等 */
+  if(ui.tab === 'catalog'){ try{ renderCatalog(); }catch(e){} }
+}
+/* 找到本机快照后，给正在显示的提示条挂上「秒恢复」按钮 */
+function cloudLoadOfferCache(best){
+  if(!cloudLoadActive || !best) return;
+  cloudLoadSetText('正在恢复云端… 本机有上次缓存，可秒恢复 ↓');
+  const btn = document.getElementById('clRestore');
+  if(btn) btn.style.display = '';
 }
 function cloudLoadHide(){
   clearInterval(cloudLoadTimer); cloudLoadTimer = null;
+  const wasActive = cloudLoadActive;
+  cloudLoadActive = false;
   const el = document.getElementById('cloudLoad'); if(el) el.classList.remove('on');
   const btn = document.getElementById('clRestore'); if(btn) btn.style.display = 'none';
+  if(wasActive && ui.tab === 'catalog'){ try{ renderCatalog(); }catch(e){} }
 }
 async function cloudBoot(){
   renderSyncNote();
@@ -524,11 +561,37 @@ async function cloudBoot(){
      「正在恢复」，避免对着「共0振」空页面干等、误以为数据丢了。 */
   const wasEmpty = ownedSwordCount() === 0;
   if(wasEmpty){
-    /* 空账号先把本机快照过一遍：有可用缓存就在提示条上挂一个「秒恢复」按钮，
-       用户点一下立刻拿回上次数据，不用干等慢云端（云端仍在后台继续拉）。 */
-    let hasCache = false;
-    try{ hasCache = !!(await findBestCache()); }catch(e){}
-    cloudLoadShow(hasCache);
+    cloudLoadShow(false);              /* 立刻出现提示条，不等本地快照探测 */
+    /* 本机有可用快照就在提示条上挂「秒恢复」按钮（并行探测，不挡云端请求） */
+    findBestCache().then(function(best){
+      if(best) cloudLoadOfferCache(best);
+    }).catch(function(){});
+  }
+  /* 先秒显上次成功同步的云端副本（本机 IndexedDB），再在后台向云端核对最新。
+     这样空数据启动不用干等国外线路，马上就有刀帐可看。 */
+  let cacheApplied = false;
+  if(wasEmpty){
+    try{
+      const sid = await cloudSpaceId(syncCfg.key);
+      const cc = await cloudCacheLoad(sid);
+      if(cc && ownedSwordCount() === 0){
+        const id = S.current[S.server];
+        if(id){
+          syncApplying = true;
+          try{
+            S.data[id] = normalize(cc.data);
+            save();
+            if(cc.updatedAt) syncState.lastSyncAt = cc.updatedAt;
+            syncState.remoteAt = cc.updatedAt || '';
+            syncState.dirty = false;
+            saveSyncState();
+            renderAll();
+            cacheApplied = true;
+            cloudLoadSetText('已显示上次数据，正在核对云端最新…');
+          }finally{ syncApplying = false; }
+        }
+      }
+    }catch(e){}
   }
   const before = ownedSwordCount();
   const ok = await cloudPull({boot:true, silent:true});
@@ -540,11 +603,13 @@ async function cloudBoot(){
     /* 拉完仍是空：明确说明现在的状态，不再让用户对着空页面猜 */
     if(syncState.status === 'empty') toast('云端还没有这个同步空间，当前显示的是空刀帐', true, 3200);
     else if(!ok) toast('暂时没连上云端，当前显示本机空刀帐；稍后会自动重试', true, 3600);
+  }else if(!ok && cacheApplied){
+    toast('暂时没连上云端，先显示上次同步的数据', true, 3400);
   }
   if(syncState.status === 'empty' && syncCfg.auto){
     /* 本机是空的：不上传空数据去建空间，否则会污染云端、
        等刀帐最全的设备来拉取时把它覆盖掉（顺序坑的根源）。 */
-    if(dataScale(curData()) <= 0){
+    if(ownedSwordCount() <= 0){
       setSyncStatus('empty', '本机还没有数据，未建立同步空间');
       toast('这台设备还没有数据，先别启用同步：请在刀帐最全的设备上启用，这台再来读入配置码', true);
       return;
