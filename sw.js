@@ -12,11 +12,12 @@
    - 强更按钮：页面 postMessage → SW 后台按同样方式拉新页面+新资源，回执进度，完成后由用户点刷新。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v118';
+const CACHE = 'honmaru-cache-v119';
 /* build 2026-12-15k 页面拆分：index.html 906KB → 33KB 壳 + app.css + 8 个 JS 模块（data/core/catalog/
    stats/activity/cloud/notice/boot），引用带内容哈希 ?h=。
    SW 支持多资源：未变文件按 URL 精确复用旧缓存（零下载），只下改动的模块；全部就绪才切换，失败保留旧缓存。
    CACHE → v117。 */
+/* build 2026-12-16c 新功能（毕业统计/编队进度/活动PT）+ 版本 v119；新增 formation.js 模块。 */
 /* build 2026-12-16b 空数据云端恢复提速：preconnect + 云端副本秒显 + 空账号口径修正（CACHE v118）。 */
 /* build 2026-12-15j 修「越更新越慢 / 更新后加载不进去」：单文件时代每次安装绕 CDN 回源重下整页（906KB），
    失败时新缓存是空的、activate 又删了旧缓存 → 下次打开只能走网络干等整页。
