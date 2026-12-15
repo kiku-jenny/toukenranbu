@@ -1659,6 +1659,10 @@ function renderCatalog(){
   if(!list.length){
     grid.innerHTML = '';
     empty.hidden = false;
+    if(cloudLoadActive && ownedSwordCount() === 0){
+      empty.innerHTML = '<b>⏳ 正在从云端恢复刀帐数据…</b>本机目前是空账号，正在把云端的刀帐拉回来；拉到后会自动显示，不用刷新。';
+      return;
+    }
     if(!d.tw.length){
       empty.innerHTML = '<b>这个账号还是空的</b>新账号不会预置任何资料。可以一把把「＋ 新增刀剑」，也可以直接从完整的 ' + TPL_BUILTIN.length + ' 振刀帐开始。' +
         '<div class="empty-acts">' +
