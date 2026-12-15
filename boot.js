@@ -2,10 +2,11 @@
    视图切换 / 初始化
    ========================================================= */
 const TITLES = {
-  catalog:['刀剑','图鉴库'],
+  catalog:['','刀账'],
+  formation:['本丸','编队进度'],
   logs:['刀剑','变动记录'],
   daily:['本丸','每日统计'],
-  training:['本丸','练级进度'],
+  training:['本丸','毕业统计'],
   resources:['本丸','资源记录'],
   records:['本丸','活动记录'],
   actset:['本丸','活动设置'],
@@ -14,6 +15,7 @@ const TITLES = {
 function renderAll(){
   renderSidebar();
   if(ui.tab === 'catalog') renderCatalog();
+  if(ui.tab === 'formation') renderFormation();
   if(ui.tab === 'logs') renderLogs();
   if(ui.tab === 'daily') renderDaily();
   if(ui.tab === 'training') renderTraining();
@@ -30,6 +32,7 @@ function switchTab(tab){
   ui.tab = tab;
   $$('.menu-item').forEach(function(m){ m.classList.toggle('active', m.dataset.tab === tab); });
   $('#viewCatalog').hidden = tab !== 'catalog';
+  $('#viewFormation').hidden = tab !== 'formation';
   $('#viewLogs').hidden = tab !== 'logs';
   $('#viewDaily').hidden = tab !== 'daily';
   $('#viewTraining').hidden = tab !== 'training';
@@ -216,7 +219,7 @@ function initEvents(){
   $('#btnNotice').onclick = openNotice;
   const btnForce = $('#btnForceUpdate');
   if(btnForce) btnForce.onclick = function(){
-    if(confirm('强制更新会清掉旧缓存并重新载入最新版。\n你的账号、刀账、日志等数据都存在本机，不会丢失。\n确定继续吗？')) forceUpdate();
+    if(confirm('检查更新会核对并载入最新版（必要时清掉旧缓存）。\n你的账号、刀账、日志等数据都存在本机，不会丢失。\n确定继续吗？')) forceUpdate();
   };
   /* 活动设置页：改名 / 删除 / 新增 / 门票单价 */
   const asBody = $('#actSetBody');
@@ -232,14 +235,24 @@ function initEvents(){
       if(dl){ if(!asUnlocked) return; asDelType(Number(dl.dataset.asdel)); return; }
     });
     asBody.addEventListener('change', function(e){
-      const px = e.target.closest('[data-asprice]');
-      if(!px) return;
       if(!asUnlocked) return;
-      const i = Number(px.dataset.asprice);
-      const d = curData(), t = d.actTypes[i];
-      if(!t) return;
-      t.price = clampNum(px.value, 0, RES_MAX, 0);
-      save(); renderActSet(); toast('「'+t.name+'」门票单价已设为 '+(t.price ? t.price+' 小判/张' : '不需要门票'));
+      const px = e.target.closest('[data-asprice]');
+      if(px){
+        const i = Number(px.dataset.asprice);
+        const d = curData(), t = d.actTypes[i];
+        if(!t) return;
+        t.price = clampNum(px.value, 0, RES_MAX, 0);
+        save(); setTimeout(renderActSet, 0); toast('「'+t.name+'」门票单价已设为 '+(t.price ? t.price+' 小判/张' : '不需要门票'));
+        return;
+      }
+      const pt = e.target.closest('[data-aspt]');
+      if(pt){
+        const i = Number(pt.dataset.aspt);
+        const d = curData(), t = d.actTypes[i];
+        if(!t) return;
+        t.pt = clampNum(pt.value, 0, RES_MAX, 0);
+        save(); setTimeout(renderActSet, 0); toast('「'+t.name+'」活动总pt数已设为 '+(t.pt ? fmtNum(t.pt) : '未设置'));
+      }
     });
   }
 
@@ -350,8 +363,6 @@ function initEvents(){
   };
   const bCloud = $('#btnSyncCloud'); if(bCloud) bCloud.onclick = openSyncEntry;
   const nSync = $('#syncNote'); if(nSync) nSync.onclick = openSyncEntry;
-  const bPull = $('#btnPullCache'); if(bPull) bPull.onclick = function(){ quickRestoreCache(); };
-  const clRestore = $('#clRestore'); if(clRestore) clRestore.onclick = function(){ quickRestoreCache(); };
   const tplE = $('#tplEntry'); if(tplE) tplE.onclick = openTplManager;
   $('#btnImport').onclick = function(){ $('#fileInput').click(); };
   $('#fileInput').onchange = function(){
@@ -476,6 +487,7 @@ function initEvents(){
   $('#btnAddRes').onclick = addRes;
 
   bindCalc();
+  if(typeof bindFormation === 'function') bindFormation();
 
   $('#menuBtn').onclick = function(){
     $('#sidebar').classList.add('open'); $('#scrim').classList.add('on');
@@ -561,8 +573,6 @@ function reportForceUpdate(){
   try{ raw = sessionStorage.getItem(HM_VER_KEY); }catch(e){}
   try{ sessionStorage.removeItem(HM_VER_KEY); }catch(e){}
   const cur = hmCurVer();
-  const tag = document.getElementById('curVerTag');
-  if(tag && cur) tag.textContent = cur;             /* 按钮后的数字始终跟页面一致 */
   if(!raw) return;
   let from = '';
   try{ const o = JSON.parse(raw); if(Date.now() - o.t < 60000) from = o.v || ''; }
