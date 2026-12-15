@@ -12,11 +12,12 @@
    - 强更按钮：页面 postMessage → SW 后台按同样方式拉新页面+新资源，回执进度，完成后由用户点刷新。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v122';
+const CACHE = 'honmaru-cache-v123';
 /* build 2026-12-15k 页面拆分：index.html 906KB → 33KB 壳 + app.css + 8 个 JS 模块（data/core/catalog/
    stats/activity/cloud/notice/boot），引用带内容哈希 ?h=。
    SW 支持多资源：未变文件按 URL 精确复用旧缓存（零下载），只下改动的模块；全部就绪才切换，失败保留旧缓存。
    CACHE → v117。 */
+/* build 2026-12-16g V3.103 编队进度改版：活动/普图下拉、活动门票与免费门票计算、刀账选刀搜索、周回统计标签。 */
 /* build 2026-12-16f V3.102 活动记录删除按钮默认锁定 + 解锁后可删 + 二次确认。 */
 /* build 2026-12-16e V3.101 更新提速：公告数据 notice-data.js 按需加载 + 活动样式拆 calc.css；更新包更小。 */
 /* build 2026-12-16d 活动记录删除/改活动类型 + 新建可设结束时间（CACHE v120，V3.100）。 */
