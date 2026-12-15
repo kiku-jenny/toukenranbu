@@ -31,6 +31,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.99 编队进度（极化经验推演）+ 活动 PT 目标与每日计划',
+     '<p>① <b>新增「⚔️ 编队进度」页（菜单第二项）</b>：六振刀剑的极化经验推演。可以逐个位置选刀种、当前等级 / 累计经验、每轮经验、目标等级；支持「按目标等级 / 按出阵轮次 / 按小判预算」三种算法，自动算总轮次、预计总小判、每振练完后的最终等级与距下一级进度，可一键同步队长每轮经验、全员编入、导出图片。<br>② <b>活动设置页新增「活动总pt数」列</b>：留空则活动记录页不显示目标与 PT 模块；填了之后活动记录里会出现「活动总 PT」，可填写当前 PT 并记录时间，所有每日记录收在「📅 每日记录」按钮里弹窗查看。弹窗内可自填目标 PT，自动计算进度、固定每日配额、缺口每日需补、今日目标与领先 / 落后，并给出接下来每日计划。<br>③ <b>菜单与命名整理</b>：「刀剑图鉴」改名「刀账」，「练级进度」改名「毕业统计」并移到活动记录下方；菜单顺序改为 刀账 → 编队进度 → 资源记录 → 活动记录 → 毕业统计（其余页保留在后）。<br>④ 「拉取本机缓存」入口已移除；「强制更新」改名「检查更新」并去掉按钮后的版本号。</p>',
+     '2026.12'],
     ['V3.98 空数据恢复云端更快：提前连好线路 + 上次数据秒显',
      '<p>空账号打开时从云端恢复刀帐更快、更稳：<br>① <b>提前连好云端线路</b>：页面一打开就预先把网络连接建好，不用等脚本都加载完才开始握手，省掉几秒等待。<br>② <b>上次云端数据秒显</b>：成功同步过的内容会在这台设备留一份副本，下次本机为空时<b>先立刻显示上次的数据</b>，同时在后台向云端核对最新；核对到新版本会自动刷新。断网时也至少看得到上次的数据，不再干等空白。<br>③ <b>提示更早、占位更清楚</b>：一打开空账号就出现「正在从云端恢复」提示条，图鉴区同步显示恢复中的占位，不再像数据丢了。<br>④ 修掉空账号被模板铺底误算成「131 振」的问题：以前可能导致云端数据被误拦或空账号被误上传，现在只按真正拥有的刀计算。</p>',
      '2026.12'],
@@ -877,21 +880,25 @@ function renderActSet(){
     '<h3>🎪 活动类型' +
       '<span class="as-lockbadge ' + (edit ? 'edit' : 'lock') + '">' + (edit ? '🔓 编辑中' : '🔒 已锁定') + '</span>' +
     '</h3>' +
-    '<p class="as-sub">这里维护所有活动类型，新增活动记录时从这里选。门票单价和类型放在一起，改一处全局生效。</p>' +
-    '<div class="as-head"><span>活动类型</span><span>门票单价（小判/张）</span><span>操作</span></div>' +
+    '<p class="as-sub">这里维护所有活动类型，新增活动记录时从这里选。门票单价、活动总 PT 数和类型放在一起，改一处全局生效。</p>' +
+    '<div class="as-head"><span>活动类型</span><span>门票单价（小判/张）</span><span>活动总pt数</span><span>操作</span></div>' +
     '<div class="as-list">' +
       (list.length ? list.map(function(t, i){
         const pr = Number(t.price) > 0 ? (t.price + ' 小判/张') : '不需要门票';
+        const pt = Number(t.pt) > 0 ? (fmtNum(t.pt) + ' pt') : '未设置';
         return '<div class="as-row" data-asi="'+i+'">' +
           '<span class="as-name" title="'+esc(t.name)+'">'+esc(t.name)+'</span>' +
           (edit
             ? '<input class="as-price" data-asprice="'+i+'" type="number" min="0" max="999999999" step="1" ' +
-                'value="'+(Number(t.price)>0 ? t.price : '')+'" placeholder="留空=不需要门票">' +
+                'value="'+(Number(t.price)>0 ? t.price : '')+'" placeholder="留空=免门票">' +
+              '<input class="as-price" data-aspt="'+i+'" type="number" min="0" max="999999999" step="1" ' +
+                'value="'+(Number(t.pt)>0 ? t.pt : '')+'" placeholder="留空=不设目标">' +
               '<span class="as-ops">' +
                 '<button data-asedit="'+i+'" title="改名">✎</button>' +
                 '<button class="danger" data-asdel="'+i+'" title="删除">🗑</button>' +
               '</span>'
-            : '<span class="as-price-ro' + (Number(t.price) > 0 ? '' : ' off') + '">' + pr + '</span>') +
+            : '<span class="as-price-ro' + (Number(t.price) > 0 ? '' : ' off') + '">' + pr + '</span>' +
+              '<span class="as-price-ro' + (Number(t.pt) > 0 ? '' : ' off') + '">' + pt + '</span>') +
         '</div>';
       }).join('') : '<div class="muted" style="padding:12px 2px;font-size:11.5px;">还没有活动类型' +
         (edit ? '，点下面「＋ 新增活动类型」' : '') + '</div>') +
@@ -901,7 +908,7 @@ function renderActSet(){
         '<button class="btn" id="btnAsLock">🔒 锁定</button></div>'
       : '<div class="as-lockbar"><button class="btn primary" id="btnAsUnlock">🔓 解锁编辑</button>' +
         '<span class="as-locknote">已锁定：不能改名、改价、增删。点「解锁编辑」输入密码后才能修改。</span></div>') +
-    '<div class="as-tip">门票单价留空 = 该活动不需要门票，活动记录页不会显示门票区。<b>秘宝之里</b>默认 300 小判/张；改完自动保存，活动记录页立即读取新值。已买过的门票记录不会被改动。</div>' +
+    '<div class="as-tip">门票单价留空 = 该活动不需要门票，活动记录页不会显示门票区。<b>秘宝之里</b>默认 300 小判/张。活动总 pt 数留空 = 记录该活动时<b>不显示目标与 PT 模块</b>；填了就会在活动记录页出现「记录当前 PT / 每日记录 / 目标进度与接下来每日计划」。改完自动保存，活动记录页立即读取新值。已买过的门票记录不会被改动。</div>' +
   '</div>';
   box.innerHTML = h;
 }
@@ -956,7 +963,7 @@ function asAddType(){
         if(!name){ toast('名称不能为空', true); $('#asName').focus(); return; }
         const d = curData();
         if(d.actTypes.some(function(t){ return t.name === name; })){ toast('这个活动类型已存在', true); return; }
-        d.actTypes.push({name:name, price:0});
+        d.actTypes.push({name:name, price:0, pt:0});
         save(); closeModal(); renderActSet(); toast('已添加活动类型「'+name+'」');
       }}
     ]
