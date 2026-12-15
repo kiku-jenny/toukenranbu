@@ -799,7 +799,8 @@ function renderOverview(){
       '<div class="ov-meta"><span>' + range + '</span>' +
         (days ? '<span>' + days + ' 天</span>' : '') +
         '<span><b>' + st.total + '</b> 振</span>' +
-        '<button class="ov-stat" data-ovstat="' + x.act.id + '|' + x.ses.id + '" title="只看这一条记录的统计">📊 统计</button></div>' +
+        '<button class="ov-stat" data-ovstat="' + x.act.id + '|' + x.ses.id + '" title="只看这一条记录的统计">📊 统计</button>' +
+        '<button class="ov-stat ov-del" data-ovdel="' + x.act.id + '|' + x.ses.id + '" title="删除这条活动记录">🗑 删除</button></div>' +
       '<span class="ov-go">进入 ›</span>' +
     '</div>';
   }).join('');
@@ -2349,8 +2350,12 @@ function calcNewRecord(){
       }).join('');
     }
   }
-  const dateInp = $('#nrDate'), nameInp = $('#nrName');
+  const dateInp = $('#nrDate'), nameInp = $('#nrName'), endInp = $('#nrEnd');
   if(dateInp) dateInp.value = today;
+  if(endInp) endInp.value = '';
+  const startSel = $('#nrStartT'), endSel = $('#nrEndT');
+  if(startSel) startSel.innerHTML = hourOptsHTML('15:00');
+  if(endSel) endSel.innerHTML = hourOptsHTML('12:00');
 
   /* 记录名自动拼：日期(短) + 选中的活动类型；手动改过就不再覆盖 */
   let nameTouched = false;
@@ -2384,11 +2389,17 @@ function submitNewRecord(){
   const shortDate = (Number(p[1]) + '.' + Number(p[2]));
   let name = nameInp ? (nameInp.value || '').trim() : '';
   if(!name) name = shortDate + typeName;
+  const endInp = $('#nrEnd');
+  let end = endInp && /^\d{4}-\d{2}-\d{2}$/.test(endInp.value || '') ? endInp.value : '';
+  if(end && end < rawDate) end = rawDate;
+  const startTSel = $('#nrStartT'), endTSel = $('#nrEndT');
+  const startT = validHour(startTSel && startTSel.value) || '15:00';
+  const endT = end ? (validHour(endTSel && endTSel.value) || '12:00') : '';
   /* 找到同名活动复用，没有就建一个；再在其下新建一条记录 */
   let act = c.acts.find(function(a){ return String(a.name) === typeName; });
   if(!act){ act = {id:uid(), name:typeName.slice(0,40), created:Date.now(), sessions:[]}; c.acts.push(act); }
   const ses = {id:uid(), name:name.slice(0, 30), created:Date.now(), closed:0,
-               start:rawDate, startT:'15:00', end:'', endT:'',
+               start:rawDate, startT:startT, end:end, endT:endT,
                koban:0, resId:'', daily:{}, firsts:{},
                ticket:{need:0, price:0, buys:[], ticketResId:''},
                pt:{target:actTypePtOf(typeName), recs:[]}, lastOp:null};
@@ -2502,14 +2513,24 @@ function calcNewSes(){
 
 /* 记录资料：名称 + 起止日期，结束后也能改（只锁掉落数据，不锁记录信息） */
 function calcEditSes(){
+  const act = curAct();
   const ses = curSes();
   if(!ses) return;
+  const d = curData();
   const sp = sesSpan(ses);
   const validDate = function(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v || ''); };
+  /* 活动类型下拉：活动设置里的全部类型 + 当前所属活动（兼容旧的自定义活动名） */
+  const types = (d && Array.isArray(d.actTypes)) ? d.actTypes.map(function(t){ return String(t.name || '').trim(); }).filter(Boolean) : [];
+  const curType = (act && act.name) || '';
+  if(curType && types.indexOf(curType) < 0) types.unshift(curType);
   openModal({
     title:'✎ 记录资料',
-    sub:'改的是这条记录本身（名称、活动起止日期与整点），不影响已经登记的掉落。',
+    sub:'改的是这条记录本身（活动类型、名称、活动起止日期与整点），不影响已经登记的掉落。',
     body:'<div class="add-grid">' +
+        '<label class="fld full"><span>活动类型</span><select id="esType">' +
+          types.map(function(t){
+            return '<option value="' + esc(t) + '"' + (t === curType ? ' selected' : '') + '>' + esc(t) + '</option>';
+          }).join('') + '</select></label>' +
         '<label class="fld full"><span>记录名称</span><input type="text" id="esName" maxlength="30" value="' + esc(ses.name) + '"></label>' +
         '<label class="fld full"><span>开始（日期 + 整点）</span><div class="fld-row">' +
           '<input type="date" id="esStart" value="' + sp[0] + '">' +
@@ -2518,12 +2539,13 @@ function calcEditSes(){
           '<input type="date" id="esEnd" value="' + (ses.end || '') + '">' +
           '<select id="esEndT" title="活动结束的整点">' + hourOptsHTML(ses.endT || '12:00') + '</select></div></label>' +
         '</div>' +
-        '<p class="calc-form-tip">开始多为 15:00 / 16:00，结束多为 12:00。结束日期留空 = 进行中；记录锁定后，日期照样可以回来改。</p>',
+        '<p class="calc-form-tip">开始多为 15:00 / 16:00，结束多为 12:00。结束日期留空 = 进行中；记录锁定后，日期和活动类型照样可以回来改。改活动类型会把这条记录移到新类型下，已登记的掉落与 PT 记录保留，门票单价和默认 PT 目标按新类型读取。</p>',
     actions:[
       {text:'取消', cls:'btn', onClick:closeModal},
       {text:'保存', cls:'btn primary', onClick:function(){
         const name = ($('#esName').value || '').trim();
         if(!name){ toast('记录名称不能为空', true); $('#esName').focus(); return; }
+        const newType = ($('#esType') && $('#esType').value) ? String($('#esType').value).trim() : curType;
         let start = validDate($('#esStart').value) ? $('#esStart').value : (ses.start || sp[0]);
         let end = validDate($('#esEnd').value) ? $('#esEnd').value : '';
         if(end && end < start) end = start;
@@ -2544,6 +2566,26 @@ function calcEditSes(){
         /* 资源记录里带的活动名跟着改，免得对不上 */
         if(oldName !== ses.name && Array.isArray(curData().res)){
           curData().res.forEach(function(r){ if(r && r.sesId === ses.id) r.actName = ses.name; });
+        }
+        /* 活动类型变更：把这条记录移到目标活动下，默认 PT 目标跟随新类型 */
+        if(act && newType && newType !== act.name){
+          const c = calcStateOf();
+          const oldAct = act;
+          let target = c.acts.find(function(a){ return a.name === newType; });
+          if(!target){
+            target = {id:uid(), name:newType.slice(0, 40), created:Date.now(), sessions:[]};
+            c.acts.push(target);
+          }
+          oldAct.sessions = oldAct.sessions.filter(function(x){ return x.id !== ses.id; });
+          target.sessions.push(ses);
+          const oldDef = actTypePtOf(oldAct.name), newDef = actTypePtOf(target.name);
+          if(ses.pt && typeof ses.pt === 'object'){
+            const curT = Number(ses.pt.target) || 0;
+            if(curT === 0 || curT === oldDef) ses.pt.target = newDef;
+          }
+          /* 原活动保留（活动设置里的类型都要留在筛选里），只把记录挪走 */
+          c.cur = target.id; c.curS = ses.id;
+          dts.push('活动类型 ' + oldAct.name + '→' + target.name);
         }
         save(); closeModal(); renderCalc();
         if(oldName !== ses.name) renderResources();
@@ -2600,12 +2642,10 @@ function calcClearSes(){
     ]
   });
 }
-function calcDelSes(){
-  const act = curAct();
-  const ses = curSes();
+function calcDelSesConfirm(act, ses){
   if(!ses || !act) return;
   openModal({
-    title:'🗑 删除本记录',
+    title:'🗑 删除活动记录',
     sub:'记录会从「' + act.name + '」下面整条移除，无法恢复。',
     body:'<p style="margin:0;">确定删除【' + esc(ses.name) + '】吗？</p>',
     actions:[
@@ -2613,11 +2653,19 @@ function calcDelSes(){
       {text:'删除', cls:'btn primary', onClick:function(){
         act.sessions = act.sessions.filter(function(s){ return s.id !== ses.id; });
         const c = calcStateOf();
-        c.curS = act.sessions.length ? act.sessions[act.sessions.length-1].id : '';
+        if(c.cur === act.id && c.curS === ses.id){
+          c.curS = act.sessions.length ? act.sessions[act.sessions.length-1].id : '';
+        }
         save(); closeModal(); renderCalc(); toast('记录已删除');
       }}
     ]
   });
+}
+function calcDelSes(){
+  const act = curAct();
+  const ses = curSes();
+  if(!ses || !act) return;
+  calcDelSesConfirm(act, ses);
 }
 function calcDelAct(){
   const act = curAct();
@@ -3006,6 +3054,17 @@ function bindCalc(){
       const a = (c && Array.isArray(c.acts)) ? c.acts.find(function(x){ return x.id === p[0]; }) : null;
       const s = a && Array.isArray(a.sessions) ? a.sessions.find(function(x){ return x.id === p[1]; }) : null;
       if(a && s) openCalcStats(a, s);
+      return;
+    }
+    /* 卡片上的「🗑 删除」：确认后删除这一条活动记录 */
+    const db = e.target.closest('[data-ovdel]');
+    if(db){
+      e.stopPropagation();
+      const p = db.dataset.ovdel.split('|');
+      const c = calcStateOf();
+      const a = (c && Array.isArray(c.acts)) ? c.acts.find(function(x){ return x.id === p[0]; }) : null;
+      const sx = a && Array.isArray(a.sessions) ? a.sessions.find(function(x){ return x.id === p[1]; }) : null;
+      if(a && sx) calcDelSesConfirm(a, sx);
       return;
     }
     const card = e.target.closest('[data-ov]');
