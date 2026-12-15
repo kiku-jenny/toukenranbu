@@ -514,8 +514,7 @@ function ownedSwordCount(){
   for(let i=0;i<d.tw.length;i++){ if(Number(d.tw[i] && d.tw[i].own) !== 0) n++; }
   return n;
 }
-/* 「正在从云端恢复」提示条：只在本机空账号 + 已配置同步时显示，拉完立刻收起。
-   若本机存有可用的自动快照，额外给一个「从本机缓存恢复」按钮，秒恢复、不用等慢云端。 */
+/* 「正在从云端恢复」提示条：只在本机空账号 + 已配置同步时显示，拉完立刻收起。 */
 let cloudLoadTimer = null;
 let cloudLoadActive = false;
 function cloudLoadSetText(text){
@@ -526,11 +525,7 @@ function cloudLoadShow(hasLocalCache){
   const el = document.getElementById('cloudLoad'); if(!el) return;
   cloudLoadActive = true;
   const sec = document.getElementById('cloudLoadSec'); if(sec) sec.textContent = '0s';
-  cloudLoadSetText(hasLocalCache
-    ? '正在恢复云端… 本机有上次缓存，可秒恢复 ↓'
-    : '正在从云端恢复你的刀帐数据…');
-  const btn = document.getElementById('clRestore');
-  if(btn) btn.style.display = hasLocalCache ? '' : 'none';
+  cloudLoadSetText('正在从云端恢复你的刀帐数据…');
   el.classList.add('on');
   let n = 0;
   clearInterval(cloudLoadTimer);
@@ -538,19 +533,11 @@ function cloudLoadShow(hasLocalCache){
   /* 空图鉴区同步显示「正在恢复」占位，避免对着「共 0 振」干等 */
   if(ui.tab === 'catalog'){ try{ renderCatalog(); }catch(e){} }
 }
-/* 找到本机快照后，给正在显示的提示条挂上「秒恢复」按钮 */
-function cloudLoadOfferCache(best){
-  if(!cloudLoadActive || !best) return;
-  cloudLoadSetText('正在恢复云端… 本机有上次缓存，可秒恢复 ↓');
-  const btn = document.getElementById('clRestore');
-  if(btn) btn.style.display = '';
-}
 function cloudLoadHide(){
   clearInterval(cloudLoadTimer); cloudLoadTimer = null;
   const wasActive = cloudLoadActive;
   cloudLoadActive = false;
   const el = document.getElementById('cloudLoad'); if(el) el.classList.remove('on');
-  const btn = document.getElementById('clRestore'); if(btn) btn.style.display = 'none';
   if(wasActive && ui.tab === 'catalog'){ try{ renderCatalog(); }catch(e){} }
 }
 async function cloudBoot(){
@@ -561,11 +548,7 @@ async function cloudBoot(){
      「正在恢复」，避免对着「共0振」空页面干等、误以为数据丢了。 */
   const wasEmpty = ownedSwordCount() === 0;
   if(wasEmpty){
-    cloudLoadShow(false);              /* 立刻出现提示条，不等本地快照探测 */
-    /* 本机有可用快照就在提示条上挂「秒恢复」按钮（并行探测，不挡云端请求） */
-    findBestCache().then(function(best){
-      if(best) cloudLoadOfferCache(best);
-    }).catch(function(){});
+    cloudLoadShow(false);              /* 立刻出现提示条，不等云端请求 */
   }
   /* 先秒显上次成功同步的云端副本（本机 IndexedDB），再在后台向云端核对最新。
      这样空数据启动不用干等国外线路，马上就有刀帐可看。 */
