@@ -41,6 +41,8 @@ function switchTab(tab){
   $('#viewActSet').hidden = tab !== 'actset';
   /* 离开活动设置页即自动重新锁定，必须再次输密码才能改 */
   if(tab !== 'actset') asUnlocked = false;
+  /* 活动记录删除锁：切换页面即自动重新锁定 */
+  recDelUnlocked = false;
   $('#viewTpl').hidden = tab !== 'tpl';
   /* 进入活动记录页：有进行中记录则默认进入最新一条的详情页，否则停总览列表 */
   if(tab === 'records'){
