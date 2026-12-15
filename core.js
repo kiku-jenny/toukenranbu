@@ -194,15 +194,17 @@ function formLevelForExp(type, exp){
 function seedForm(){
   const rows = [];
   for(let i = 0; i < 6; i++){
-    rows.push({no:'', perRound:0, targetLevel:199, weekExp:0});
+    rows.push({no:'', perRound:0, targetLevel:0, weekExp:0, locked:false});
   }
-  return {mode:'target', actKey:'plain', rounds:20, budget:10000,
+  return {v:2, mode:'target', actKey:'plain', rounds:20, budget:10000,
           perSource:'manual', weekRounds:0, tab:'calc', rows:rows};
 }
 function normForm(f){
   const def = seedForm();
   if(!f || typeof f !== 'object') return def;
+  const legacy = f.v !== 2;   /* v1 旧数据：目标等级默认 199，迁移时视为「未设置」 */
   const out = {
+    v: 2,
     mode: (f.mode === 'rounds' || f.mode === 'budget') ? f.mode : 'target',
     actKey: (typeof f.actKey === 'string' && f.actKey.trim()) ? f.actKey.trim().slice(0,120) : 'plain',
     rounds: Math.floor(clampNum(f.rounds, 0, 999999, def.rounds)),
@@ -216,11 +218,14 @@ function normForm(f){
   for(let i = 0; i < 6; i++){
     const d = def.rows[i], r = (src[i] && typeof src[i] === 'object') ? src[i] : {};
     const no = (r.no !== undefined && r.no !== null && r.no !== '') ? String(r.no).trim().slice(0,20) : '';
+    let tv = Math.floor(clampNum(r.targetLevel, 0, 199, d.targetLevel));
+    if(legacy && tv === 199) tv = 0;
     out.rows.push({
       no: no,
       perRound: Math.floor(clampNum(r.perRound, 0, 999999999, d.perRound)),
-      targetLevel: Math.floor(clampNum(r.targetLevel, 1, 199, d.targetLevel)),
-      weekExp: Math.floor(clampNum(r.weekExp, 0, RES_MAX, 0))
+      targetLevel: tv,
+      weekExp: Math.floor(clampNum(r.weekExp, 0, RES_MAX, 0)),
+      locked: !!r.locked
     });
   }
   return out;
