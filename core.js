@@ -1322,7 +1322,14 @@ const SNAP_KEY = 'honmaru_snapshots_v1';
 const SNAP_MAX = 4;
 function dataScale(d){
   if(!d) return 0;
-  return (Array.isArray(d.tw) ? d.tw.length : 0) * 1000 +
+  /* 刀帐规模只算「真正拥有」的刀：模板铺底的 own:0 不算数据。
+     否则空账号（131 条模板 own:0）会被当成 131 振大账号，
+     导致云端数据被误拦成「比本机少」、空账号保护失效、清空数据不留快照。 */
+  let own = 0;
+  if(Array.isArray(d.tw)){
+    for(let i=0;i<d.tw.length;i++){ if(Number(d.tw[i] && d.tw[i].own) !== 0) own++; }
+  }
+  return own * 1000 +
          (Array.isArray(d.logs) ? d.logs.length : 0) +
          (Array.isArray(d.records) ? d.records.length : 0) * 5 +
          (Array.isArray(d.res) ? d.res.length : 0);
