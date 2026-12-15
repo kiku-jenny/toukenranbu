@@ -345,7 +345,7 @@ function initEvents(){
   const openSyncEntry = function(){
     if(syncState.status === 'guard' && pendingGuard){ openCloudGuard(); return; }
     if(syncState.status === 'conflict' && pendingCloud){ openCloudConflict(); return; }
-    if(cloudCfgValid() && dataScale(curData()) <= 0 && loadSnaps().length){ openRescue(); return; }
+    if(cloudCfgValid() && ownedSwordCount() === 0 && loadSnaps().length){ openRescue(); return; }
     openCloudSync();
   };
   const bCloud = $('#btnSyncCloud'); if(bCloud) bCloud.onclick = openSyncEntry;
@@ -539,8 +539,8 @@ save();   /* 反填花数、校正乱舞进度后立刻落盘，下次打开也�
   switchTab('catalog');
   vsBind();   /* 图鉴页右侧常驻滚动条（到顶 / 到底 / 可拖） */
   restoreFromIDB();   /* 本机存储被拦时，看看浏览器数据库里有没有上次的存档 */
+  cloudBoot();   /* 已启用云同步时：先拉云端，再允许自动上传（空账号优先，尽早发起请求） */
   tplBoot();     /* 拉取全服刀帐模板（公共库），覆盖静态字段；离线用内置兜底 */
-  cloudBoot();   /* 已启用云同步时：先拉云端，再允许自动上传 */
 })();
 
 /* ---------- 强制更新：手动兜底，绕开 SW 自动更新链卡住的情况 ----------
