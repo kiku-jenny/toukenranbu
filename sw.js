@@ -12,7 +12,9 @@
    - 强更按钮：页面 postMessage → SW 后台按同样方式拉新页面+新资源，回执进度，完成后由用户点刷新。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v123';
+const CACHE = 'honmaru-cache-v124';
+/* build 2026-12-16h V3.104 修更新后仍提示「刷新即用」：SW 换代时先比对缓存页面版本与当前页面版本，
+   一致就不再弹刷新提示；新增 HM_VER_QUERY 查询缓存页面版本（CACHE v124）。 */
 /* build 2026-12-15k 页面拆分：index.html 906KB → 33KB 壳 + app.css + 8 个 JS 模块（data/core/catalog/
    stats/activity/cloud/notice/boot），引用带内容哈希 ?h=。
    SW 支持多资源：未变文件按 URL 精确复用旧缓存（零下载），只下改动的模块；全部就绪才切换，失败保留旧缓存。
@@ -150,6 +152,26 @@ self.addEventListener('fetch', function(e){
    全程回执真实进度。完成前页面保持当前内容，完成后由用户点刷新。 */
 self.addEventListener('message', function(e){
   const d = e.data || {};
+  /* 页面询问当前缓存里的页面版本：用于判断 SW 换代后页面本身是否已是新版，
+     是就不必再弹「刷新即用」。 */
+  if(d.type === 'HM_VER_QUERY'){
+    (async function(){
+      let ver = '';
+      try{
+        const c = await caches.open(CACHE);
+        const p = await c.match(PAGE, {ignoreSearch:true});
+        if(p){
+          const html = await p.clone().text();
+          const m = String(html).match(/HONMARU KEEPER (V[\d.]+)/);
+          if(m) ver = m[1];
+        }
+      }catch(err){}
+      let list = [];
+      try{ list = await self.clients.matchAll({type:'window', includeUncontrolled:true}); }catch(err){}
+      list.forEach(function(c){ try{ c.postMessage({type:'HM_CACHE_VER', ver:ver}); }catch(err){} });
+    })();
+    return;
+  }
   if(d.type !== 'HM_FORCE_FETCH') return;
   const clients = self.clients;
   (async function(){
