@@ -18,7 +18,7 @@
 </script>
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
-<link rel="stylesheet" href="app.css?h=19b3d34024">
+<link rel="stylesheet" href="app.css?h=10985dddb2">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.99</div>
+        <div class="brand-sub">HONMARU KEEPER V3.100</div>
       </div>
     </div>
 
@@ -499,9 +499,12 @@
             <label class="fld"><span>活动类型（从活动设置里选）</span>
               <select id="nrActSel"></select>
             </label>
-            <label class="fld"><span>日期</span><input type="date" id="nrDate"></label>
+            <label class="fld"><span>开始（日期 + 整点）</span><div class="fld-row">
+              <input type="date" id="nrDate"><select id="nrStartT" title="活动开始的整点"></select></div></label>
+            <label class="fld"><span>结束（日期 + 整点，留空 = 进行中）</span><div class="fld-row">
+              <input type="date" id="nrEnd"><select id="nrEndT" title="活动结束的整点"></select></div></label>
             <label class="fld"><span>记录名（自动拼：日期 + 活动名）</span><input type="text" id="nrName" maxlength="30" placeholder="可手动改"></label>
-            <p class="calc-form-tip" id="nrTip">记录名 = 日期 + 活动名，改日期或类型会自动重算，也能手动改。建好直接进入这一条的聚焦页。</p>
+            <p class="calc-form-tip" id="nrTip">记录名 = 日期 + 活动名，改日期或类型会自动重算，也能手动改。开始整点默认 15:00，结束整点默认 12:00；结束日期留空表示还在进行。建好直接进入这一条的聚焦页。</p>
             <button class="btn primary cnp-go" id="cnpGo">建好开记</button>
           </div>
         </div>
@@ -653,9 +656,9 @@
 <script src="catalog.js?h=e4db919ebd"></script>
 <script src="stats.js?h=b197c5c537"></script>
 <script src="formation.js?h=d0499d8b5c"></script>
-<script src="activity.js?h=10e176d4d3"></script>
+<script src="activity.js?h=521ffe3624"></script>
 <script src="cloud.js?h=adc833e9ae"></script>
-<script src="notice.js?h=ced26f4bd8"></script>
+<script src="notice.js?h=becc1b6580"></script>
 <script src="boot.js?h=7b88c137e8"></script>
 
 </body>
