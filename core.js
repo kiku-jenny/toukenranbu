@@ -142,7 +142,7 @@ const CALC_ACTS = [
 ];
 /* 活动类型默认配置：预置 5 个，秘宝之里门票默认 300 小判/张，其余留空（0=不需要门票） */
 function seedActTypes(){
-  return CALC_ACTS.map(function(n){ return {name:n, price:(n === '秘宝之里' ? 300 : 0)}; });
+  return CALC_ACTS.map(function(n){ return {name:n, price:(n === '秘宝之里' ? 300 : 0), pt:0}; });
 }
 /* 按活动名精确/包含匹配配置；返回 {name, price} 或 null */
 function actTypeOf(name){
@@ -158,6 +158,79 @@ function actTypeOf(name){
 function ticketPriceOf(name){
   const t = actTypeOf(name);
   return t ? (Number(t.price) || 0) : 0;
+}
+/* 某活动名配置的「活动总 pt 数」（0=未设置，活动记录页不显示目标/PT 模块） */
+function actTypePtOf(name){
+  const t = actTypeOf(name);
+  return t ? (Number(t.pt) || 0) : 0;
+}
+/* =========================================================
+   编队进度（极化经验推演）默认数据与规范化
+   ========================================================= */
+const FORM_TYPES = ['短刀','胁差','二花打刀','三花打刀','太刀','大太刀','枪','薙刀','剑'];
+const FORM_TABLE = {'短刀':'短刀','胁差':'胁差·枪·薙','枪':'胁差·枪·薙','薙刀':'胁差·枪·薙',
+                    '二花打刀':'二花打','三花打刀':'三花打','太刀':'太刀','大太刀':'大太刀','剑':'大太刀'};
+function formMaxExp(type){
+  const bar = (typeof POLAR_TABLE !== 'undefined') ? POLAR_TABLE[FORM_TABLE[type] || '太刀'] : null;
+  return bar ? bar[bar.length - 1] : 0;
+}
+function formExpForLevel(type, lv){
+  const bar = (typeof POLAR_TABLE !== 'undefined') ? POLAR_TABLE[FORM_TABLE[type] || '太刀'] : null;
+  if(!bar) return 0;
+  const L = clampNum(lv, 1, 199, 1);
+  return bar[L - 1] || 0;
+}
+function formLevelForExp(type, exp){
+  const bar = (typeof POLAR_TABLE !== 'undefined') ? POLAR_TABLE[FORM_TABLE[type] || '太刀'] : null;
+  if(!bar) return 1;
+  const target = Math.min(Math.max(0, Number(exp) || 0), bar[bar.length - 1]);
+  let lo = 0, hi = bar.length - 1;
+  while(lo <= hi){
+    const mid = (lo + hi) >> 1;
+    if(bar[mid] <= target) lo = mid + 1; else hi = mid - 1;
+  }
+  return Math.max(1, hi + 1);
+}
+function seedForm(){
+  const rows = [];
+  for(let i = 0; i < 6; i++){
+    rows.push({
+      enabled: i < 2,
+      type: i === 1 ? '太刀' : '短刀',
+      level: i === 1 ? 45 : 40,
+      currentExp: i === 1 ? 8926074 : 3543235,
+      perRound: i === 1 ? 2400 : 3000,
+      targetLevel: i === 1 ? 50 : 45
+    });
+  }
+  return {mode:'target', rounds:20, cost:300, budget:10000, rows:rows};
+}
+function normForm(f){
+  const def = seedForm();
+  if(!f || typeof f !== 'object') return def;
+  const out = {
+    mode: (f.mode === 'rounds' || f.mode === 'budget') ? f.mode : 'target',
+    rounds: clampNum(f.rounds, 0, 999999, def.rounds),
+    cost: clampNum(f.cost, 0, RES_MAX, def.cost),
+    budget: clampNum(f.budget, 0, RES_MAX, def.budget),
+    rows: []
+  };
+  const src = Array.isArray(f.rows) ? f.rows : [];
+  for(let i = 0; i < 6; i++){
+    const d = def.rows[i], r = (src[i] && typeof src[i] === 'object') ? src[i] : {};
+    const type = FORM_TYPES.indexOf(r.type) >= 0 ? r.type : d.type;
+    const cap = formMaxExp(type);
+    const exp = clampNum(r.currentExp, 0, cap, d.currentExp);
+    out.rows.push({
+      enabled: (r.enabled === undefined) ? d.enabled : !!r.enabled,
+      type: type,
+      level: formLevelForExp(type, exp),
+      currentExp: exp,
+      perRound: clampNum(r.perRound, 0, 999999999, d.perRound),
+      targetLevel: clampNum(r.targetLevel, 1, 199, d.targetLevel)
+    });
+  }
+  return out;
 }
 const FLOWER = [5,5,3,3,3,1,5,3,5,2,5,2,4,2,2,1,1,1,1,1,1,1,1,1,1,1,5,4,3,4,1,3,3,2,1,2,3,4,4,4,2,1,2,2,2,3,2,2,3,2,2,2,2,2,2,3,2,1,3,5,4,3,4,3,3,4,3,3,1,2,1,3,1,3,2,3,2,2,3,4,2,2,1,2,2,2,2,5,4,2,2,4,1,2,3,2,5,2,4,4,5,5,3,3,3,3,3,4,1,3,2,2,3,2,1,3,5,3,3,4,1,4,2,2,2,3,3,4,3,1];
 
@@ -930,13 +1003,13 @@ function seedData(){
   /* 全服共用刀帐：新账号直接铺满模板全部刀，统一标「未拥有」，拿到哪振自己改成已拥有 */
   return {ver:6, roster:1, tw:seedTw(0), open:seedOpen(), res:seedRes(), records:[], logs:[],
           searchHist:[], logSearchHist:[], rosterLock:{on:0, at:0, n:0}, tplVer:TPL.ver,
-          actTypes:seedActTypes(), calc:seedCalc()};
+          actTypes:seedActTypes(), calc:seedCalc(), form:seedForm()};
 }
 /* 新建账号：按全服模板铺满刀帐、全部「未拥有」；资源/活动/记录仍从零开始 */
 function blankData(){
   return {ver:6, roster:1, tw:seedTw(0), open:seedOpen(), res:[], records:[], logs:[],
           searchHist:[], logSearchHist:[], rosterLock:{on:0, at:0, n:0}, tplVer:TPL.ver,
-          actTypes:seedActTypes(),
+          actTypes:seedActTypes(), form:seedForm(),
           calc:{acts:[], cur:'', curS:'', boost:true, lvlSync:true}};
 }
 /* 变动日志：{id, kind, no, name, act, ses, src, date, changes:[{f, ...}], ts}
@@ -1264,10 +1337,11 @@ function normalize(d){
   if(!Array.isArray(d.actTypes) || !d.actTypes.length) d.actTypes = seedActTypes();
   else{
     d.actTypes = d.actTypes.filter(function(t){ return t && typeof t.name === 'string' && t.name.trim(); }).map(function(t){
-      return {name:String(t.name).trim().slice(0, 40), price:clampNum(t.price, 0, RES_MAX, 0)};
+      return {name:String(t.name).trim().slice(0, 40), price:clampNum(t.price, 0, RES_MAX, 0), pt:clampNum(t.pt, 0, RES_MAX, 0)};
     });
   }
   d.calc = normCalc(d.calc);
+  d.form = normForm(d.form);
   d.logs = normLogs(d.logs);
   fixLegacyExp(d);
   fixPuExp(d);
