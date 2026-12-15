@@ -10,7 +10,11 @@
    - 侧栏「🔄 强制更新」按钮兜底：注销 SW + 删光缓存 + 带时间戳重载。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v112';
+const CACHE = 'honmaru-cache-v113';
+/* build 2026-12-15g 更新改「后台加载进度 → 完成提示 → 点击刷新即得」：
+   SW 后台拉新版时用 ReadableStream 回执真实下载进度；页面按钮 / 提示条显示百分比；
+   拉完不自动刷新，弹提示条让用户点一下才 reload（缓存命中秒开、无白屏）；
+   自动检测到新版（controllerchange）也改成提示条，不再静默 reload 打断。CACHE → v113。 */
 /* build 2026-12-15f 修「强更进去白屏」：旧做法立刻 location.replace 卸载页面、干等整页 860KB 下载。
    现在强更改为：SW 收到 HM_FORCE_FETCH 后台拉最新版写缓存 → 回执页面 → 页面静默 reload（缓存命中秒开），
    全程不卸载页面、无白屏；失败/超时才降级到 hmforce 硬跳兜底。CACHE → v112。 */
@@ -99,28 +103,50 @@ self.addEventListener('fetch', function(e){
   e.respondWith(serve(req, e));
 });
 
-/* 无白屏强更：页面 postMessage 请求后台更新，SW 拉最新版写进缓存后回执。
-   页面在收到回执前一直显示当前内容（不卸载、不白屏），收到后再静默 reload 即最新版。 */
+/* 后台更新：页面 postMessage 请求 → SW 拉最新版写缓存，全程回执真实下载进度。
+   页面在收到「完成」前一直显示当前内容（不卸载、不白屏），完成后由用户点一下才 reload。
+   进度：流式读 response body，按已收字节 / content-length 回执 HM_FETCH_PROGRESS{pct}。 */
 self.addEventListener('message', function(e){
   const d = e.data || {};
   if(d.type !== 'HM_FORCE_FETCH') return;
   const clients = self.clients;
   (async function(){
+    let list = [];
+    try{ list = await clients.matchAll({type:'window', includeUncontrolled:true}); }catch(err){}
+    function post(msg){ list.forEach(function(c){ try{ c.postMessage(msg); }catch(err){} }); }
     try{
+      post({type:'HM_FETCH_PROGRESS', pct:2});
       const cache = await caches.open(CACHE);
       const ub = PAGE + (PAGE.indexOf('?') >= 0 ? '&' : '?') + '_swbust=' + Date.now();
       const res = await fetch(new Request(ub, {cache:'reload'}));   /* 带时间戳绕 CDN 回源 */
       if(!res || !res.ok || res.type !== 'basic') throw new Error('fetch fail');
-      const fresh = await res.text();
+      /* 流式读，边下边报进度；没有 content-length 时只报阶段进度，不卡住 */
+      const total = Number(res.headers && res.headers.get('content-length')) || 0;
+      let fresh = '';
+      if(res.body && res.body.getReader){
+        const reader = res.body.getReader();
+        const dec = new TextDecoder('utf-8');
+        let got = 0;
+        for(;;){
+          const r = await reader.read();
+          if(r.done) break;
+          got += r.value.length;
+          fresh += dec.decode(r.value, {stream:true});
+          if(total) post({type:'HM_FETCH_PROGRESS', pct: Math.max(2, Math.min(96, Math.round(got/total*100)))});
+        }
+        fresh += dec.decode();
+      }else{
+        fresh = await res.text();
+      }
+      post({type:'HM_FETCH_PROGRESS', pct:98});
       await cache.put(PAGE, new Response(fresh, {headers:{'Content-Type':'text/html; charset=utf-8'}}));
       const m = String(fresh).match(/HONMARU KEEPER V[\d.]+/);
       const ver = m ? m[0].replace('HONMARU KEEPER ', '') : '';
+      post({type:'HM_FETCH_PROGRESS', pct:100});
       /* changed 交给页面判断：页面用自己正在显示的版本对比 ver，避免"缓存与显示页版本不一致"时误判 */
-      const list = await clients.matchAll({type:'window', includeUncontrolled:true});
-      list.forEach(function(c){ try{ c.postMessage({type:'HM_FORCE_DONE', ver:ver}); }catch(err){} });
+      post({type:'HM_FORCE_DONE', ver:ver});
     }catch(err){
-      const list = await clients.matchAll({type:'window', includeUncontrolled:true}).catch(function(){ return []; });
-      list.forEach(function(c){ try{ c.postMessage({type:'HM_FORCE_FAIL'}); }catch(err){} });
+      post({type:'HM_FORCE_FAIL'});
     }
   })();
 });
