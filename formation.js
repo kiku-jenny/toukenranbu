@@ -127,20 +127,133 @@ function fmFmtPer(v){
   const n = Math.round((Number(v) || 0) * 100) / 100;
   return n % 1 === 0 ? fmtNum(n) : n.toLocaleString('en-US', {maximumFractionDigits:2});
 }
-function fmResultOf(info, per, rounds){
+/* ---------- 每日统计：每把刀每日经验增长平均值 ----------
+   从变动记录 d.logs 与归档汇总 d.dayAgg 里还原出每天的正向经验增长，
+   再按「有增长的天数」求平均。与每日统计页面同一套日志/归档口径：
+   有日志的日子按日志算（冻结段再叠归档），没日志的日子取归档汇总。 */
+function fmDailyAvgMap(){
+  const d = curData();
+  const out = {};
+  if(!d) return out;
+  const logsByDay = {}, days = {};
+  (d.logs || []).forEach(function(l){
+    if(!l || !l.ts) return;
+    const day = fmtDate(new Date(l.ts));
+    (logsByDay[day] = logsByDay[day] || []).push(l);
+    days[day] = 1;
+  });
+  const agg = d.dayAgg || {};
+  Object.keys(agg).forEach(function(day){ days[day] = 1; });
+  const sums = {};
+  Object.keys(days).forEach(function(day){
+    const ls = logsByDay[day] || [];
+    const a = agg[day];
+    const dayMap = {};
+    ls.forEach(function(l){
+      if(l.kind === 'new' || l.kind === 'del' || l.kind === 'res') return;
+      const no = String(normNo(l.no) || '');
+      if(!no) return;
+      let delta = 0, has = false;
+      (l.changes || []).forEach(function(c){
+        if(c && c.f === 'exp'){ has = true; delta += (Number(c.to) || 0) - (Number(c.from) || 0); }
+      });
+      if(has) dayMap[no] = (dayMap[no] || 0) + delta;
+    });
+    if(a && (ls.length === 0 || a.f)){
+      (a.x || []).forEach(function(po){
+        const rec = unpackDayRec(po);
+        if(!rec.hasExp) return;
+        const no = String(rec.no);
+        dayMap[no] = (dayMap[no] || 0) + (Number(rec.expGain) || 0);
+      });
+    }
+    Object.keys(dayMap).forEach(function(no){
+      const v = dayMap[no];
+      if(v > 0){
+        const o = sums[no] || (sums[no] = {total:0, cnt:0});
+        o.total += v; o.cnt++;
+      }
+    });
+  });
+  Object.keys(sums).forEach(function(no){
+    out[no] = {avg: sums[no].total / sums[no].cnt, days: sums[no].cnt, total: sums[no].total};
+  });
+  return out;
+}
+/* 预计达成：剩余经验 ÷ 每日统计日均经验（并把剩余经验折算成周回轮次展示） */
+function fmEtaOf(info, targetLevel, per, daily){
+  if(!info || !(Number(targetLevel) > 0)) return null;
+  if(Number(targetLevel) < info.level) return null;
+  const goal = formExpForLevel(info.type, Number(targetLevel));
+  const remain = Math.max(0, goal - info.exp);
+  const needRounds = remain > 0 && per > 0 ? Math.ceil(remain / per) : 0;
+  if(remain <= 0){
+    return {done:true, days:0, date:fmtDate(new Date()), remain:0, needRounds:0, avg:0, avgDays:0, perDayRounds:0};
+  }
+  const no = String(normNo(info.sw.no) || '');
+  const dm = (daily || {})[no];
+  if(!dm || !(dm.avg > 0)){
+    return {noData:true, remain:remain, needRounds:needRounds, avg:0, avgDays:0, perDayRounds:0};
+  }
+  const days = Math.max(1, Math.ceil(remain / dm.avg - 1e-9));
+  const dt = new Date();
+  dt.setDate(dt.getDate() + days);
+  return {
+    days:days, date:fmtDate(dt), remain:remain, needRounds:needRounds,
+    avg:dm.avg, avgDays:dm.days, perDayRounds: per > 0 ? dm.avg / per : 0
+  };
+}
+function fmEtaText(eta, full){
+  if(!eta) return '';
+  if(eta.done) return '目标等级已达成';
+  if(eta.noData) return full ? '预计达成：每日统计中暂无该刀经验增长记录' : '预计达成：缺每日统计经验记录';
+  const base = '预计 ' + eta.date.replace(/-/g, '/') + ' 达成 · 约 ' + fmtNum(eta.days) + ' 天 · 日均 +' + fmtNum(Math.round(eta.avg)) + ' 经验';
+  if(!full) return base;
+  let s = base + '（每日统计 ' + fmtNum(eta.avgDays) + ' 天）';
+  if(eta.needRounds > 0) s += ' · 剩余 ' + fmtNum(eta.needRounds) + ' 轮';
+  if(eta.perDayRounds > 0) s += ' ≈ ' + fmFmtPer(eta.perDayRounds) + ' 轮/天';
+  return s;
+}
+function fmOverallEta(res){
+  if(!res) return {text:'—', title:''};
+  let maxDays = -1, any = false, missing = false;
+  (res.rows || []).forEach(function(r){
+    if(!r || !r.row || !(Number(r.row.targetLevel) > 0) || !r.eta) return;
+    any = true;
+    if(r.eta.noData){ missing = true; return; }
+    if(r.eta.done) return;
+    if(r.eta.days > maxDays) maxDays = r.eta.days;
+  });
+  if(!any) return {text:'—', title:''};
+  if(maxDays < 0) return {text: missing ? '缺经验记录' : '已达成', title: missing ? '部分刀剑在每日统计中没有经验增长记录' : ''};
+  const dt = new Date();
+  dt.setDate(dt.getDate() + maxDays);
+  const ds = dt.getFullYear() + '/' + String(dt.getMonth() + 1).padStart(2, '0') + '/' + String(dt.getDate()).padStart(2, '0');
+  return {
+    text: ds + (maxDays > 0 ? ' · 约 ' + fmtNum(maxDays) + ' 天' : ''),
+    title: missing ? '部分刀剑在每日统计中没有经验增长记录，未计入预计日期' : '以最慢的一振为准'
+  };
+}
+
+function fmResultOf(info, per, rounds, goal){
   const cap = formMaxExp(info.type);
   const finalExp = Math.min(cap, Math.floor(info.exp + rounds * per + 1e-9));
   const finalLevel = formLevelForExp(info.type, finalExp);
   const gained = finalLevel - info.level;
-  let pct = 100;
-  if(finalLevel < 199){
+  let pct = 100, pctKind = 'next';
+  if(goal && goal > 0){
+    /* 有目标等级时：进度按「当前 → 目标等级」算，达成即显示目标达成 */
+    pctKind = 'target';
+    if(goal <= info.exp) pct = 100;
+    else pct = Math.min(100, Math.max(0, Math.round((finalExp - info.exp) / (goal - info.exp) * 100)));
+  }else if(finalLevel < 199){
     const curFloor = formExpForLevel(info.type, finalLevel);
     const nextFloor = formExpForLevel(info.type, finalLevel + 1);
     pct = nextFloor > curFloor ? Math.round((finalExp - curFloor) / (nextFloor - curFloor) * 100) : 100;
     pct = Math.min(100, Math.max(0, pct));
   }
   return {
-    finalExp:finalExp, finalLevel:finalLevel, gained:gained, pct:pct,
+    finalExp:finalExp, finalLevel:finalLevel, gained:gained, pct:pct, pctKind:pctKind,
     delta: finalLevel >= 199 ? '满' : (gained > 0 ? '+' + gained : '')
   };
 }
@@ -153,7 +266,8 @@ function fmCompute(){
   const enabledIdx = [];
   infos.forEach(function(ri, i){ if(ri) enabledIdx.push(i); });
   const tk = fmTicketInfo(f);
-  let teamRounds = 0, error = '';
+  const daily = fmDailyAvgMap();
+  let teamRounds = 0, error = '', perRowRounds = null;
   if(f.mode === 'rounds'){
     teamRounds = Math.floor(clampNum(f.rounds, 0, 999999, 0));
   }else if(f.mode === 'budget'){
@@ -165,16 +279,25 @@ function fmCompute(){
       teamRounds = tk.free + tk.budgetPaid;
     }
   }else{
-    /* 按目标等级：目标等级为空（0）的行不参与；所有已编入的刀都没设目标时总轮次为 0 */
+    /* 按目标等级：每振按自己的目标等级单独算所需轮次，最后各自显示到达目标等级的进度；
+       总轮次取最慢的一振。目标等级为空（0）的行不参与；低于当前等级的目标会报错拦截 */
     const targeted = enabledIdx.filter(function(i){ return Number(f.rows[i].targetLevel) > 0; });
-    if(targeted.length){
+    const badIdx = targeted.find(function(i){ return Number(f.rows[i].targetLevel) < infos[i].level; });
+    if(badIdx !== undefined){
+      error = '「' + infos[badIdx].label + '」目标等级 Lv.' + f.rows[badIdx].targetLevel +
+        ' 低于当前等级 Lv.' + infos[badIdx].level + '，请改成不低于当前等级的目标后再推演。';
+    }else if(targeted.length){
+      const reqMap = {};
       const req = targeted.map(function(i){
         const row = f.rows[i], ri = infos[i];
         const goal = formExpForLevel(ri.type, row.targetLevel);
-        if(ri.exp >= goal) return 0;
-        const per = fmEffectivePerRound(f, row);
-        if(per <= 0) return Infinity;
-        return Math.ceil((goal - ri.exp) / per);
+        let need = 0;
+        if(ri.exp < goal){
+          const per = fmEffectivePerRound(f, row);
+          need = per <= 0 ? Infinity : Math.ceil((goal - ri.exp) / per);
+        }
+        reqMap[i] = need;
+        return need;
       });
       if(req.some(function(v){ return v === Infinity; })){
         error = f.perSource === 'avg'
@@ -182,6 +305,9 @@ function fmCompute(){
           : '存在每轮经验为 0 且尚未达到目标等级的刀剑，无法达成目标。';
       }else{
         teamRounds = req.length ? Math.max.apply(null, req) : 0;
+        perRowRounds = f.rows.map(function(row, i){
+          return Object.prototype.hasOwnProperty.call(reqMap, i) ? reqMap[i] : teamRounds;
+        });
       }
     }
   }
@@ -199,11 +325,15 @@ function fmCompute(){
     const ri = infos[i];
     if(!ri) return null;
     const per = fmEffectivePerRound(f, row);
-    const res = error ? null : fmResultOf(ri, per, teamRounds);
-    return {i:i, row:row, info:ri, per:per, res:res};
+    const rr = perRowRounds ? perRowRounds[i] : teamRounds;
+    const goal = Number(row.targetLevel) > 0 ? formExpForLevel(ri.type, Number(row.targetLevel)) : 0;
+    const res = error ? null : fmResultOf(ri, per, rr, goal);
+    /* 预计达成只依赖目标等级与每日统计；即使当前每轮经验为 0 导致推演报错，也能先给出预计日期 */
+    const eta = fmEtaOf(ri, row.targetLevel, per, daily);
+    return {i:i, row:row, info:ri, per:per, rounds:rr, res:res, eta:eta};
   });
   return {f:f, rows:rows, enabledIdx:enabledIdx, teamRounds:teamRounds, error:error,
-          tk:tk, paid:paid, spent:spent, freeUsed:freeUsed};
+          tk:tk, paid:paid, spent:spent, freeUsed:freeUsed, daily:daily};
 }
 
 function fmNoteText(res){
@@ -231,7 +361,7 @@ function fmNoteText(res){
     if(!hasGoal){
       return '尚未设置目标等级：在每行的「目标等级」里单独填写，或填好一号位（队长）后点「同步队长目标等级」；未设目标的刀不参与总轮次计算。' + src;
     }
-    return '按已设置目标等级的刀剑里最慢的一振算总轮次，确保全员都达到各自目标。' + src;
+    return '按每振自己的目标等级分别计算所需轮次（各自显示到达目标等级的结果），总轮次取最慢的一振；预计达成日期按「每日统计」里对应刀经验增长的日均值估算。' + src;
   }
   return '普图不需要门票：按填写的出阵轮次推算每振练完后的等级、累计经验与距下一级进度。' + src;
 }
@@ -242,6 +372,7 @@ function fmResultHtml(){
       '<div class="fm-res-lv"><span>最终等级</span><b data-fmres="level">—</b><em data-fmres="delta"></em></div>' +
       '<div class="fm-res-exp"><span>最终累计经验</span><b data-fmres="exp">—</b><em data-fmres="pct" title="距下一级的进度"></em></div>' +
       '<div class="fm-bar"><i data-fmres="bar" style="width:0%"></i></div>' +
+      '<div class="fm-eta" data-fmeta></div>' +
     '</div>';
 }
 function fmRenderRows(){
@@ -257,6 +388,7 @@ function fmRenderRows(){
     const locked = !!r.locked;
     const prevLocked = i > 0 && f.rows[i - 1] && !!f.rows[i - 1].locked;
     const nextLocked = i < 5 && f.rows[i + 1] && !!f.rows[i + 1].locked;
+    const prevAnyLocked = i > 0 && f.rows.slice(0, i).some(function(x){ return x && x.locked; });
     return '<div class="fm-row' + (info ? '' : ' off') + (locked ? ' locked' : '') + '" data-i="' + i + '">' +
       '<div class="fm-pos">' +
         '<div class="fm-pos-main">' +
@@ -265,12 +397,16 @@ function fmRenderRows(){
           '<span class="fm-slot-tag' + (info ? ' on' : '') + '">' + (locked ? '已锁定' : (info ? '已选' : '空位')) + '</span>' +
         '</div>' +
         '<div class="fm-pos-ops">' +
+          '<button type="button" class="fm-posbtn" data-fmmove="top" data-i="' + i + '" title="一键置顶：直接移到一号位（队长）"' +
+            ((i === 0 || locked || prevAnyLocked) ? ' disabled' : '') + '>⇈</button>' +
           '<button type="button" class="fm-posbtn" data-fmmove="up" data-i="' + i + '" title="上移一位"' +
-            ((i === 0 || locked || prevLocked) ? ' disabled' : '') + '>↑</button>' +
+            ((i === 0 || locked || prevLocked) ? ' disabled' : '') + '>▲</button>' +
           '<button type="button" class="fm-posbtn" data-fmmove="down" data-i="' + i + '" title="下移一位"' +
-            ((i === 5 || locked || nextLocked) ? ' disabled' : '') + '>↓</button>' +
+            ((i === 5 || locked || nextLocked) ? ' disabled' : '') + '>▼</button>' +
           '<button type="button" class="fm-posbtn fm-lockbtn' + (locked ? ' on' : '') + '" data-fmlock="' + i +
-            '" title="' + (locked ? '解锁此位置' : '锁定此位置（防止误改 / 移动）') + '">' + (locked ? '🔒' : '🔓') + '</button>' +
+            '" title="' + (locked ? '解锁此位置' : '锁定此位置（防止误改 / 移动 / 删除）') + '">' + (locked ? '🔒' : '🔓') + '</button>' +
+          '<button type="button" class="fm-posbtn fm-delbtn" data-fmdel="' + i + '" title="删除这个位置的刀剑与配置"' +
+            ((info && !locked) ? '' : ' disabled') + '>🗑</button>' +
         '</div>' +
       '</div>' +
       '<div class="fm-cell fm-swordcell">' +
@@ -384,6 +520,11 @@ function fmPaintRes(el, r){
   const exEl = el.querySelector('[data-fmres="exp"]');
   const pcEl = el.querySelector('[data-fmres="pct"]');
   const barEl = el.querySelector('[data-fmres="bar"]');
+  const etaEl = el.querySelector('[data-fmeta]');
+  if(etaEl){
+    etaEl.textContent = fmEtaText(r && r.eta, false);
+    etaEl.title = fmEtaText(r && r.eta, true);
+  }
   if(!r || !r.res){
     if(lvEl) lvEl.textContent = '—';
     if(dlEl) dlEl.textContent = '';
@@ -396,7 +537,11 @@ function fmPaintRes(el, r){
   if(lvEl) lvEl.textContent = rr.finalLevel;
   if(dlEl) dlEl.textContent = rr.delta;
   if(exEl) exEl.textContent = fmtNum(rr.finalExp);
-  if(pcEl) pcEl.textContent = rr.finalLevel >= 199 ? 'MAX' : rr.pct + '%';
+  if(pcEl){
+    pcEl.textContent = rr.finalLevel >= 199 ? 'MAX'
+      : (rr.pctKind === 'target' ? (rr.pct >= 100 ? '目标达成' : rr.pct + '%') : rr.pct + '%');
+    pcEl.title = rr.pctKind === 'target' ? '目标等级进度' : '距下一级的进度';
+  }
   if(barEl) barEl.style.width = rr.pct + '%';
 }
 function fmCalculate(){
@@ -431,17 +576,24 @@ function fmCalculate(){
   if(wbox){
     f.rows.forEach(function(row, i){
       const ri = res.rows[i];
-      if(!ri) return;
       const el = wbox.querySelector('.fm-wrow[data-i="' + i + '"]');
       if(!el) return;
+      if(!ri){ fmPaintRes(el, null); return; }
       const avgEl = el.querySelector('[data-fwavg="' + i + '"]');
       if(avgEl) avgEl.textContent = fmtNum(fmPerRoundAvg(f, row)) + ' / 轮';
-      const wres = fmResultOf(ri.info, ri.per, wr);
-      fmPaintRes(el, {res: wres});
+      const wgoal = Number(row.targetLevel) > 0 ? formExpForLevel(ri.info.type, Number(row.targetLevel)) : 0;
+      const wres = res.error ? null : fmResultOf(ri.info, ri.per, wr, wgoal);
+      const weta = ri.eta || (Number(row.targetLevel) > 0 ? fmEtaOf(ri.info, row.targetLevel, ri.per, res.daily) : null);
+      fmPaintRes(el, {res: wres, eta: weta});
     });
   }
   const wOut = document.getElementById('fmWeekOut');
   if(wOut) wOut.textContent = fmtNum(wr) + ' 圈';
+  const overall = fmOverallEta(res);
+  const totEta = document.getElementById('fmTotEta');
+  if(totEta){ totEta.textContent = overall.text; totEta.title = overall.title || overall.text; }
+  const weekEta = document.getElementById('fmWeekEta');
+  if(weekEta){ weekEta.textContent = overall.text; weekEta.title = overall.title || overall.text; }
   const wSrc = document.getElementById('fmWeekSrc');
   if(wSrc) wSrc.textContent = f.perSource === 'avg'
     ? '周回平均经验（每轮 ' + fmtNum(fmPerRoundAvg(f, f.rows.find(function(r){ return fmRowInfo(r); }) || {})) + '）'
@@ -503,21 +655,53 @@ function fmSelectSword(i, no){
   fmRenderFull();
   toast(no ? '已编入：' + (fmSwordLabel(fmSwordOf(f.rows[i])) || no) : '已清空这个位置');
 }
-/* 调整位置：与相邻位置交换整行配置（锁定位置不参与），一号位默认队长 */
+/* 调整位置：参考刀账置顶 —— ⇈ 一键置顶到一号位、▲▼ 与相邻位置交换整行配置
+   （锁定位置不参与）；一号位默认队长 */
 function fmMoveRow(i, dir){
   const f = fmState();
   if(!f) return;
+  const keys = ['no', 'perRound', 'targetLevel', 'weekExp'];
+  if(dir === 'top'){
+    if(i <= 0) return;
+    for(let k = 0; k <= i; k++){
+      if(f.rows[k] && f.rows[k].locked){ toast('锁定的位置不能置顶调整，请先解锁', true); return; }
+    }
+    const moving = {};
+    keys.forEach(function(k){ moving[k] = f.rows[i][k]; });
+    for(let k = i; k > 0; k--){
+      keys.forEach(function(kk){ f.rows[k][kk] = f.rows[k - 1][kk]; });
+    }
+    keys.forEach(function(kk){ f.rows[0][kk] = moving[kk]; });
+    fmSave();
+    fmRenderFull();
+    toast(moving.no ? '已置顶到一号位，成为队长' : '已置顶到一号位');
+    return;
+  }
   const j = dir === 'up' ? i - 1 : i + 1;
   if(j < 0 || j >= 6) return;
   const a = f.rows[i], b = f.rows[j];
   if(!a || !b) return;
   if(a.locked || b.locked){ toast('锁定的位置不能调整，请先解锁', true); return; }
-  ['no', 'perRound', 'targetLevel', 'weekExp'].forEach(function(k){
+  keys.forEach(function(k){
     const t = a[k]; a[k] = b[k]; b[k] = t;
   });
   fmSave();
   fmRenderFull();
   toast((j === 0 && b.no) ? '已上移到一号位，成为队长' : (dir === 'up' ? '已上移一位' : '已下移一位'));
+}
+function fmDeleteRow(i){
+  const f = fmState();
+  if(!f || !f.rows[i]) return;
+  if(f.rows[i].locked){ toast('该位置已锁定，先点 🔒 解锁再删除', true); return; }
+  const info = fmRowInfo(f.rows[i]);
+  if(!info){ toast('这个位置没有刀剑', true); return; }
+  f.rows[i].no = '';
+  f.rows[i].perRound = 0;
+  f.rows[i].targetLevel = 0;
+  f.rows[i].weekExp = 0;
+  fmSave();
+  fmRenderFull();
+  toast('已删除 ' + FM_POS[i] + '「' + info.label + '」');
 }
 function fmToggleLock(i){
   const f = fmState();
@@ -539,14 +723,36 @@ function fmHandleUpdate(i, key, control, isLive){
     row.perRound = Math.floor(clampNum(control.value, 0, 999999999, 0));
     if(!isLive) control.value = row.perRound;
   }else if(key === 'targetLevel'){
-    /* 目标等级允许为空（0=未设）；输入时实时收紧到 1–199 */
-    if(control.value === ''){
+    /* 目标等级允许为空（0=未设）；不得低于当前等级：输入过程中不打断，
+       失焦/确认时若仍低于当前等级则提示并恢复原值，不保存 */
+    const info = fmRowInfo(row);
+    const raw = String(control.value == null ? '' : control.value).trim();
+    if(raw === ''){
+      if(isLive) return;             /* 等失焦再决定清空，避免输入中途误清 */
       row.targetLevel = 0;
-      if(!isLive) control.value = '';
-    }else{
-      row.targetLevel = Math.floor(clampNum(control.value, 1, 199, 0));
-      if(!isLive) control.value = row.targetLevel > 0 ? row.targetLevel : '';
+      control.value = '';
+      fmSave(); fmCalculate();
+      return;
     }
+    let v = parseInt(raw, 10);
+    if(isNaN(v)){
+      if(!isLive) control.value = row.targetLevel > 0 ? row.targetLevel : '';
+      return;
+    }
+    v = Math.max(1, Math.min(199, v));
+    if(info && v < info.level){
+      if(!isLive){
+        control.classList.add('bad');
+        setTimeout(function(){ control.classList.remove('bad'); }, 1200);
+        toast('目标等级不能低于当前等级 Lv.' + info.level + '，未保存', true, 2800);
+        control.value = row.targetLevel > 0 ? row.targetLevel : '';
+      }
+      return;
+    }
+    row.targetLevel = v;
+    if(!isLive) control.value = v;
+    fmSave(); fmCalculate();
+    return;
   }else if(key === 'weekExp'){
     row.weekExp = Math.floor(clampNum(control.value, 0, RES_MAX, 0));
     if(!isLive) control.value = row.weekExp;
@@ -599,6 +805,11 @@ function bindFormation(){
     const lk = e.target.closest('[data-fmlock]');
     if(lk){
       fmToggleLock(Number(lk.dataset.fmlock));
+      return;
+    }
+    const del = e.target.closest('[data-fmdel]');
+    if(del){
+      if(!del.disabled) fmDeleteRow(Number(del.dataset.fmdel));
       return;
     }
     const sw = e.target.closest('[data-fmsword]');
@@ -723,9 +934,14 @@ function bindFormation(){
     const first = (lead && fmRowInfo(lead)) ? lead : f.rows.find(function(r){ return fmRowInfo(r); });
     if(!first){ toast('还没有编入刀剑', true); return; }
     const cap = first.perRound;
-    f.rows.forEach(function(r){ if(fmRowInfo(r)) r.perRound = cap; });
+    let skipped = 0;
+    f.rows.forEach(function(r){
+      if(!fmRowInfo(r)) return;
+      if(r.locked){ skipped++; return; }
+      r.perRound = cap;
+    });
     fmSave(); fmRenderFull();
-    toast('已把队长的每轮经验同步给已编入的刀剑');
+    toast('已把队长的每轮经验同步给已编入的刀剑' + (skipped ? '（' + skipped + ' 个锁定位置未改）' : ''));
   };
   const syncTarget = document.getElementById('fmSyncTarget');
   if(syncTarget) syncTarget.onclick = function(){
@@ -737,9 +953,20 @@ function bindFormation(){
       : f.rows.find(function(r){ return fmRowInfo(r) && r.targetLevel > 0; });
     if(!srcRow){ toast('请先在一号位（队长）填好目标等级', true); return; }
     const t = srcRow.targetLevel;
-    f.rows.forEach(function(r){ if(fmRowInfo(r)) r.targetLevel = t; });
+    const rowsToSync = [];
+    for(let i = 0; i < f.rows.length; i++){
+      const r = f.rows[i], info = fmRowInfo(r);
+      if(!info || r.locked) continue;
+      if(t < info.level){
+        toast('目标等级 Lv.' + t + ' 低于「' + info.label + '」当前等级 Lv.' + info.level + '，无法同步', true, 2800);
+        return;
+      }
+      rowsToSync.push(r);
+    }
+    rowsToSync.forEach(function(r){ r.targetLevel = t; });
     fmSave(); fmRenderFull();
-    toast('已把队长的目标等级 Lv.' + t + ' 同步给已编入的刀剑');
+    const skipped = f.rows.filter(function(r){ return fmRowInfo(r) && r.locked; }).length;
+    toast('已把队长的目标等级 Lv.' + t + ' 同步给已编入的刀剑' + (skipped ? '（' + skipped + ' 个锁定位置未改）' : ''));
   };
   const exportBtn = document.getElementById('fmExport');
   if(exportBtn) exportBtn.onclick = function(){ fmExportImage(); };
