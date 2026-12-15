@@ -517,6 +517,19 @@ function normCalc(c){
             ticketResId: t.ticketResId ? String(t.ticketResId) : ''
           };
         })(s.ticket),
+        /* 活动 PT：target = 目标总 PT（0 回落到活动设置的总 PT）；recs = 每次记录的 {id, ts, date, pt} */
+        pt: (function(p){
+          p = (p && typeof p === 'object') ? p : {};
+          const recs = (Array.isArray(p.recs) ? p.recs : []).map(function(r){
+            if(!r || typeof r !== 'object') return null;
+            const ts = Number(r.ts) || 0;
+            if(!ts) return null;
+            const ds = String(r.date || '');
+            const date = /^\d{4}-\d{2}-\d{2}$/.test(ds) ? ds : calcDayKey(new Date(ts));
+            return {id: r.id ? String(r.id) : uid(), ts: ts, date: date, pt: clampNum(r.pt, 0, RES_MAX, 0)};
+          }).filter(Boolean).sort(function(a,b){ return a.ts - b.ts; });
+          return {target: clampNum(p.target, 0, RES_MAX, 0), recs: recs};
+        })(s.pt),
         /* 撤销快照：记录最近一次登记的 no/day 和副作用，供完整回退 */
         lastOp: (s.lastOp && typeof s.lastOp === 'object') ? {
           no: clampNum(s.lastOp.no, 0, 99999, 0),
@@ -1201,6 +1214,227 @@ function syncSesResDate(ses){
   if(date && rec.date !== date){ rec.date = date; rec.ts = Date.now(); }
 }
 
+/* =========================================================
+   活动总 PT：记录当前 PT / 时间、每日记录弹窗、目标与每日计划
+   ========================================================= */
+function sesPtRecs(ses){
+  const p = ses && ses.pt;
+  if(!p || !Array.isArray(p.recs)) return [];
+  return p.recs.slice().sort(function(a, b){ return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+}
+function sesPtCurrent(ses){
+  const a = sesPtRecs(ses);
+  return a.length ? (Number(a[a.length - 1].pt) || 0) : 0;
+}
+function sesPtTarget(act, ses){
+  const own = (ses && ses.pt) ? (Number(ses.pt.target) || 0) : 0;
+  if(own > 0) return own;
+  return actTypePtOf((act && act.name) || '');
+}
+function sesPtEnabled(act, ses){
+  if(actTypePtOf((act && act.name) || '') > 0) return true;
+  const p = ses && ses.pt;
+  return !!(p && ((Number(p.target) || 0) > 0 || (Array.isArray(p.recs) && p.recs.length)));
+}
+function ptAddDays(ds, n){
+  const d = new Date(ds + 'T00:00:00');
+  if(isNaN(d.getTime())) return ds;
+  d.setDate(d.getDate() + n);
+  return calcDayKey(d);
+}
+function ptDayDiff(a, b){
+  const da = new Date(a + 'T00:00:00'), db = new Date(b + 'T00:00:00');
+  if(isNaN(da.getTime()) || isNaN(db.getTime())) return 0;
+  return Math.round((db - da) / 86400000);
+}
+/* 参考每日进度：总天数含首尾，配额按「结束前一天」共 totalDays-1 天算；
+   缺口每日需补 = 剩余缺口 / 距结束天数（不含今天，最后一天兜底为 1）。 */
+function ptPlan(act, ses, targetArg){
+  const target = Math.max(0, Number(targetArg) || 0);
+  const sp = sesSpan(ses);
+  const start = sp[0];
+  const end = (ses && ses.end && ses.end >= start) ? ses.end : (sp[1] || start);
+  const totalDays = Math.max(1, ptDayDiff(start, end) + 1);
+  const normDays = Math.max(1, totalDays - 1);
+  const todayKey = calcDayKey();
+  const rawIdx = ptDayDiff(start, todayKey) + 1;
+  const dayIdx = Math.max(0, Math.min(totalDays, rawIdx));
+  const current = sesPtCurrent(ses);
+  const remaining = Math.max(0, target - current);
+  const quota = target > 0 ? Math.ceil(target / normDays) : 0;
+  const daysLeft = Math.max(1, ptDayDiff(todayKey, end));
+  const recovery = remaining > 0 ? Math.ceil(remaining / daysLeft) : 0;
+  const todayTarget = target > 0 ? Math.min(target, quota * Math.max(0, dayIdx)) : 0;
+  const ahead = current - todayTarget;
+  const pct = target > 0 ? Math.min(100, Math.max(0, current / target * 100)) : 0;
+  return {
+    target:target, start:start, end:end, totalDays:totalDays, normDays:normDays,
+    todayKey:todayKey, rawIdx:rawIdx, dayIdx:dayIdx, current:current, remaining:remaining,
+    quota:quota, daysLeft:daysLeft, recovery:recovery, todayTarget:todayTarget,
+    ahead:ahead, pct:pct, started:rawIdx >= 1, ended:rawIdx > totalDays
+  };
+}
+function ptPlanRows(plan){
+  const out = [];
+  if(!plan || plan.target <= 0) return out;
+  const from = Math.max(1, Math.min(plan.totalDays, plan.dayIdx || 1));
+  let prev = Math.max(0, Math.min(plan.target, plan.quota * (from - 1)));
+  for(let i = from; i <= plan.totalDays; i++){
+    const cumulative = Math.min(plan.target, plan.quota * i);
+    const need = Math.max(0, cumulative - prev);
+    out.push({date:ptAddDays(plan.start, i - 1), day:i, need:need, cumulative:cumulative, isToday:i === plan.dayIdx});
+    prev = cumulative;
+  }
+  return out;
+}
+function fmtPtTime(ts){
+  const d = new Date(ts);
+  return calcDayKey(d) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+function calcPtHTML(act, ses){
+  if(!ses || !sesPtEnabled(act, ses)) return '';
+  const closed = !!ses.closed;
+  const recs = sesPtRecs(ses);
+  const latest = recs.length ? recs[recs.length - 1] : null;
+  const target = sesPtTarget(act, ses);
+  const plan = ptPlan(act, ses, target);
+  const pct = plan.pct;
+  const aheadTxt = plan.target > 0 && plan.started
+    ? (plan.ahead >= 0
+        ? '<span class="pt-ahead ok">领先 ' + fmtNum(plan.ahead) + ' PT</span>'
+        : '<span class="pt-ahead lag">落后 ' + fmtNum(-plan.ahead) + ' PT</span>')
+    : '';
+  return '<div class="calc-pt">' +
+    '<div class="calc-pt-head"><span>🎯 活动总 PT</span>' +
+      '<span class="pt-tag">目标 ' + (target ? fmtNum(target) + ' PT' : '未设置') + '</span></div>' +
+    '<div class="calc-pt-now"><span class="pt-now-l">当前累计</span>' +
+      '<b class="pt-now-val">' + fmtNum(plan.current) + '</b>' +
+      '<span class="pt-now-t">/ ' + (target ? fmtNum(target) + ' PT' : '—') + '</span>' +
+      (plan.started ? aheadTxt : '') +
+    '</div>' +
+    '<div class="pt-progress"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+    '<div class="calc-pt-set">' +
+      '<label class="calc-mf"><span>当前 PT</span>' +
+        '<input type="number" id="ptInput" min="0" max="999999999" step="1" ' +
+          'value="' + (latest ? latest.pt : '') + '" placeholder="输入当前总PT"' + (closed ? ' disabled' : '') + '></label>' +
+      (closed ? '' : '<button class="btn primary calc-pt-save" id="btnPtSave">记录 PT</button>') +
+      '<button class="btn calc-pt-log" id="btnPtLog">📅 每日记录 <span class="cnt">' + recs.length + '</span></button>' +
+    '</div>' +
+    '<div class="calc-pt-meta">' +
+      (latest ? '最近记录：' + fmtPtTime(latest.ts) : '还没有记录 PT，填好当前 PT 点「记录 PT」') +
+      (target > 0 && plan.started ? ' · 今日目标 ' + fmtNum(plan.todayTarget) + ' PT' : '') +
+    '</div>' +
+    '</div>';
+}
+function savePtRecord(){
+  const act = curAct(), ses = curSes();
+  if(!ses || ses.closed) return;
+  const inp = $('#ptInput');
+  const raw = inp ? String(inp.value || '').trim() : '';
+  if(raw === '' || !/^\d+$/.test(raw)){ toast('请填写当前 PT 数（非负整数）', true); if(inp) inp.focus(); return; }
+  const pt = clampNum(raw, 0, RES_MAX, 0);
+  if(!ses.pt || typeof ses.pt !== 'object') ses.pt = {target:actTypePtOf((act && act.name) || ''), recs:[]};
+  if(!Array.isArray(ses.pt.recs)) ses.pt.recs = [];
+  const now = new Date();
+  ses.pt.recs.push({id:uid(), ts:now.getTime(), date:calcDayKey(now), pt:pt});
+  ses.pt.recs.sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
+  save(); renderCalc();
+  toast('已记录当前 PT：' + fmtNum(pt) + ' · ' + fmtPtTime(now.getTime()));
+}
+function openPtLogModal(actArg, sesArg){
+  const act = actArg || curAct();
+  const ses = sesArg || curSes();
+  if(!ses) return;
+  const recs = sesPtRecs(ses);
+  const target = sesPtTarget(act, ses);
+  const plan = ptPlan(act, ses, target);
+  const closed = !!ses.closed;
+  const rows = ptPlanRows(plan);
+  const aheadTxt = plan.target > 0 && plan.started
+    ? (plan.ahead >= 0 ? '领先 +' + fmtNum(plan.ahead) : '落后 ' + fmtNum(-plan.ahead)) + ' PT'
+    : (plan.started ? '' : '活动尚未开始');
+  const recRows = recs.slice().reverse().map(function(r, idx){
+    const i = recs.length - 1 - idx;
+    const prev = i > 0 ? recs[i - 1] : null;
+    const delta = prev ? (Number(r.pt) - Number(prev.pt)) : null;
+    const dd = new Date(r.ts);
+    const tm = ('0' + dd.getHours()).slice(-2) + ':' + ('0' + dd.getMinutes()).slice(-2);
+    return '<div class="pt-rec-row">' +
+      '<span class="pt-rec-date">' + esc(r.date) + '<i>' + tm + '</i></span>' +
+      '<span class="pt-rec-pt">' + fmtNum(r.pt) + ' PT</span>' +
+      (delta !== null ? '<span class="pt-rec-delta' + (delta < 0 ? ' down' : '') + '">' + (delta >= 0 ? '+' : '') + fmtNum(delta) + '</span>' : '<span class="pt-rec-delta muted">首条</span>') +
+      (closed ? '' : '<button class="pt-rec-del" data-ptdel="' + esc(r.id) + '" title="删除这条记录">✕</button>') +
+      '</div>';
+  }).join('');
+  const planHTML = rows.length
+    ? '<div class="pt-plan-wrap"><table class="pt-plan-table"><thead><tr><th>日期</th><th>当日需打</th><th>累计目标</th></tr></thead><tbody>' +
+      rows.map(function(r){
+        return '<tr' + (r.isToday ? ' class="today"' : '') + '><td>' + esc(r.date.slice(5).replace('-', '/')) +
+          (r.isToday ? ' <em>今天</em>' : '') + '</td><td>' + fmtNum(r.need) + '</td><td>' + fmtNum(r.cumulative) + '</td></tr>';
+      }).join('') + '</tbody></table></div>'
+    : '<div class="pt-empty">' + (plan.ended ? '活动已结束，没有后续每日计划。' : '先填写目标 PT 数，才能生成接下来每日计划。') + '</div>';
+  const body =
+    '<div class="pt-modal">' +
+      '<div class="pt-card">' +
+        '<div class="pt-range">' + esc(plan.start.replace(/-/g, '/')) + ' ~ ' + esc(plan.end.replace(/-/g, '/')) +
+          ' <span>（' + plan.totalDays + ' 天 · 配额按 ' + plan.normDays + ' 天算）</span>' +
+          (plan.started && !plan.ended ? '<em>今天第 ' + plan.dayIdx + ' 天 · 剩 ' + Math.max(0, plan.totalDays - plan.dayIdx) + ' 天</em>' : '') +
+        '</div>' +
+        '<div class="pt-target-edit">' +
+          '<label class="calc-mf"><span>目标 PT 数</span><input type="number" id="ptTargetIn" min="0" max="999999999" step="1" value="' + (target || '') + '" placeholder="输入目标总PT"></label>' +
+          '<button class="btn primary" id="ptTargetSave">保存目标</button>' +
+        '</div>' +
+        '<div class="pt-metrics">' +
+          '<div class="pt-metric"><span>累计 / 目标</span><b>' + fmtNum(plan.current) + ' <small>/ ' + (target ? fmtNum(target) : '—') + '</small></b><i>' + plan.pct.toFixed(1) + '%</i></div>' +
+          '<div class="pt-metric"><span>固定每日配额</span><b>' + fmtNum(plan.quota) + ' <small>/ 日</small></b><i>共 ' + plan.totalDays + ' 天</i></div>' +
+          '<div class="pt-metric"><span>缺口每日需补</span><b class="' + (plan.recovery > plan.quota && plan.quota ? 'lag' : '') + '">' + fmtNum(plan.recovery) + ' <small>/ 日</small></b><i>还差 ' + fmtNum(plan.remaining) + ' · 剩 ' + plan.daysLeft + ' 天</i></div>' +
+          '<div class="pt-metric"><span>今日目标</span><b>' + fmtNum(plan.todayTarget) + '</b><i class="' + (plan.ahead < 0 ? 'lag' : 'ok') + '">' + esc(aheadTxt) + '</i></div>' +
+        '</div>' +
+        '<div class="pt-progress"><i style="width:' + plan.pct.toFixed(1) + '%"></i></div>' +
+        '<div class="pt-progress-labels"><span>' + esc(plan.start.slice(5).replace('-', '/')) + ' 开始</span><span>今日</span><span>' + esc(plan.end.slice(5).replace('-', '/')) + ' 结束</span></div>' +
+      '</div>' +
+      '<div class="pt-sec-t">📅 接下来每日计划</div>' + planHTML +
+      '<div class="pt-sec-t">🕘 本次活动每日 PT 记录 <span class="cnt">' + recs.length + '</span></div>' +
+      (recRows ? '<div class="pt-rec-list">' + recRows + '</div>' : '<div class="pt-empty">还没有 PT 记录。关闭弹窗后，在活动记录页填当前 PT 点「记录 PT」。</div>') +
+    '</div>';
+  openModal({
+    title: '📅 每日 PT 记录 · ' + ((act && act.name) || '活动'),
+    sub: esc(ses.name) + '　记录每次当前 PT 与时间；可自填目标 PT，按目标计算进度和接下来每日计划。',
+    body: body,
+    actions: [{text:'关闭', cls:'btn', onClick:closeModal}]
+  });
+  const mbody = document.querySelector('#modalRoot .modal-body');
+  if(!mbody) return;
+  const doSaveTarget = function(){
+    const el = mbody.querySelector('#ptTargetIn');
+    const raw = el ? String(el.value || '').trim() : '';
+    if(raw && !/^\d+$/.test(raw)){ toast('目标 PT 请填非负整数', true); if(el) el.focus(); return; }
+    const v = raw === '' ? 0 : clampNum(raw, 0, RES_MAX, 0);
+    if(!ses.pt || typeof ses.pt !== 'object') ses.pt = {target:0, recs:[]};
+    ses.pt.target = v;
+    save(); renderCalc(); closeModal();
+    if(v > 0) openPtLogModal(act, ses);
+    const defPt = actTypePtOf((act && act.name) || '');
+    toast(v > 0 ? '目标 PT 已设为 ' + fmtNum(v)
+      : (defPt > 0 ? '已恢复为活动设置默认目标 ' + fmtNum(defPt) + ' PT' : '已清除目标 PT'));
+  };
+  const saveBtn = mbody.querySelector('#ptTargetSave');
+  if(saveBtn) saveBtn.onclick = doSaveTarget;
+  const tIn = mbody.querySelector('#ptTargetIn');
+  if(tIn) tIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); doSaveTarget(); } });
+  mbody.addEventListener('click', function(e){
+    const del = e.target.closest('[data-ptdel]');
+    if(!del) return;
+    const id = del.getAttribute('data-ptdel');
+    if(!confirm('删除这条 PT 记录？')) return;
+    if(ses.pt && Array.isArray(ses.pt.recs)){
+      ses.pt.recs = ses.pt.recs.filter(function(r){ return String(r.id) !== id; });
+    }
+    save(); renderCalc(); closeModal(); openPtLogModal(act, ses);
+    toast('已删除这条 PT 记录');
+  });
+}
+
 function calcStatsHTML(act, ses){
   if(!act){
     return '<div class="calc-empty">还没有活动 🌸<br>点上面「＋ 新建活动」起一个，比如「秘宝之里」。</div>';
@@ -1214,6 +1448,7 @@ function calcStatsHTML(act, ses){
   let h = '<div class="calc-stats">';
   h += calcSesMetaHTML(act, ses);
   h += calcTicketHTML(act, ses);
+  h += calcPtHTML(act, ses);
   if(closed){
     h += '<div class="calc-closed-bar">🔒 这次活动已于 ' + esc(fmtDate(new Date(ses.closed))) + ' 结束，记录已锁定</div>';
   }
@@ -2155,7 +2390,8 @@ function submitNewRecord(){
   const ses = {id:uid(), name:name.slice(0, 30), created:Date.now(), closed:0,
                start:rawDate, startT:'15:00', end:'', endT:'',
                koban:0, resId:'', daily:{}, firsts:{},
-               ticket:{need:0, price:0, buys:[], ticketResId:''}, lastOp:null};
+               ticket:{need:0, price:0, buys:[], ticketResId:''},
+               pt:{target:actTypePtOf(typeName), recs:[]}, lastOp:null};
   act.sessions.push(ses);
   c.cur = act.id; c.curS = ses.id;
   calcNewOpen = false; calcOpsOpen = false; calcFocus = true;
@@ -2251,7 +2487,8 @@ function calcNewSes(){
         const endT = end ? validHour($('#nsEndT').value) : '';
         const ses = {id:uid(), name:name.slice(0, 30), created:Date.now(), closed:0,
                      start:start, startT:startT, end:end, endT:endT,
-                     koban:0, resId:'', daily:{}, firsts:{}};
+                     koban:0, resId:'', daily:{}, firsts:{},
+                     pt:{target:actTypePtOf(act.name), recs:[]}};
         act.sessions.push(ses);
         c.curS = ses.id;
         save(); closeModal(); renderCalc();
@@ -2694,9 +2931,16 @@ function bindCalc(){
     if(e.target.closest('[data-sesact="stats"]')){ openCalcStats(); return; }
     if(e.target.closest('[data-sesact="edit"]')){ calcEditSes(); return; }
     if(e.target.closest('[data-sesact="koban"]')) syncKobanRes();
+    if(e.target.closest('#btnPtSave')){ savePtRecord(); return; }
+    if(e.target.closest('#btnPtLog')){ openPtLogModal(); return; }
     if(e.target.closest('[data-tkact="buy"]')){ calcBuyTicket(); return; }
     const tkDel = e.target.closest('[data-tkdel]');
     if(tkDel){ calcDelTicket(Number(tkDel.dataset.tkdel)); return; }
+  });
+
+  /* PT 输入框回车直接记录（委托，容器会随 renderCalc 重绘） */
+  $('#calcStats').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && e.target && e.target.id === 'ptInput'){ e.preventDefault(); savePtRecord(); }
   });
 
   /* 聚焦模式顶栏：返回总览 / 撤销一把 */
