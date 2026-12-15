@@ -10,10 +10,10 @@
    - 侧栏「🔄 强制更新」按钮兜底：注销 SW + 删光缓存 + 带时间戳重载。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v111';
-/* build 2026-12-15e 修「强更一直显示正在更新」：前端 forceUpdate 加超时兜底（Promise.race + 定时器，
-   最多 3.2 秒必跳），跳转带 hmforce 参数；SW 见该参数强制走网络拿最新版、不被旧缓存挡。
-   CACHE → v111。 */
+const CACHE = 'honmaru-cache-v112';
+/* build 2026-12-15f 修「强更进去白屏」：旧做法立刻 location.replace 卸载页面、干等整页 860KB 下载。
+   现在强更改为：SW 收到 HM_FORCE_FETCH 后台拉最新版写缓存 → 回执页面 → 页面静默 reload（缓存命中秒开），
+   全程不卸载页面、无白屏；失败/超时才降级到 hmforce 硬跳兜底。CACHE → v112。 */
 /* build 2026-12-10c 图鉴页「升乱舞还需」的快捷按钮去掉「一半 / 清零」，只留「一键喂满」；
    布局三列改单列。CACHE → v106。 */
 /* build 2026-12-10b 修「又慢又卡」：v104 的后台 revalidate 每次打开都下载整页(860KB)做逐字比对，
@@ -97,6 +97,32 @@ self.addEventListener('fetch', function(e){
   if(url.origin !== self.location.origin) return;          /* 云同步等跨域请求一律不插手 */
   if(url.pathname.indexOf(new URL(PAGE, self.location.href).pathname) !== 0) return;
   e.respondWith(serve(req, e));
+});
+
+/* 无白屏强更：页面 postMessage 请求后台更新，SW 拉最新版写进缓存后回执。
+   页面在收到回执前一直显示当前内容（不卸载、不白屏），收到后再静默 reload 即最新版。 */
+self.addEventListener('message', function(e){
+  const d = e.data || {};
+  if(d.type !== 'HM_FORCE_FETCH') return;
+  const clients = self.clients;
+  (async function(){
+    try{
+      const cache = await caches.open(CACHE);
+      const ub = PAGE + (PAGE.indexOf('?') >= 0 ? '&' : '?') + '_swbust=' + Date.now();
+      const res = await fetch(new Request(ub, {cache:'reload'}));   /* 带时间戳绕 CDN 回源 */
+      if(!res || !res.ok || res.type !== 'basic') throw new Error('fetch fail');
+      const fresh = await res.text();
+      await cache.put(PAGE, new Response(fresh, {headers:{'Content-Type':'text/html; charset=utf-8'}}));
+      const m = String(fresh).match(/HONMARU KEEPER V[\d.]+/);
+      const ver = m ? m[0].replace('HONMARU KEEPER ', '') : '';
+      /* changed 交给页面判断：页面用自己正在显示的版本对比 ver，避免"缓存与显示页版本不一致"时误判 */
+      const list = await clients.matchAll({type:'window', includeUncontrolled:true});
+      list.forEach(function(c){ try{ c.postMessage({type:'HM_FORCE_DONE', ver:ver}); }catch(err){} });
+    }catch(err){
+      const list = await clients.matchAll({type:'window', includeUncontrolled:true}).catch(function(){ return []; });
+      list.forEach(function(c){ try{ c.postMessage({type:'HM_FORCE_FAIL'}); }catch(err){} });
+    }
+  })();
 });
 
 async function serve(req){
