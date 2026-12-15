@@ -10,9 +10,10 @@
    - 侧栏「🔄 强制更新」按钮兜底：注销 SW + 删光缓存 + 带时间戳重载。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v110';
-/* build 2026-12-15d 强更后明确反馈：点强更存旧版本到 sessionStorage，重载后对比弹
-   「已更新到 Vx.x，是最新版」/「已是最新版本 Vx.x」；按钮后版本号动态同步页面真实版本。CACHE → v110。 */
+const CACHE = 'honmaru-cache-v111';
+/* build 2026-12-15e 修「强更一直显示正在更新」：前端 forceUpdate 加超时兜底（Promise.race + 定时器，
+   最多 3.2 秒必跳），跳转带 hmforce 参数；SW 见该参数强制走网络拿最新版、不被旧缓存挡。
+   CACHE → v111。 */
 /* build 2026-12-10c 图鉴页「升乱舞还需」的快捷按钮去掉「一半 / 清零」，只留「一键喂满」；
    布局三列改单列。CACHE → v106。 */
 /* build 2026-12-10b 修「又慢又卡」：v104 的后台 revalidate 每次打开都下载整页(860KB)做逐字比对，
@@ -104,6 +105,20 @@ async function serve(req){
   const key = isPage ? PAGE : req;
   let hit = null;
   try{ hit = await cache.match(key, {ignoreSearch:true}); }catch(err){}
+
+  /* 强制更新专用：导航带 hmforce= 参数时，忽略缓存直接走网络拉最新版，并写回缓存。
+     这样即使注销/删缓存那步在手机上卡住没完成，强更也一定能拿到最新页面，不会跳回旧版。 */
+  if(isPage && /[?&]hmforce=/.test(req.url)){
+    try{
+      const res = await fetch(req, {cache:'reload'});
+      if(res && res.ok && res.type === 'basic') cache.put(key, res.clone());
+      return res;
+    }catch(err){
+      if(hit) return hit;
+      return new Response('现在打不开，也没有本地缓存。等网络恢复后再试。',
+        {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
+    }
+  }
 
   /* 纯缓存优先：命中直接返回，零后台下载、零比对——打开就是秒开，不占手机资源。
      更新完全交给 sw.js 版本清单（发版 CACHE +1 → 新 SW 接管 → 静默刷新）和强制更新按钮。 */
