@@ -194,40 +194,33 @@ function formLevelForExp(type, exp){
 function seedForm(){
   const rows = [];
   for(let i = 0; i < 6; i++){
-    rows.push({
-      enabled: i < 2,
-      type: i === 1 ? '太刀' : '短刀',
-      level: i === 1 ? 45 : 40,
-      currentExp: i === 1 ? 8926074 : 3543235,
-      perRound: i === 1 ? 2400 : 3000,
-      targetLevel: i === 1 ? 50 : 45
-    });
+    rows.push({no:'', perRound:0, targetLevel:199, weekExp:0});
   }
-  return {mode:'target', rounds:20, cost:300, budget:10000, rows:rows};
+  return {mode:'target', actKey:'plain', rounds:20, budget:10000,
+          perSource:'manual', weekRounds:0, tab:'calc', rows:rows};
 }
 function normForm(f){
   const def = seedForm();
   if(!f || typeof f !== 'object') return def;
   const out = {
     mode: (f.mode === 'rounds' || f.mode === 'budget') ? f.mode : 'target',
-    rounds: clampNum(f.rounds, 0, 999999, def.rounds),
-    cost: clampNum(f.cost, 0, RES_MAX, def.cost),
-    budget: clampNum(f.budget, 0, RES_MAX, def.budget),
+    actKey: (typeof f.actKey === 'string' && f.actKey.trim()) ? f.actKey.trim().slice(0,120) : 'plain',
+    rounds: Math.floor(clampNum(f.rounds, 0, 999999, def.rounds)),
+    budget: Math.floor(clampNum(f.budget, 0, RES_MAX, def.budget)),
+    perSource: f.perSource === 'avg' ? 'avg' : 'manual',
+    weekRounds: Math.floor(clampNum(f.weekRounds, 0, 999999, 0)),
+    tab: f.tab === 'weekly' ? 'weekly' : 'calc',
     rows: []
   };
   const src = Array.isArray(f.rows) ? f.rows : [];
   for(let i = 0; i < 6; i++){
     const d = def.rows[i], r = (src[i] && typeof src[i] === 'object') ? src[i] : {};
-    const type = FORM_TYPES.indexOf(r.type) >= 0 ? r.type : d.type;
-    const cap = formMaxExp(type);
-    const exp = clampNum(r.currentExp, 0, cap, d.currentExp);
+    const no = (r.no !== undefined && r.no !== null && r.no !== '') ? String(r.no).trim().slice(0,20) : '';
     out.rows.push({
-      enabled: (r.enabled === undefined) ? d.enabled : !!r.enabled,
-      type: type,
-      level: formLevelForExp(type, exp),
-      currentExp: exp,
-      perRound: clampNum(r.perRound, 0, 999999999, d.perRound),
-      targetLevel: clampNum(r.targetLevel, 1, 199, d.targetLevel)
+      no: no,
+      perRound: Math.floor(clampNum(r.perRound, 0, 999999999, d.perRound)),
+      targetLevel: Math.floor(clampNum(r.targetLevel, 1, 199, d.targetLevel)),
+      weekExp: Math.floor(clampNum(r.weekExp, 0, RES_MAX, 0))
     });
   }
   return out;
