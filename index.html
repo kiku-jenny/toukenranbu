@@ -2456,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.90</div>
+        <div class="brand-sub">HONMARU KEEPER V3.91</div>
       </div>
     </div>
 
@@ -2472,7 +2472,7 @@
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
-      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.90</span></button>
+      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.91</span></button>
     </div>
 
     <div class="theme-box">
@@ -13714,6 +13714,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.91 强更后明确提示更新结果',
+     '<p>点「🔄 强制更新」后，现在会先显示「⏳ 正在检测更新…」，重载完成时给你一条明确反馈：<b>版本变了</b>提示「✅ 已更新到 Vx.x，是最新版」，<b>本来就是最新</b>提示「✅ 已是最新版本 Vx.x」。按钮后面显示的版本号也会自动跟当前页面保持一致，不再停留在旧数字。</p>',
+     '2026.12'],
     ['V3.90 修「强制更新没用」· 关掉重开不再变回旧版',
      '<p>修掉一个隐蔽 bug：以前点「🔄 强制更新」当时看着是新版，但<b>关掉重开又变回旧版</b>。原因是新版本安装时，预缓存走的还是固定地址，可能把 CDN 上没刷新的旧页面又存回本地。<br>现在预缓存会<b>带时间戳绕过 CDN</b>，存进去的一定是源站最新版——强更一次就到位，重开也不会回退。数据照旧不受影响。</p>',
      '2026.12'],
@@ -15192,13 +15195,43 @@ function initPetals(){
 /* ---------- 强制更新：手动兜底，绕开 SW 自动更新链卡住的情况 ----------
    做法：注销本域所有 SW → 删掉本域所有 Cache Storage → 带时间戳跳回页面（绕过 HTTP/CDN 缓存）。
    localStorage 里的数据不动，账号 / 刀账 / 日志全保留。 */
+/* ---------- 强制更新结果提示 ----------
+   点强更时把当前版本带时间戳存进 sessionStorage；重载后对比：
+   版本变了 → 「已更新到 Vx.x，是最新版」；没变 → 「已是最新版本 Vx.x」。
+   同时把按钮后的版本号同步成页面真实版本，避免静态文本显示成旧值。 */
+const HM_VER_KEY = 'hm_force_from';
+function hmCurVer(){
+  const el = document.querySelector('.brand-sub');
+  const m = el && String(el.textContent).match(/V\d+\.\d+/);
+  return m ? m[0] : '';
+}
+function reportForceUpdate(){
+  let raw = null;
+  try{ raw = sessionStorage.getItem(HM_VER_KEY); }catch(e){}
+  try{ sessionStorage.removeItem(HM_VER_KEY); }catch(e){}
+  const cur = hmCurVer();
+  const tag = document.getElementById('curVerTag');
+  if(tag && cur) tag.textContent = cur;             /* 按钮后的数字始终跟页面一致 */
+  if(!raw) return;
+  let from = '';
+  try{ const o = JSON.parse(raw); if(Date.now() - o.t < 60000) from = o.v || ''; }
+  catch(e){ from = raw; }                            /* 兼容旧格式 */
+  if(!from) return;                                  /* 超过 60 秒的陈旧标记忽略，避免误报 */
+  setTimeout(function(){
+    if(from !== cur && cur) toast('✅ 已更新到 ' + cur + '，是最新版', false, 4200);
+    else toast('✅ 已是最新版本 ' + (cur || 'V3.91'), false, 3200);
+  }, 450);
+}
+window.addEventListener('load', reportForceUpdate);
+
 function forceUpdate(){
+  try{ sessionStorage.setItem(HM_VER_KEY, JSON.stringify({v: hmCurVer(), t: Date.now()})); }catch(e){}
   if(!('serviceWorker' in navigator) && !('caches' in window)){
     location.replace(location.pathname + '?v=' + Date.now());
     return;
   }
   const btn = document.getElementById('btnForceUpdate');
-  if(btn){ btn.textContent = '⏳ 正在更新…'; btn.disabled = true; }
+  if(btn){ btn.textContent = '⏳ 正在检测更新…'; btn.disabled = true; }
   const jobs = [];
   if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
     jobs.push(navigator.serviceWorker.getRegistrations().then(function(regs){
