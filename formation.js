@@ -428,7 +428,7 @@ function fmCompute(){
 function fmNoteText(res){
   const f = res.f, tk = res.tk;
   if(res.error) return '⚠ ' + res.error;
-  const src = f.perSource === 'avg' ? '当前每轮经验按「周回平均经验」计算。' : '';
+  const src = f.perSource === 'avg' ? '当前每轮经验按「获取周回平均值」计算。' : '';
   if(f.mode === 'budget'){
     return '活动 ' + tk.start.slice(5).replace('-', '/') + '–' + tk.end.slice(5).replace('-', '/') +
       '：免费门票 ' + fmtNum(tk.free) + ' 张 + 预算可购 ' + fmtNum(tk.budgetPaid) + ' 张（' +
@@ -512,7 +512,7 @@ function fmRenderRows(){
       '</div>' +
       '<label class="fm-cell fm-per"><span>每轮经验' + (srcAvg ? '（周回平均）' : '') + '</span>' +
         '<input data-fmf="perRound" type="number" min="0" step="1" value="' + perVal + '"' +
-        (srcAvg ? ' readonly title="当前按周回平均经验计算，去「周回统计」标签修改"' : '') +
+        (srcAvg ? ' readonly title="当前按「获取周回平均值」计算，去「周回统计」标签填圈数与本刀增加经验"' : '') +
         ((fmEditing && info && !locked) ? '' : ' disabled') + ' inputmode="numeric"></label>' +
       '<label class="fm-cell fm-target"' + (mode === 'target' ? '' : ' hidden') + '><span>目标等级</span>' +
         '<input data-fmf="targetLevel" type="number" min="1" max="199" step="1" placeholder="未设" value="' +
@@ -572,6 +572,8 @@ function fmSyncParams(){
   if(wrEl){ wrEl.value = f.weekRounds; wrEl.disabled = !fmEditing; }
   const psEl = document.getElementById('fmPerSource');
   if(psEl){ psEl.value = f.perSource; psEl.disabled = !fmEditing; }
+  const pscEl = document.getElementById('fmPerSourceCalc');
+  if(pscEl){ pscEl.value = f.perSource; pscEl.disabled = !fmEditing; }
   fmSyncEditUI();
 }
 function fmRenderWeekRows(){
@@ -595,7 +597,7 @@ function fmRenderWeekRows(){
           '<input data-fmw="weekExp" type="number" min="0" step="1" value="' + (r.weekExp > 0 ? r.weekExp : '') + '" placeholder="0" inputmode="numeric"' + ((!fmEditing || r.locked) ? ' disabled' : '') + '></label>' +
         '<label class="fm-cell"><span>每轮经验' + (srcAvg ? '（周回平均）' : '（手动）') + '</span>' +
           '<input data-fmw="perRound" type="number" min="0" step="1" value="' + perVal + '"' +
-          (srcAvg ? ' readonly title="当前按周回平均经验计算，可在上方切换为手动填入"' : '') +
+          (srcAvg ? ' readonly title="当前按「获取周回平均值」计算，可在上方「每轮经验」切换为手动填入"' : '') +
           ((!fmEditing || r.locked || srcAvg) ? ' disabled' : '') + ' inputmode="numeric"></label>' +
         '<div class="fm-wavg"><span>每轮平均经验</span><b data-fwavg="' + i + '">—</b></div>' +
         fmResultHtml() +
@@ -615,8 +617,10 @@ function fmPaintRes(el, r){
   const barEl = el.querySelector('[data-fmres="bar"]');
   const etaEl = el.querySelector('[data-fmeta]');
   if(etaEl){
-    etaEl.textContent = fmEtaText(r && r.eta, false);
-    etaEl.title = fmEtaText(r && r.eta, true);
+    /* showEta=false（按出阵轮次 / 按小判预算）时不显示预计达成日期 */
+    const showEta = !(r && r.showEta === false);
+    etaEl.textContent = showEta ? fmEtaText(r && r.eta, false) : '';
+    etaEl.title = showEta ? fmEtaText(r && r.eta, true) : '';
   }
   if(!r || !r.res){
     if(lvEl) lvEl.textContent = '—';
@@ -631,8 +635,7 @@ function fmPaintRes(el, r){
   if(dlEl) dlEl.textContent = rr.delta;
   if(exEl) exEl.textContent = fmtNum(rr.finalExp);
   if(pcEl){
-    pcEl.textContent = rr.finalLevel >= 199 ? 'MAX'
-      : (rr.pctKind === 'target' ? (rr.pct >= 100 ? '目标达成' : rr.pct + '%') : rr.pct + '%');
+    pcEl.textContent = rr.finalLevel >= 199 ? 'MAX' : rr.pct + '%';
     pcEl.title = rr.pctKind === 'target' ? '目标等级进度' : '距下一级的进度';
   }
   if(barEl) barEl.style.width = rr.pct + '%';
@@ -660,7 +663,8 @@ function fmCalculate(){
       el.classList.toggle('is-error', !!res.error);
       const pIn = el.querySelector('[data-fmf="perRound"]');
       if(pIn && f.perSource === 'avg') pIn.value = Math.round(fmEffectivePerRound(f, row) * 100) / 100;
-      fmPaintRes(el, res.rows[i]);
+      const paintR = res.rows[i] ? Object.assign({}, res.rows[i], {showEta: f.mode === 'target'}) : null;
+      fmPaintRes(el, paintR);
     });
   }
   /* 周回统计标签：按「周回圈数」和每把刀本次增加的经验（或手动每轮经验）算周回后的等级 / 经验 / 进度 */
@@ -683,14 +687,16 @@ function fmCalculate(){
   const wOut = document.getElementById('fmWeekOut');
   if(wOut) wOut.textContent = fmtNum(wr) + ' 圈';
   const overall = fmOverallEta(res);
+  const totEtaWrap = document.getElementById('fmTotEtaWrap');
+  if(totEtaWrap) totEtaWrap.hidden = f.mode !== 'target';
   const totEta = document.getElementById('fmTotEta');
   if(totEta){ totEta.textContent = overall.text; totEta.title = overall.title || overall.text; }
   const weekEta = document.getElementById('fmWeekEta');
   if(weekEta){ weekEta.textContent = overall.text; weekEta.title = overall.title || overall.text; }
   const wSrc = document.getElementById('fmWeekSrc');
   if(wSrc) wSrc.textContent = f.perSource === 'avg'
-    ? '周回平均经验（每轮 ' + fmtNum(fmPerRoundAvg(f, f.rows.find(function(r){ return fmRowInfo(r); }) || {})) + '）'
-    : '手动填入每轮经验';
+    ? '获取周回平均值（每轮 ' + fmtNum(fmPerRoundAvg(f, f.rows.find(function(r){ return fmRowInfo(r); }) || {})) + '）'
+    : '手动填入';
 }
 function fmRenderFull(){
   fmRenderRows();
@@ -975,13 +981,17 @@ function bindFormation(){
     f.actKey = actEl.value || 'plain';
     fmSave(); fmRenderFull();
   });
-  const perSrc = document.getElementById('fmPerSource');
-  if(perSrc) perSrc.addEventListener('change', function(){
+  const setPerSource = function(v){
+    if(!fmEditing) return;
     const f = fmState();
     if(!f) return;
-    f.perSource = perSrc.value === 'avg' ? 'avg' : 'manual';
+    f.perSource = v === 'avg' ? 'avg' : 'manual';
     fmSave(); fmRenderFull();
-  });
+  };
+  const perSrc = document.getElementById('fmPerSource');
+  if(perSrc) perSrc.addEventListener('change', function(){ setPerSource(perSrc.value); });
+  const perSrcCalc = document.getElementById('fmPerSourceCalc');
+  if(perSrcCalc) perSrcCalc.addEventListener('change', function(){ setPerSource(perSrcCalc.value); });
   const weekRounds = document.getElementById('fmWeekRounds');
   if(weekRounds){
     const apply = function(live){
