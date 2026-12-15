@@ -615,6 +615,19 @@
   }
   .fm-tab:hover{border-color:var(--line-strong);color:var(--accent-deep);}
   .fm-tab.on{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700;box-shadow:0 3px 10px -5px var(--accent);}
+  .fm-editbar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    margin:0 0 12px;padding:9px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-2);
+    transition:.16s;
+  }
+  .fm-editbar.on{border-style:solid;border-color:var(--accent);background:var(--tint-b);}
+  .fm-edit-tag{font-size:11.5px;color:var(--sub);line-height:1.5;}
+  .fm-editbar.on .fm-edit-tag{color:var(--accent-deep);font-weight:700;}
+  .fm-edit-btns{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-left:auto;}
+  .fm-edit-btns .btn{padding:6px 14px;font-size:11.5px;}
+  #fmEditBar .btn[hidden]{display:none;}
+  .fm-readonly .fm-cell input:disabled,.fm-readonly .fm-sw-clear:disabled{opacity:.72;background:var(--surface-2);color:var(--sub);cursor:default;}
+  .fm-tools .btn:disabled,.fm-param-btns .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
   .fm-params{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:12px;background:var(--surface-2);}
   .fm-p{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--muted);min-width:110px;}
   .fm-p input,.fm-p select{width:120px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-size:12.5px;font-family:ui-monospace,Menlo,monospace;outline:none;}
