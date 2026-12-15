@@ -18,7 +18,7 @@
 </script>
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
-<link rel="stylesheet" href="app.css?h=b99548f65a">
+<link rel="stylesheet" href="app.css?h=19b3d34024">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -32,24 +32,24 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.98</div>
+        <div class="brand-sub">HONMARU KEEPER V3.99</div>
       </div>
     </div>
 
     <nav class="menu">
-      <button class="menu-item active" data-tab="catalog"><i>📖</i>刀剑图鉴<span class="menu-count" id="menuCount">0/0</span></button>
-      <button class="menu-item" data-tab="daily"><i>📊</i>每日统计</button>
-      <button class="menu-item" data-tab="training"><i>🎯</i>练级进度</button>
+      <button class="menu-item active" data-tab="catalog"><i>📖</i>刀账<span class="menu-count" id="menuCount">0/0</span></button>
+      <button class="menu-item" data-tab="formation"><i>⚔️</i>编队进度</button>
       <button class="menu-item" data-tab="resources"><i>🪵</i>资源记录</button>
       <button class="menu-item" data-tab="records"><i>🎪</i>活动记录</button>
+      <button class="menu-item" data-tab="training"><i>🎓</i>毕业统计</button>
+      <button class="menu-item" data-tab="daily"><i>📊</i>每日统计</button>
       <button class="menu-item" data-tab="actset"><i>⚙️</i>活动设置</button>
       <button class="menu-item" data-tab="logs"><i>📝</i>变动记录<span class="menu-count" id="menuLogCount">0</span></button>
     </nav>
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
-      <button class="ghost-btn" id="btnPullCache" title="从本机上次自动保存的快照里秒恢复刀帐数据，不用等云端">⚡ 拉取本机缓存</button>
-      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.96</span></button>
+      <button class="ghost-btn" id="btnForceUpdate" title="检查并更新到最新版（数据不会丢）">🔄 检查更新</button>
     </div>
 
     <div class="theme-box">
@@ -87,7 +87,7 @@
   <main class="main">
     <header class="page-head">
       <div>
-        <h1 id="pageTitle">刀剑<span>图鉴库</span></h1>
+        <h1 id="pageTitle"><span>刀</span>账</h1>
         <p class="page-sub" id="pageSub" title="点这里修改本丸名">日服 · 本丸一号</p>
       </div>
       <div class="date-chip" id="todayChip"></div>
@@ -235,6 +235,42 @@
       <div class="empty" id="emptyState" hidden></div>
     </section>
 
+    <!-- ========== 编队进度 ========== -->
+    <section id="viewFormation" class="view" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>⚔️ 编队进度 · 极化经验推演</h2>
+          <p>六振刀剑的等级跃升、累计经验、出阵轮次与小判换算。枪、薙刀沿用胁差经验；剑沿用大太刀经验。进度条表示练完后「当前等级 → 下一级」的经验进度。</p>
+        </div>
+        <div class="fm-modes" id="fmModes" role="group" aria-label="推演方式">
+          <button class="fm-mode on" data-fmmode="target">按目标等级</button>
+          <button class="fm-mode" data-fmmode="rounds">按出阵轮次</button>
+          <button class="fm-mode" data-fmmode="budget">按小判预算</button>
+        </div>
+        <div class="fm-params">
+          <label class="fm-p" data-fmp="rounds"><span>出阵轮次</span><input class="input" id="fmRounds" type="number" min="0" step="1" value="20" inputmode="numeric"></label>
+          <label class="fm-p"><span>每轮小判</span><input class="input" id="fmCost" type="number" min="0" step="1" value="300" inputmode="numeric"></label>
+          <label class="fm-p" data-fmp="budget"><span>小判预算</span><input class="input" id="fmBudget" type="number" min="0" step="1" value="10000" inputmode="numeric"></label>
+          <div class="fm-param-btns">
+            <button class="btn primary" id="fmCalc">开始推演</button>
+            <button class="btn" id="fmReset">重置</button>
+          </div>
+        </div>
+        <div class="fm-tools">
+          <span class="fm-active" id="fmActive">已编入 2 / 6 振</span>
+          <button class="btn" id="fmEnableAll">全员编入</button>
+          <button class="btn" id="fmSyncPer" title="把一号位（队长）的每轮经验同步给所有已编入的刀">同步队长每轮经验</button>
+        </div>
+        <div class="fm-rows" id="fmRows"></div>
+        <div class="fm-total">
+          <div class="fm-total-i"><span>总轮次</span><b id="fmTotRounds">0</b></div>
+          <div class="fm-total-i"><span>预计总小判</span><b id="fmTotKoban">0</b></div>
+          <button class="btn" id="fmExport">🖼 导出图片</button>
+        </div>
+        <p class="fm-note" id="fmNote">经验数据与刀帐一致；计算内容保存在当前账号里，随云同步一起走。</p>
+      </div>
+    </section>
+
     <!-- ========== 资源 ========== -->
     <!-- ========== 变动记录 ========== -->
     <section id="viewLogs" class="view" hidden>
@@ -356,21 +392,7 @@
       </div>
     </section>
 
-    <!-- ========== 练级进度 ========== -->
-    <section id="viewTraining" class="view" hidden>
-      <div class="panel">
-        <div class="panel-head">
-          <h2>🎯 练级进度 · 各刀种极199进度</h2>
-          <p>先看总进度，再按刀种看 <b>极199 / 极100</b>。经验折算达标即算，<b>未极化但经验够的刀也计入</b>。点数字看具体刀，可排序、翻页（只看不改）。</p>
-          <div class="tr-mode" id="trMode">
-            <button class="tr-mode-btn active" data-mode="tpl">刀账总数（模板）</button>
-            <button class="tr-mode-btn" data-mode="all">刀账总数（含多号机）</button>
-          </div>
-          <p class="tr-intro" id="trIntro"></p>
-        </div>
-        <div class="tr-grid" id="trGrid"></div>
-      </div>
-    </section>
+
 
     <section id="viewResources" class="view" hidden>
       <div class="res-grid" id="resStats"></div>
@@ -560,6 +582,22 @@
       </div>
     </section>
 
+    <!-- ========== 毕业统计 ========== -->
+    <section id="viewTraining" class="view" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>🎓 毕业统计 · 各刀种极199进度</h2>
+          <p>先看总进度，再按刀种看 <b>极199 / 极100</b>。经验折算达标即算，<b>未极化但经验够的刀也计入</b>。点数字看具体刀，可排序、翻页（只看不改）。</p>
+          <div class="tr-mode" id="trMode">
+            <button class="tr-mode-btn active" data-mode="tpl">刀账总数（模板）</button>
+            <button class="tr-mode-btn" data-mode="all">刀账总数（含多号机）</button>
+          </div>
+          <p class="tr-intro" id="trIntro"></p>
+        </div>
+        <div class="tr-grid" id="trGrid"></div>
+      </div>
+    </section>
+
     <!-- ========== 活动设置 ========== -->
     <section id="viewActSet" class="view" hidden>
       <div class="panel">
@@ -588,7 +626,6 @@
   <i class="cl-spin"></i>
   <span id="cloudLoadText">正在从云端恢复你的刀帐数据…</span>
   <span class="cl-sec" id="cloudLoadSec">0s</span>
-  <button class="cl-restore" id="clRestore" style="display:none;">⚡ 从本机缓存恢复</button>
 </div>
 <div class="upd-bar" id="updBar" role="status" aria-live="polite">
   <span id="updMsg">发现新版本</span>
@@ -612,13 +649,14 @@
 
 
 <script src="data.js?h=59f5eb9a74"></script>
-<script src="core.js?h=71d919810b"></script>
+<script src="core.js?h=f0c2043a46"></script>
 <script src="catalog.js?h=e4db919ebd"></script>
 <script src="stats.js?h=b197c5c537"></script>
-<script src="activity.js?h=0e4074d3e9"></script>
-<script src="cloud.js?h=5e25fcf10c"></script>
-<script src="notice.js?h=2524cfa568"></script>
-<script src="boot.js?h=e9f387f5bc"></script>
+<script src="formation.js?h=d0499d8b5c"></script>
+<script src="activity.js?h=10e176d4d3"></script>
+<script src="cloud.js?h=adc833e9ae"></script>
+<script src="notice.js?h=ced26f4bd8"></script>
+<script src="boot.js?h=7b88c137e8"></script>
 
 </body>
 </html>
