@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=d0818b6bb7">
-  <link rel="stylesheet" href="calc.css?h=59fcd9c665">
+  <link rel="stylesheet" href="calc.css?h=3f6440cdf6">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.104</div>
+        <div class="brand-sub">HONMARU KEEPER V3.105</div>
       </div>
     </div>
 
@@ -241,7 +241,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位。选活动后每轮小判自动读活动设置的门票单价，并按活动起止日期算每日免费门票（开始当天到结束前一天每天 6 张，结束当天 3 张）与预算可购门票；普图不需要门票。</p>
+          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长，位置可上移 / 下移调整，也可点 🔒 锁定防误改。目标等级添加后默认为空，可在每行单独填写，或填好一号位后同步给全队。选活动后每轮小判自动读活动设置的门票单价，并按活动起止日期算每日免费门票（开始当天到结束前一天每天 6 张，结束当天 3 张）与预算可购门票；普图不需要门票。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -268,6 +268,7 @@
           <div class="fm-tools">
             <span class="fm-active" id="fmActive">已编入 0 / 6 振</span>
             <button class="btn" id="fmSyncPer" title="把一号位（队长）的每轮经验同步给所有已编入的刀">同步队长每轮经验</button>
+            <button class="btn" id="fmSyncTarget" title="把一号位（队长）的目标等级同步给所有已编入的刀">同步队长目标等级</button>
           </div>
           <div class="fm-rows" id="fmRows"></div>
           <div class="fm-total">
@@ -286,10 +287,10 @@
                 <option value="avg">周回平均经验</option>
               </select></label>
           </div>
-          <p class="fm-week-tip">按当前编队里已选中的刀剑统计：填入这次周回了几圈、每把刀各增加了多少经验，自动算出每轮平均经验；按上面选择的方式显示练完后进度，主标签推演也会跟随这个选择。</p>
+          <p class="fm-week-tip">按当前编队里已选中的刀剑统计：填入这次周回了几圈、每把刀各增加了多少经验，自动算出每轮平均经验；按上面选择的方式（手动填入的每轮经验 / 周回平均经验）计算「周回圈数」后的等级、累计经验与进度。</p>
           <div class="fm-week-list" id="fmWeekRows"></div>
           <div class="fm-week-foot">
-            <span>当前推演总轮次 <b id="fmWeekOut">—</b></span>
+            <span>周回圈数 <b id="fmWeekOut">—</b></span>
             <span>显示依据 <b id="fmWeekSrc">手动填入每轮经验</b></span>
           </div>
         </div>
@@ -678,13 +679,13 @@
 
 
 <script src="data.js?h=59f5eb9a74"></script>
-<script src="core.js?h=2b1749e2c5"></script>
+<script src="core.js?h=5a41df54f1"></script>
 <script src="catalog.js?h=e4db919ebd"></script>
 <script src="stats.js?h=b197c5c537"></script>
-<script src="formation.js?h=54aeeb760f"></script>
+<script src="formation.js?h=5dd43be6ff"></script>
 <script src="activity.js?h=6f4659bf85"></script>
 <script src="cloud.js?h=adc833e9ae"></script>
-<script src="notice.js?h=623a6ad20e"></script>
+<script src="notice.js?h=74836d37bd"></script>
 <script src="boot.js?h=9b6ddee5bf"></script>
 
 </body>
