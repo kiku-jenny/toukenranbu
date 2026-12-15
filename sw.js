@@ -12,7 +12,8 @@
    - 强更按钮：页面 postMessage → SW 后台按同样方式拉新页面+新资源，回执进度，完成后由用户点刷新。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v124';
+const CACHE = 'honmaru-cache-v125';
+/* build 2026-12-16i V3.105 编队进度：位置锁定/调整（一号位队长）、目标等级默认空可单独/同步设置、周回统计按周回圈数算结果并补全输入项（CACHE v125）。 */
 /* build 2026-12-16h V3.104 修更新后仍提示「刷新即用」：SW 换代时先比对缓存页面版本与当前页面版本，
    一致就不再弹刷新提示；新增 HM_VER_QUERY 查询缓存页面版本（CACHE v124）。 */
 /* build 2026-12-15k 页面拆分：index.html 906KB → 33KB 壳 + app.css + 8 个 JS 模块（data/core/catalog/
