@@ -12,11 +12,12 @@
    - 强更按钮：页面 postMessage → SW 后台按同样方式拉新页面+新资源，回执进度，完成后由用户点刷新。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v120';
+const CACHE = 'honmaru-cache-v121';
 /* build 2026-12-15k 页面拆分：index.html 906KB → 33KB 壳 + app.css + 8 个 JS 模块（data/core/catalog/
    stats/activity/cloud/notice/boot），引用带内容哈希 ?h=。
    SW 支持多资源：未变文件按 URL 精确复用旧缓存（零下载），只下改动的模块；全部就绪才切换，失败保留旧缓存。
    CACHE → v117。 */
+/* build 2026-12-16e V3.101 更新提速：公告数据 notice-data.js 按需加载 + 活动样式拆 calc.css；更新包更小。 */
 /* build 2026-12-16d 活动记录删除/改活动类型 + 新建可设结束时间（CACHE v120，V3.100）。 */
 /* build 2026-12-16c 新功能（毕业统计/编队进度/活动PT）+ 版本 v119；新增 formation.js 模块。 */
 /* build 2026-12-16b 空数据云端恢复提速：preconnect + 云端副本秒显 + 空账号口径修正（CACHE v118）。 */
@@ -66,6 +67,7 @@ async function pruneCache(c, assets){
     (assets || []).forEach(function(u){ keep[u] = 1; });
     const all = await c.keys();
     for(const r of all){
+      if(r.url.indexOf('notice-data.js') >= 0) continue;   /* 公告是按需加载的运行时资源，不随版本清理 */
       if(!keep[r.url]) await c.delete(r);
     }
   }catch(e){}
