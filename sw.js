@@ -10,7 +10,14 @@
    - 侧栏「🔄 强制更新」按钮兜底：注销 SW + 删光缓存 + 带时间戳重载。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v115';
+const CACHE = 'honmaru-cache-v116';
+/* build 2026-12-15j 修「越更新越慢 / 更新后加载不进去」：
+   根源——页面单文件已 906KB，每次发版 CACHE+1，新 SW 安装走 cache:'reload' 绕 CDN 回源重下整页，
+   慢线路要十几秒；旧逻辑里一旦这次拉取失败/超时，新缓存是空的、activate 又把旧缓存删了 →
+   下次打开只能走网络干等整页，看起来像"加载不进去"。
+   修法：install 先把任意旧缓存里的页面继承到新 CACHE 做兜底（保证马上就有页面秒开），
+   拉新版加 12s 超时且不阻塞兜底；activate 只有确认新 CACHE 里有页面才删旧缓存。
+   这样更新永不让你打不开、不干等；新版拉好由页面提示「刷新即用」。CACHE → v116。 */
 /* build 2026-12-15i 「⚡ 拉取本机缓存」：侧栏加显眼入口，空账号启动时提示条挂「从本机缓存恢复」
    按钮——本机自动快照（云端覆盖/数据骤减/清空前留底，最多4份）有的话秒恢复，不必干等慢云端。
    恢复前二次确认+覆盖前留底+不自动上传，数据更安全。CACHE → v115。 */
@@ -74,29 +81,51 @@ const CACHE = 'honmaru-cache-v115';
 const PAGE = './';
 
 self.addEventListener('install', function(e){
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(function(c){
-        /* 关键：预缓存必须带时间戳绕过 CDN 边缘缓存，否则发版/强制更新后，
-           新 SW 会把 CDN 里还没刷新的旧页面缓存下来 → 关掉重开又变回旧版（"强制更新没用"）。
-           请求带随机参数回源拿最新版，再以固定 key PAGE 存入，供后续缓存命中。 */
-        const ub = PAGE + (PAGE.indexOf('?') >= 0 ? '&' : '?') + '_swbust=' + Date.now();
-        return fetch(new Request(ub, {cache:'reload'}))
-          .then(function(res){
-            if(res && res.ok && res.type === 'basic') return c.put(PAGE, res.clone());
-          })
-          .catch(function(){});   /* 装的时候没网：不预缓存，下次导航请求自会补上 */
-      })
-      .then(function(){ return self.skipWaiting(); })
-  );
+  e.waitUntil((async function(){
+    const c = await caches.open(CACHE);
+    /* ① 先把现有任意旧缓存里的页面继承过来当兜底：安装新 SW 时立刻就有可用页面，
+       不依赖这次回源拉整页成功。慢网/回源失败时，用户打开照样秒开、不会白屏干等。 */
+    try{
+      const keys = await caches.keys();
+      for(const k of keys){
+        if(k === CACHE) continue;
+        const old = await (await caches.open(k)).match(PAGE, {ignoreSearch:true});
+        if(old){ await c.put(PAGE, old.clone()); break; }
+      }
+    }catch(err){}
+    /* ② 再尝试带时间戳绕 CDN 回源拉最新版覆盖（"更新了却还是旧版"的根治）。
+       给 12 秒超时：慢线路拉不完也不卡住安装，保留①继承的旧页面先用着。 */
+    try{
+      const ub = PAGE + (PAGE.indexOf('?') >= 0 ? '&' : '?') + '_swbust=' + Date.now();
+      const ctl = ('AbortController' in self) ? new AbortController() : null;
+      const timer = ctl ? setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 12000) : null;
+      let res;
+      try{ res = await fetch(new Request(ub, {cache:'reload', signal: ctl ? ctl.signal : undefined})); }
+      finally{ if(timer) clearTimeout(timer); }
+      if(res && res.ok && res.type === 'basic') await c.put(PAGE, res.clone());
+    }catch(err){}
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', function(e){
-  e.waitUntil(
-    caches.keys()
-      .then(function(keys){ return Promise.all(keys.map(function(k){ return k === CACHE ? null : caches.delete(k); })); })
-      .then(function(){ return self.clients.claim(); })
-  );
+  e.waitUntil((async function(){
+    /* 只有确认新 CACHE 里确实有页面了，才清理旧缓存。
+       若 install 时继承+回源都失败（极低概率：既没旧缓存也没网），宁可留着旧缓存，
+       也绝不把缓存删空——否则用户下次打开就得走网络干等整页。 */
+    let hasPage = false;
+    try{
+      const c = await caches.open(CACHE);
+      hasPage = !!(await c.match(PAGE, {ignoreSearch:true}));
+    }catch(err){}
+    if(hasPage){
+      try{
+        const keys = await caches.keys();
+        await Promise.all(keys.map(function(k){ return k === CACHE ? null : caches.delete(k); }));
+      }catch(err){}
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', function(e){
