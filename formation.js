@@ -16,10 +16,11 @@ function fmState(){
   const d = curData();
   if(!d) return null;
   const old = d.form;
-  if(!old || !Array.isArray(old.rows) || old.rows.length !== 6 ||
+  if(!old || old.v !== 2 || !Array.isArray(old.rows) || old.rows.length !== 6 ||
      old.actKey === undefined || old.perSource === undefined ||
      old.weekRounds === undefined || old.tab === undefined ||
-     old.rows.some(function(r){ return !r || r.no === undefined || r.weekExp === undefined; })){
+     old.rows.some(function(r){ return !r || r.no === undefined || r.weekExp === undefined ||
+       r.targetLevel === undefined || r.locked === undefined; })){
     d.form = normForm(old);
   }
   const f = d.form;
@@ -164,20 +165,24 @@ function fmCompute(){
       teamRounds = tk.free + tk.budgetPaid;
     }
   }else{
-    const req = enabledIdx.map(function(i){
-      const row = f.rows[i], ri = infos[i];
-      const goal = formExpForLevel(ri.type, row.targetLevel);
-      if(ri.exp >= goal) return 0;
-      const per = fmEffectivePerRound(f, row);
-      if(per <= 0) return Infinity;
-      return Math.ceil((goal - ri.exp) / per);
-    });
-    if(req.some(function(v){ return v === Infinity; })){
-      error = f.perSource === 'avg'
-        ? '周回圈数未填或增加经验为 0，无法按周回平均经验达成目标。'
-        : '存在每轮经验为 0 且尚未达到目标等级的刀剑，无法达成目标。';
-    }else{
-      teamRounds = req.length ? Math.max.apply(null, req) : 0;
+    /* 按目标等级：目标等级为空（0）的行不参与；所有已编入的刀都没设目标时总轮次为 0 */
+    const targeted = enabledIdx.filter(function(i){ return Number(f.rows[i].targetLevel) > 0; });
+    if(targeted.length){
+      const req = targeted.map(function(i){
+        const row = f.rows[i], ri = infos[i];
+        const goal = formExpForLevel(ri.type, row.targetLevel);
+        if(ri.exp >= goal) return 0;
+        const per = fmEffectivePerRound(f, row);
+        if(per <= 0) return Infinity;
+        return Math.ceil((goal - ri.exp) / per);
+      });
+      if(req.some(function(v){ return v === Infinity; })){
+        error = f.perSource === 'avg'
+          ? '周回圈数未填或增加经验为 0，无法按周回平均经验达成目标。'
+          : '存在每轮经验为 0 且尚未达到目标等级的刀剑，无法达成目标。';
+      }else{
+        teamRounds = req.length ? Math.max.apply(null, req) : 0;
+      }
     }
   }
   let paid = 0, spent = 0, freeUsed = 0;
@@ -221,7 +226,13 @@ function fmNoteText(res){
   if(tk.sel && tk.price <= 0){
     return '「' + tk.sel.actName + '」在活动设置里未设门票单价，按无需门票处理（不计算小判与免费门票）。' + src;
   }
-  if(f.mode === 'target') return '按已编入刀剑里最慢的一振算总轮次，确保全员都达到目标等级。' + src;
+  if(f.mode === 'target'){
+    const hasGoal = f.rows.some(function(r){ return r.targetLevel > 0 && fmRowInfo(r); });
+    if(!hasGoal){
+      return '尚未设置目标等级：在每行的「目标等级」里单独填写，或填好一号位（队长）后点「同步队长目标等级」；未设目标的刀不参与总轮次计算。' + src;
+    }
+    return '按已设置目标等级的刀剑里最慢的一振算总轮次，确保全员都达到各自目标。' + src;
+  }
   return '普图不需要门票：按填写的出阵轮次推算每振练完后的等级、累计经验与距下一级进度。' + src;
 }
 
@@ -229,7 +240,7 @@ function fmNoteText(res){
 function fmResultHtml(){
   return '<div class="fm-res">' +
       '<div class="fm-res-lv"><span>最终等级</span><b data-fmres="level">—</b><em data-fmres="delta"></em></div>' +
-      '<div class="fm-res-exp"><span>最终累计经验</span><b data-fmres="exp">—</b><em data-fmres="pct"></em></div>' +
+      '<div class="fm-res-exp"><span>最终累计经验</span><b data-fmres="exp">—</b><em data-fmres="pct" title="距下一级的进度"></em></div>' +
       '<div class="fm-bar"><i data-fmres="bar" style="width:0%"></i></div>' +
     '</div>';
 }
@@ -243,17 +254,30 @@ function fmRenderRows(){
     const info = fmRowInfo(r);
     const eff = fmEffectivePerRound(f, r);
     const perVal = srcAvg ? (Math.round(eff * 100) / 100) : r.perRound;
-    return '<div class="fm-row' + (info ? '' : ' off') + '" data-i="' + i + '">' +
+    const locked = !!r.locked;
+    const prevLocked = i > 0 && f.rows[i - 1] && !!f.rows[i - 1].locked;
+    const nextLocked = i < 5 && f.rows[i + 1] && !!f.rows[i + 1].locked;
+    return '<div class="fm-row' + (info ? '' : ' off') + (locked ? ' locked' : '') + '" data-i="' + i + '">' +
       '<div class="fm-pos">' +
-        (i === 0 ? '<span class="fm-cap" title="队长">队</span>' : '') +
-        '<b>' + FM_POS[i] + '</b>' +
-        '<span class="fm-slot-tag' + (info ? ' on' : '') + '">' + (info ? '已选' : '空位') + '</span>' +
+        '<div class="fm-pos-main">' +
+          (i === 0 ? '<span class="fm-cap" title="一号位默认队长">队</span>' : '') +
+          '<b>' + (i === 0 ? '一号位·队长' : FM_POS[i]) + '</b>' +
+          '<span class="fm-slot-tag' + (info ? ' on' : '') + '">' + (locked ? '已锁定' : (info ? '已选' : '空位')) + '</span>' +
+        '</div>' +
+        '<div class="fm-pos-ops">' +
+          '<button type="button" class="fm-posbtn" data-fmmove="up" data-i="' + i + '" title="上移一位"' +
+            ((i === 0 || locked || prevLocked) ? ' disabled' : '') + '>↑</button>' +
+          '<button type="button" class="fm-posbtn" data-fmmove="down" data-i="' + i + '" title="下移一位"' +
+            ((i === 5 || locked || nextLocked) ? ' disabled' : '') + '>↓</button>' +
+          '<button type="button" class="fm-posbtn fm-lockbtn' + (locked ? ' on' : '') + '" data-fmlock="' + i +
+            '" title="' + (locked ? '解锁此位置' : '锁定此位置（防止误改 / 移动）') + '">' + (locked ? '🔒' : '🔓') + '</button>' +
+        '</div>' +
       '</div>' +
       '<div class="fm-cell fm-swordcell">' +
         '<span>刀剑（搜刀账已拥有）</span>' +
         '<div class="fm-sw-wrap">' +
-          '<input type="text" data-fmf="swordSearch" value="' + esc(info ? info.label : '') + '" placeholder="搜刀名 / 编号" autocomplete="off">' +
-          '<button type="button" class="fm-sw-clear" data-fmclear="' + i + '" title="清空这个位置">✕</button>' +
+          '<input type="text" data-fmf="swordSearch" value="' + esc(info ? info.label : '') + '" placeholder="搜刀名 / 编号" autocomplete="off"' + (locked ? ' disabled' : '') + '>' +
+          '<button type="button" class="fm-sw-clear" data-fmclear="' + i + '" title="清空这个位置"' + (locked ? ' disabled' : '') + '>✕</button>' +
           '<div class="fm-sw-list" data-fmlist="' + i + '" hidden></div>' +
         '</div>' +
         '<div class="fm-sw-meta">' + (info
@@ -263,10 +287,11 @@ function fmRenderRows(){
       '<label class="fm-cell fm-per"><span>每轮经验' + (srcAvg ? '（周回平均）' : '') + '</span>' +
         '<input data-fmf="perRound" type="number" min="0" step="1" value="' + perVal + '"' +
         (srcAvg ? ' readonly title="当前按周回平均经验计算，去「周回统计」标签修改"' : '') +
-        (info ? '' : ' disabled') + ' inputmode="numeric"></label>' +
+        ((info && !locked) ? '' : ' disabled') + ' inputmode="numeric"></label>' +
       '<label class="fm-cell fm-target"' + (mode === 'target' ? '' : ' hidden') + '><span>目标等级</span>' +
-        '<input data-fmf="targetLevel" type="number" min="1" max="199" step="1" value="' + r.targetLevel + '"' +
-        (info ? '' : ' disabled') + ' inputmode="numeric"></label>' +
+        '<input data-fmf="targetLevel" type="number" min="1" max="199" step="1" placeholder="未设" value="' +
+        (r.targetLevel > 0 ? r.targetLevel : '') + '"' +
+        ((info && !locked) ? '' : ' disabled') + ' inputmode="numeric"></label>' +
       fmResultHtml() +
     '</div>';
   }).join('');
@@ -325,16 +350,24 @@ function fmRenderWeekRows(){
   const box = document.getElementById('fmWeekRows');
   if(!f || !box) return;
   const rows = [];
+  const srcAvg = f.perSource === 'avg';
   f.rows.forEach(function(r, i){
     const info = fmRowInfo(r);
     if(!info) return;
+    const eff = fmEffectivePerRound(f, r);
+    const perVal = srcAvg ? (Math.round(eff * 100) / 100) : r.perRound;
     rows.push('<div class="fm-wrow" data-i="' + i + '">' +
       '<div class="fm-whead"><span class="fm-wpos">' + (i === 0 ? '队 · ' : '') + FM_POS[i] + '</span>' +
         '<b>' + esc(info.label) + '</b>' +
-        '<span class="fm-wmeta">' + esc(info.type) + ' · Lv.' + info.level + ' · 经验 ' + fmtNum(info.exp) + '</span></div>' +
+        '<span class="fm-wmeta">' + esc(info.type) + ' · Lv.' + info.level + ' · 经验 ' + fmtNum(info.exp) + '</span>' +
+        (r.locked ? '<span class="fm-wlock">🔒 已锁定</span>' : '') + '</div>' +
       '<div class="fm-wgrid">' +
         '<label class="fm-cell"><span>本次周回增加经验（整数）</span>' +
-          '<input data-fmw="weekExp" type="number" min="0" step="1" value="' + r.weekExp + '" inputmode="numeric"></label>' +
+          '<input data-fmw="weekExp" type="number" min="0" step="1" value="' + (r.weekExp > 0 ? r.weekExp : '') + '" placeholder="0" inputmode="numeric"' + (r.locked ? ' disabled' : '') + '></label>' +
+        '<label class="fm-cell"><span>每轮经验' + (srcAvg ? '（周回平均）' : '（手动）') + '</span>' +
+          '<input data-fmw="perRound" type="number" min="0" step="1" value="' + perVal + '"' +
+          (srcAvg ? ' readonly title="当前按周回平均经验计算，可在上方切换为手动填入"' : '') +
+          ((r.locked || srcAvg) ? ' disabled' : '') + ' inputmode="numeric"></label>' +
         '<div class="fm-wavg"><span>每轮平均经验</span><b data-fwavg="' + i + '">—</b></div>' +
         fmResultHtml() +
       '</div>' +
@@ -392,7 +425,8 @@ function fmCalculate(){
       fmPaintRes(el, res.rows[i]);
     });
   }
-  /* 周回统计标签 */
+  /* 周回统计标签：按「周回圈数」和每把刀本次增加的经验（或手动每轮经验）算周回后的等级 / 经验 / 进度 */
+  const wr = Math.floor(clampNum(f.weekRounds, 0, 999999, 0));
   const wbox = document.getElementById('fmWeekRows');
   if(wbox){
     f.rows.forEach(function(row, i){
@@ -400,17 +434,17 @@ function fmCalculate(){
       if(!ri) return;
       const el = wbox.querySelector('.fm-wrow[data-i="' + i + '"]');
       if(!el) return;
-      el.classList.toggle('is-error', !!res.error);
       const avgEl = el.querySelector('[data-fwavg="' + i + '"]');
       if(avgEl) avgEl.textContent = fmtNum(fmPerRoundAvg(f, row)) + ' / 轮';
-      fmPaintRes(el, ri);
+      const wres = fmResultOf(ri.info, ri.per, wr);
+      fmPaintRes(el, {res: wres});
     });
   }
   const wOut = document.getElementById('fmWeekOut');
-  if(wOut) wOut.textContent = res.error ? '—' : fmtNum(res.teamRounds) + ' 轮';
+  if(wOut) wOut.textContent = fmtNum(wr) + ' 圈';
   const wSrc = document.getElementById('fmWeekSrc');
   if(wSrc) wSrc.textContent = f.perSource === 'avg'
-    ? '周回平均经验（圈数 ' + f.weekRounds + '）'
+    ? '周回平均经验（每轮 ' + fmtNum(fmPerRoundAvg(f, f.rows.find(function(r){ return fmRowInfo(r); }) || {})) + '）'
     : '手动填入每轮经验';
 }
 function fmRenderFull(){
@@ -460,23 +494,59 @@ function fmShowSuggest(i, query){
 function fmSelectSword(i, no){
   const f = fmState();
   if(!f || !f.rows[i]) return;
-  f.rows[i].no = no || '';
+  if(f.rows[i].locked){ toast('该位置已锁定，先点 🔒 解锁再调整', true); return; }
+  const oldNo = String(f.rows[i].no || '');
+  const newNo = String(no || '');
+  f.rows[i].no = newNo;
+  if(oldNo !== newNo) f.rows[i].targetLevel = 0;   /* 换刀 / 新添加后目标等级默认为空 */
   fmSave();
   fmRenderFull();
   toast(no ? '已编入：' + (fmSwordLabel(fmSwordOf(f.rows[i])) || no) : '已清空这个位置');
+}
+/* 调整位置：与相邻位置交换整行配置（锁定位置不参与），一号位默认队长 */
+function fmMoveRow(i, dir){
+  const f = fmState();
+  if(!f) return;
+  const j = dir === 'up' ? i - 1 : i + 1;
+  if(j < 0 || j >= 6) return;
+  const a = f.rows[i], b = f.rows[j];
+  if(!a || !b) return;
+  if(a.locked || b.locked){ toast('锁定的位置不能调整，请先解锁', true); return; }
+  ['no', 'perRound', 'targetLevel', 'weekExp'].forEach(function(k){
+    const t = a[k]; a[k] = b[k]; b[k] = t;
+  });
+  fmSave();
+  fmRenderFull();
+  toast((j === 0 && b.no) ? '已上移到一号位，成为队长' : (dir === 'up' ? '已上移一位' : '已下移一位'));
+}
+function fmToggleLock(i){
+  const f = fmState();
+  if(!f || !f.rows[i]) return;
+  f.rows[i].locked = !f.rows[i].locked;
+  fmSave();
+  fmRenderFull();
+  toast(f.rows[i].locked
+    ? '已锁定 ' + FM_POS[i] + '：不能换刀、改数值或移动'
+    : '已解锁 ' + FM_POS[i]);
 }
 function fmHandleUpdate(i, key, control, isLive){
   const f = fmState();
   if(!f) return;
   const row = f.rows[i];
-  if(!row) return;
-  if(control.value === '' && isLive) return;
+  if(!row || row.locked) return;
+  if(control.value === '' && isLive && key !== 'targetLevel') return;
   if(key === 'perRound'){
     row.perRound = Math.floor(clampNum(control.value, 0, 999999999, 0));
     if(!isLive) control.value = row.perRound;
   }else if(key === 'targetLevel'){
-    row.targetLevel = Math.floor(clampNum(control.value, 1, 199, row.targetLevel));
-    if(!isLive) control.value = row.targetLevel;
+    /* 目标等级允许为空（0=未设）；输入时实时收紧到 1–199 */
+    if(control.value === ''){
+      row.targetLevel = 0;
+      if(!isLive) control.value = '';
+    }else{
+      row.targetLevel = Math.floor(clampNum(control.value, 1, 199, 0));
+      if(!isLive) control.value = row.targetLevel > 0 ? row.targetLevel : '';
+    }
   }else if(key === 'weekExp'){
     row.weekExp = Math.floor(clampNum(control.value, 0, RES_MAX, 0));
     if(!isLive) control.value = row.weekExp;
@@ -521,6 +591,16 @@ function bindFormation(){
     fmHandleUpdate(Number(rowEl.dataset.i), el.dataset.fmf, el, false);
   });
   rowsBox.addEventListener('click', function(e){
+    const mv = e.target.closest('[data-fmmove]');
+    if(mv){
+      if(!mv.disabled) fmMoveRow(Number(mv.dataset.i), mv.dataset.fmmove);
+      return;
+    }
+    const lk = e.target.closest('[data-fmlock]');
+    if(lk){
+      fmToggleLock(Number(lk.dataset.fmlock));
+      return;
+    }
     const sw = e.target.closest('[data-fmsword]');
     if(sw){
       const parts = sw.dataset.fmsword.split('|');
@@ -540,17 +620,18 @@ function bindFormation(){
   if(weekBox){
     weekBox.addEventListener('input', function(e){
       const el = e.target.closest('[data-fmw]');
-      if(!el || el.type !== 'number' || el.value === '') return;
+      if(!el || el.type !== 'number' || el.value === '' || el.readOnly) return;
       const rowEl = el.closest('.fm-wrow');
       if(!rowEl) return;
       fmHandleUpdate(Number(rowEl.dataset.i), el.dataset.fmw, el, true);
     });
     weekBox.addEventListener('change', function(e){
       const el = e.target.closest('[data-fmw]');
-      if(!el) return;
+      if(!el || el.readOnly) return;
       const rowEl = el.closest('.fm-wrow');
       if(!rowEl) return;
       fmHandleUpdate(Number(rowEl.dataset.i), el.dataset.fmw, el, false);
+      if(el.dataset.fmw === 'perRound'){ const f = fmState(); if(f) fmSyncParams(); }
     });
   }
 
@@ -638,12 +719,27 @@ function bindFormation(){
   if(syncPer) syncPer.onclick = function(){
     const f = fmState();
     if(!f) return;
-    const first = f.rows.find(function(r){ return fmRowInfo(r); });
+    const lead = f.rows[0];
+    const first = (lead && fmRowInfo(lead)) ? lead : f.rows.find(function(r){ return fmRowInfo(r); });
     if(!first){ toast('还没有编入刀剑', true); return; }
     const cap = first.perRound;
     f.rows.forEach(function(r){ if(fmRowInfo(r)) r.perRound = cap; });
     fmSave(); fmRenderFull();
     toast('已把队长的每轮经验同步给已编入的刀剑');
+  };
+  const syncTarget = document.getElementById('fmSyncTarget');
+  if(syncTarget) syncTarget.onclick = function(){
+    const f = fmState();
+    if(!f) return;
+    const lead = f.rows[0];
+    const srcRow = (lead && fmRowInfo(lead) && lead.targetLevel > 0)
+      ? lead
+      : f.rows.find(function(r){ return fmRowInfo(r) && r.targetLevel > 0; });
+    if(!srcRow){ toast('请先在一号位（队长）填好目标等级', true); return; }
+    const t = srcRow.targetLevel;
+    f.rows.forEach(function(r){ if(fmRowInfo(r)) r.targetLevel = t; });
+    fmSave(); fmRenderFull();
+    toast('已把队长的目标等级 Lv.' + t + ' 同步给已编入的刀剑');
   };
   const exportBtn = document.getElementById('fmExport');
   if(exportBtn) exportBtn.onclick = function(){ fmExportImage(); };
