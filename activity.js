@@ -413,6 +413,7 @@ let calcOvAct = '';        /* 总览活动类型筛选：空=全部，否则按�
 let calcOvFilterOpen = false; /* 总览活动类型筛选面板：默认收起，点「筛选」才展开 */
 let statViewAct = null, statViewSes = null; /* 统计弹窗当前查看的记录（从总览卡片点进来时指定这条） */
 let calcActShowAll = false;/* 活动列表：是否展开更早的活动（默认只显最近几条） */
+let recDelUnlocked = false; /* 总览卡片删除锁：默认锁定，解锁后卡片上的删除才可点；离开/切换页面自动锁回 */
 const CALC_ACT_FOLD = 6;   /* 默认显示最近几条活动，其余折叠 */
 
 /* 活动设置编辑锁：默认锁定只读，输密码才解锁编辑（密码只存本机，不随存档同步） */
@@ -773,6 +774,12 @@ function renderOverview(){
     if(x.closed !== y.closed) return x.closed ? 1 : -1;         /* 进行中优先 */
     return (y.closed ? y.closedAt : y.created) - (x.closed ? x.closedAt : x.created);
   });
+  const dl = $('#ovDelLock');
+  if(dl){
+    dl.classList.toggle('on', recDelUnlocked);
+    dl.textContent = recDelUnlocked ? '🔓 删除已解锁 · 点击锁定' : '🔒 删除已锁定 · 点击解锁';
+    dl.title = recDelUnlocked ? '删除已解锁，点这里重新锁定' : '删除默认锁定，解锁后才能删除活动记录';
+  }
   const box = $('#ovList');
   if(!box) return;
   if(!list.length){
@@ -800,7 +807,7 @@ function renderOverview(){
         (days ? '<span>' + days + ' 天</span>' : '') +
         '<span><b>' + st.total + '</b> 振</span>' +
         '<button class="ov-stat" data-ovstat="' + x.act.id + '|' + x.ses.id + '" title="只看这一条记录的统计">📊 统计</button>' +
-        '<button class="ov-stat ov-del" data-ovdel="' + x.act.id + '|' + x.ses.id + '" title="删除这条活动记录">🗑 删除</button></div>' +
+        '<button class="ov-stat ov-del' + (recDelUnlocked ? '' : ' locked') + '" data-ovdel="' + x.act.id + '|' + x.ses.id + '" title="' + (recDelUnlocked ? '删除这条活动记录' : '删除已锁定，先点右上方「解锁删除」') + '">' + (recDelUnlocked ? '🗑 删除' : '🔒 删除') + '</button></div>' +
       '<span class="ov-go">进入 ›</span>' +
     '</div>';
   }).join('');
@@ -2642,21 +2649,65 @@ function calcClearSes(){
     ]
   });
 }
+/* 解锁删除：若活动设置设过密码则先验密码；没设过密码直接解锁（离开本页会自动锁回） */
+function recDelUnlock(){
+  const pwd = asGetPw();
+  if(!pwd){
+    recDelUnlocked = true; renderOverview();
+    toast('已解锁删除 · 切换页面会自动重新锁定');
+    return;
+  }
+  openModal({
+    title:'🔓 解锁删除',
+    sub:'删除活动记录默认锁定，输入活动设置密码后才能解锁删除。',
+    body:'<label class="fld"><span>密码</span><input type="password" id="rdPwIn" maxlength="32" placeholder="输入活动设置密码" autocomplete="off"></label>',
+    actions:[
+      {text:'取消', cls:'btn', onClick:closeModal},
+      {text:'解锁', cls:'btn primary', onClick:function(){
+        const v = ($('#rdPwIn').value || '');
+        if(asEnc(v) !== pwd){ toast('密码不对', true); const el=$('#rdPwIn'); if(el) el.focus(); return; }
+        recDelUnlocked = true; closeModal(); renderOverview();
+        toast('已解锁删除 · 切换页面会自动重新锁定');
+      }}
+    ]
+  });
+  setTimeout(function(){ const el = $('#rdPwIn'); if(el) el.focus(); }, 60);
+}
+function recDelLock(){
+  recDelUnlocked = false; renderOverview(); toast('已锁定删除');
+}
 function calcDelSesConfirm(act, ses){
   if(!ses || !act) return;
+  const st = sesStats(ses);
+  const nameEsc = esc(ses.name);
+  const doDel = function(){
+    act.sessions = act.sessions.filter(function(s){ return s.id !== ses.id; });
+    const c = calcStateOf();
+    if(c.cur === act.id && c.curS === ses.id){
+      c.curS = act.sessions.length ? act.sessions[act.sessions.length-1].id : '';
+    }
+    save(); closeModal(); renderCalc(); toast('记录已删除');
+  };
+  /* 第一次确认：说明影响范围，点「下一步」进入二次确认 */
   openModal({
     title:'🗑 删除活动记录',
     sub:'记录会从「' + act.name + '」下面整条移除，无法恢复。',
-    body:'<p style="margin:0;">确定删除【' + esc(ses.name) + '】吗？</p>',
+    body:'<p style="margin:0 0 8px;">确定删除【' + nameEsc + '】吗？</p>' +
+      '<p style="margin:0;font-size:11.5px;color:var(--muted);">这条记录共登记 ' + st.total + ' 振 · ' + st.days + ' 天，删除后无法恢复。点「下一步」还会再确认一次。</p>',
     actions:[
       {text:'取消', cls:'btn', onClick:closeModal},
-      {text:'删除', cls:'btn primary', onClick:function(){
-        act.sessions = act.sessions.filter(function(s){ return s.id !== ses.id; });
-        const c = calcStateOf();
-        if(c.cur === act.id && c.curS === ses.id){
-          c.curS = act.sessions.length ? act.sessions[act.sessions.length-1].id : '';
-        }
-        save(); closeModal(); renderCalc(); toast('记录已删除');
+      {text:'下一步', cls:'btn primary', onClick:function(){
+        /* 二次确认 */
+        openModal({
+          title:'⚠️ 再次确认删除',
+          sub:'最后确认一次：删除后这条记录及其登记内容都无法恢复。',
+          body:'<p style="margin:0 0 8px;">真的要永久删除【' + nameEsc + '】吗？</p>' +
+            '<p style="margin:0;font-size:11.5px;color:#b85c5c;">所属活动：' + esc(act.name) + ' · 共 ' + st.total + ' 振登记将一并移除。</p>',
+          actions:[
+            {text:'取消', cls:'btn', onClick:closeModal},
+            {text:'确认删除', cls:'btn primary', onClick:doDel}
+          ]
+        });
       }}
     ]
   });
@@ -3032,6 +3083,9 @@ function bindCalc(){
     calcOvState = b.dataset.ovs;
     renderOverview();
   });
+  /* 总览页删除锁：点一下解锁，再点锁定 */
+  const ovDelLock = $('#ovDelLock');
+  if(ovDelLock) ovDelLock.onclick = function(){ if(recDelUnlocked) recDelLock(); else recDelUnlock(); };
   /* 总览页「▾ 筛选」：展开/收起活动类型筛选面板 */
   const ovFilterToggle = $('#ovFilterToggle');
   if(ovFilterToggle) ovFilterToggle.onclick = function(){ calcOvFilterOpen = !calcOvFilterOpen; renderOverview(); };
@@ -3056,10 +3110,11 @@ function bindCalc(){
       if(a && s) openCalcStats(a, s);
       return;
     }
-    /* 卡片上的「🗑 删除」：确认后删除这一条活动记录 */
+    /* 卡片上的「🗑 删除」：默认锁定，解锁后才可点；点击后再走二次确认弹窗 */
     const db = e.target.closest('[data-ovdel]');
     if(db){
       e.stopPropagation();
+      if(!recDelUnlocked){ toast('删除已锁定，先点右上方「🔒 删除已锁定」解锁', true); return; }
       const p = db.dataset.ovdel.split('|');
       const c = calcStateOf();
       const a = (c && Array.isArray(c.acts)) ? c.acts.find(function(x){ return x.id === p[0]; }) : null;
