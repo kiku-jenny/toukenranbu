@@ -2456,7 +2456,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.88</div>
+        <div class="brand-sub">HONMARU KEEPER V3.89</div>
       </div>
     </div>
 
@@ -2472,7 +2472,7 @@
 
     <div class="menu-aux">
       <button class="ghost-btn" id="btnNotice">📢 公告与更新</button>
-      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.88</span></button>
+      <button class="ghost-btn" id="btnForceUpdate" title="清掉旧缓存、重新载入最新版（数据不会丢）">🔄 强制更新 <span id="curVerTag" style="opacity:.6;font-size:9px;">V3.89</span></button>
     </div>
 
     <div class="theme-box">
@@ -4128,11 +4128,12 @@ async function tplAuthorProof(secret){
   var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('honmaru-tpl:' + secret));
   return Array.from(new Uint8Array(h)).map(function(x){ return x.toString(16).padStart(2,'0'); }).join('');
 }
-/* ---- 作者口令：内置简单口令 + 本机自设口令 ----
+/* ---- 作者口令：统一口令（写死代码、全服通用）+ 本机自设口令，两者都能解锁 ----
    内置的 TPL_AUTHOR_PROOF 是发布写凭证，服务端也在校验，不能动。
-   给作者一个简单好记的明文口令 TPL_EASY_PW（写死在代码里），另可在本机自设一个替换它。
-   验证时输入匹配「自设口令（若设过）」或「内置口令」任一即可解锁；解锁后写凭证仍用
-   TPL_AUTHOR_PROOF 原串，发布链路完全不变。自设口令只存本机，不随存档同步。 */
+   统一口令 TPL_EASY_PW 写死在代码里：任何设备打开都是它，是永远有效的兜底——
+   万一忘了自设口令，用它照样能进，再点「自设口令」重设即可。
+   自设口令只存本机、不随存档同步，开放给作者自己凭旧口令改新口令。
+   验证：两者任一匹配即解锁；解锁后写凭证仍用 TPL_AUTHOR_PROOF 原串，发布链路不变。 */
 const TPL_EASY_PW = '1234';
 const TPL_PW_KEY = 'honmaru_tpl_pw';
 function tplGetPw(){ try{ return localStorage.getItem(TPL_PW_KEY) || ''; }catch(e){ return ''; } }
@@ -4140,9 +4141,10 @@ function tplSetPw(v){ try{ localStorage.setItem(TPL_PW_KEY, v); }catch(e){} }
 function tplPwOK(input){
   const s = String(input == null ? '' : input).trim();
   if(!s) return false;
+  if(s === TPL_EASY_PW) return true;                 /* 统一口令：永远能解锁（忘了自设也能进） */
   const custom = tplGetPw();
-  if(custom) return s === custom;                    /* 设过自设口令 → 只认它，初始 1234 失效 */
-  return s === TPL_EASY_PW;                          /* 没设过 → 用内置简单口令 1234 */
+  if(custom && s === custom) return true;            /* 自设口令：也能解锁 */
+  return false;
 }
 
 
@@ -4493,7 +4495,7 @@ function bindTplEdit(){
       guide.className = 'tpl-guide' + (tplAuthed ? ' ok' : '');
       guide.innerHTML = tplAuthed
         ? '✅ <b>已解锁</b>：现在可以编辑表格、新增 / 删除、锁定、发布。改完点「⬆ 发布到云端」才会全服生效。'
-        : '① 在下面填<b>口令</b> → ② 点「<b>验证</b>」→ ③ 看到「已解锁」后才能改表格、新增、锁定、发布。<br>初始口令 <b>1234</b>，可点「🔑 自设口令」改成自己好记的（只存本机）。';
+        : '① 在下面填<b>口令</b> → ② 点「<b>验证</b>」→ ③ 看到「已解锁」后才能改表格、新增、锁定、发布。<br>统一口令 <b>1234</b>（任何设备都能用、永远有效），也可点「🔑 自设口令」设个自己好记的（只存本机，和 1234 都能解锁）。';
     }
     const flag = $('#tplAuthFlag');
     if(flag){ flag.className = 'tpl-authflag ' + (tplAuthed ? 'on' : 'off'); flag.textContent = tplAuthed ? '✅ 已解锁编辑' : '🔒 未解锁'; }
@@ -4506,11 +4508,11 @@ function bindTplEdit(){
   if(setpw) setpw.onclick = function(){
     openModal({
       title:'🔑 自设作者口令',
-      sub:'设一个自己好记的口令（至少 4 位），只存在这台设备、不随存档同步。设好后用它替代初始口令 1234 解锁。',
-      body:'<label class="fld"><span>当前口令</span><input type="password" id="tplPwOld" maxlength="32" placeholder="初始 1234 或你设过的口令" autocomplete="off"></label>' +
+      sub:'设一个自己好记的口令（至少 4 位），只存在这台设备、不随存档同步。设好后它和统一口令 1234 都能解锁。',
+      body:'<label class="fld"><span>当前口令</span><input type="password" id="tplPwOld" maxlength="32" placeholder="统一口令 1234 或你设过的口令" autocomplete="off"></label>' +
         '<label class="fld"><span>新口令</span><input type="password" id="tplPwN1" maxlength="32" placeholder="至少 4 位" autocomplete="off"></label>' +
         '<label class="fld"><span>再输一次</span><input type="password" id="tplPwN2" maxlength="32" placeholder="确认新口令" autocomplete="off"></label>' +
-        '<div class="as-tip" style="margin-top:12px;">忘了自设口令：清除浏览器本网站的本地数据即可回到初始口令 1234（会同时清空本应用数据，请谨慎）。</div>',
+        '<div class="as-tip" style="margin-top:12px;">忘了自设口令：直接用统一口令 1234 就能解锁，再点这里重设即可，不用清数据。</div>',
       actions:[
         {text:'取消', cls:'btn', onClick:closeModal},
         {text:'设定', cls:'btn primary', onClick:function(){
@@ -13712,6 +13714,9 @@ function closeModal(){
 
 function openNotice(){
   const items = [
+    ['V3.89 口令双轨：统一口令永远能进 · 自设凭旧改新',
+     '<p>刀账模板作者口令改成<b>两条路都能解锁</b>：<br>① <b>统一口令 1234</b>——写死在代码里，任何设备打开都是它，<b>永远有效</b>。万一忘了自设的口令，直接用它就能进。<br>② <b>自设口令</b>——点「🔑 自设口令」，凭当前口令验证后改成自己好记的（至少 4 位，只存本机）。设好后两个口令<b>都能解锁</b>，互不顶替。<br>忘了自设口令不用再清数据：用 1234 进去重设即可。发布到全服的写凭证不变，同步照旧。</p>',
+     '2026.12'],
     ['V3.88 刀账模板口令：初始 1234 · 可自设',
      '<p>全服刀账模板的作者口令改简单了：<b>初始口令 1234</b>，输它点「验证」即可解锁编辑。<br>想换成自己好记的，点口令框旁边的<b>「🔑 自设口令」</b>：先验证当前口令，再两次输入新口令（至少 4 位）即生效。自设口令<b>只存本机</b>、不随存档同步，换设备会回到初始的 1234。发布到全服的写凭证不变，功能照旧。</p>',
      '2026.12'],
