@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=040d7dbe08">
-  <link rel="stylesheet" href="calc.css?h=1ea7c48d02">
+  <link rel="stylesheet" href="calc.css?h=2718445aab">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.126</div>
+        <div class="brand-sub">HONMARU KEEPER V3.127</div>
       </div>
     </div>
 
@@ -346,14 +346,8 @@
             </div>
             <div class="fm-p fm-p-btn"><span>记录本次周回（直接保存）</span><button class="btn primary" id="fmWeekAdd" title="把本次圈数与每把刀的本次增加经验记成一条记录（按当前编队 + 地图/活动分类）">＋ 记录本次周回</button></div>
           </div>
-          <p class="fm-week-tip">这个页面就是算周回平均：填「本次周回圈数」和每把刀的「本次周回增加经验」，点「＋ 记录本次周回」直接记一条（可记很多次），记录按<b>阵容（刀的顺序完全一样才算同编队）</b>与<b>活动 / 具体普图</b>分类保存。每轮平均只算<b>当前编队在当前活动 / 地图</b>的记录：<b>累计经验 ÷ 累计圈数</b>（没有该编队记录时先用本次经验 ÷ 圈数）。因为 MVP / 队长加成、阵容、地图不同每圈经验会波动——<b>多记几次、每次尽量多打几圈</b>，平均更接近长期水平。记录可修改（日期 / 时间 / 圈数 / 各刀经验）、删除（二次确认）。下面的等级 / 累计经验 / 进度按这个平均每轮经验 × 周回圈数计算。</p>
+          <p class="fm-week-tip">这里只读取上方选中的已保存编队阵容，只用来记录周回：<b>队伍顺序 / 换刀请到「编队进度」标签改</b>，这里只填「本次周回圈数」和每把刀的「本次周回增加经验」，点「＋ 记录本次周回」记一条（可记很多次）。<b>每个已编入的位置都必须填经验才能记录</b>，记完圈数自动清空。记录按<b>阵容（刀的顺序完全一样才算同编队）</b>与<b>活动 / 具体普图</b>分类保存，每轮平均 = <b>同编队同地图/活动的累计经验 ÷ 累计圈数</b>。若改编队阵容后再次记录，旧阵容的记录会自动改名为「编队名（旧阵容）」，避免和新编队混淆。</p>
           <div class="fm-teamwrap">
-            <div class="fm-orderrow" data-fmorder="week">
-              <button class="btn" data-fmorderbtn title="单独调整队伍顺序（与编辑分开，锁定不影响调序）">↕ 调整队伍顺序</button>
-              <button class="btn primary" data-fmordersave hidden>💾 保存顺序</button>
-              <button class="btn" data-fmordercancel hidden>取消</button>
-              <span class="fm-teamhint" data-fmorderhint>点按钮后用 ⇈ ▲▼ 移动；锁定不影响调序</span>
-            </div>
             <div class="fm-week-list" id="fmWeekRows"></div>
           </div>
           <div class="fm-week-samples" id="fmWeekSamples"></div>
@@ -758,10 +752,10 @@
 <script src="core.js?h=22e6eebd6e"></script>
 <script src="catalog.js?h=445b738dbb"></script>
 <script src="stats.js?h=deb29b0df9"></script>
-<script src="formation.js?h=b8c08b21e4"></script>
+<script src="formation.js?h=1da3b19d37"></script>
 <script src="activity.js?h=c77df58be8"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=b2a4737f3e"></script>
+<script src="notice.js?h=2b88e9f499"></script>
 <script src="boot.js?h=8532827927"></script>
 
 </body>
