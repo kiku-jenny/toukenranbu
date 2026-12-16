@@ -12,7 +12,8 @@
    - 强更按钮：页面 postMessage → SW 后台按同样方式拉新页面+新资源，回执进度，完成后由用户点刷新。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v131';
+const CACHE = 'honmaru-cache-v132';
+/* build 2026-12-16p V3.112 更新与加载提速：资源用 esbuild 压缩（JS/CSS 约小 1/3，发布产物在 .build/）、SW 安装/强更并行写缓存并回传下载进度、SW 更新核对提前到启动时立即发起、云端模板未变化不再重绘整页（CACHE v132）。 */
 /* build 2026-12-16o V3.111 活动记录：每日 PT 计划按当前 PT 重排、记录可修改日期时间与 PT、删除加应用内确认；编队进度：免费门票口径统一为剩余天数×每日张数（已过不计）、周回统计去掉经验来源下拉并支持多次周回样本按累计经验÷累计圈数取平均（CACHE v131）。 */
 /* build 2026-12-16n V3.110 活动记录：新增「小判计算器」——按活动剩余天数（已过日期不计、含今天）算免费门票，再用（目标 PT − 当前 PT）÷ 每局 PT 算还需买多少张门票与花费小判（CACHE v130）。 */
 /* build 2026-12-16m V3.109 编队进度：顶部编辑栏加入「重置」（移出参数区）；每行单独「编辑」进入行编辑（行内保存/取消），锁定/删除在行内直接操作并保存（CACHE v129）。 */
@@ -70,6 +71,22 @@ async function fetchT(url, opts, ms){
   finally{ if(timer) clearTimeout(timer); }
 }
 
+/* 给当前打开的页面发消息（安装进度用；没有页面时静默忽略）。
+   安装中的 SW 还没接管页面，clients.matchAll 可能拿不到窗口，所以同时走 BroadcastChannel。 */
+async function postClients(msg){
+  try{
+    const list = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    list.forEach(function(c){ try{ c.postMessage(msg); }catch(e){} });
+  }catch(e){}
+  try{
+    if(typeof BroadcastChannel !== 'undefined'){
+      const bc = new BroadcastChannel('honmaru-upd');
+      bc.postMessage(msg);
+      bc.close();
+    }
+  }catch(e){}
+}
+
 /* 只保留当前页面 + 当前资源清单里的条目，清掉从旧缓存继承来的旧哈希文件（避免缓存越滚越大） */
 async function pruneCache(c, assets){
   try{
@@ -77,10 +94,11 @@ async function pruneCache(c, assets){
     keep[pageUrl()] = 1;
     (assets || []).forEach(function(u){ keep[u] = 1; });
     const all = await c.keys();
-    for(const r of all){
-      if(r.url.indexOf('notice-data.js') >= 0) continue;   /* 公告是按需加载的运行时资源，不随版本清理 */
-      if(!keep[r.url]) await c.delete(r);
-    }
+    await Promise.all(all.map(function(r){
+      if(r.url.indexOf('notice-data.js') >= 0) return null;   /* 公告是按需加载的运行时资源，不随版本清理 */
+      if(!keep[r.url]) return c.delete(r);
+      return null;
+    }));
   }catch(e){}
 }
 
@@ -89,28 +107,39 @@ self.addEventListener('install', function(e){
     /* ① 回源最新 index.html（带时间戳绕过 CDN 边缘缓存）。拉不到就中止安装，旧 SW/缓存原封不动 */
     const base = pageUrl();
     const ub = base + (base.indexOf('?') >= 0 ? '&' : '?') + '_swbust=' + Date.now();
+    await postClients({type:'HM_INSTALL_PROGRESS', pct:4});
     const res = await fetchT(ub, {cache:'reload'}, PAGE_TIMEOUT);
     if(!res || !res.ok || res.type !== 'basic') throw new Error('page fail');
     const html = await res.text();
     const assets = parseAssets(html);
+    await postClients({type:'HM_INSTALL_PROGRESS', pct:10});
 
     /* ② 资源：任意缓存里已有同 URL（内容指纹相同 = 内容相同）的直接复用，零下载；
        没有的才去拉。任一资源失败 → throw 中止安装：不写新缓存、不接管，旧版本原封不动。 */
     const fetched = {}, reuse = {};
+    let done = 0;
+    const totalAssets = Math.max(1, assets.length);
     await Promise.all(assets.map(async function(u){
       let hit = null;
       try{ hit = await caches.match(new Request(u)); }catch(e){}
-      if(hit){ reuse[u] = hit; return; }
-      const r = await fetchT(u, {}, ASSET_TIMEOUT);
-      if(!r || !r.ok || r.type !== 'basic') throw new Error('asset fail: ' + u);
-      fetched[u] = r;
+      if(hit){ reuse[u] = hit; }
+      else{
+        const r = await fetchT(u, {}, ASSET_TIMEOUT);
+        if(!r || !r.ok || r.type !== 'basic') throw new Error('asset fail: ' + u);
+        fetched[u] = r;
+      }
+      done++;
+      await postClients({type:'HM_INSTALL_PROGRESS', pct: 10 + Math.round(done / totalAssets * 82)});
     }));
 
-    /* ③ 页面 + 全部资源都齐了才写入新 CACHE、清掉旧版本条目，再接管 */
+    /* ③ 页面 + 全部资源都齐了才写入新 CACHE、清掉旧版本条目，再接管（并行写入，省时间） */
     const c = await caches.open(CACHE);
-    for(const u in reuse){ await c.put(u, reuse[u].clone()); }
-    for(const u in fetched){ await c.put(u, fetched[u].clone()); }
+    const puts = [];
+    Object.keys(reuse).forEach(function(u){ puts.push(c.put(u, reuse[u].clone())); });
+    Object.keys(fetched).forEach(function(u){ puts.push(c.put(u, fetched[u].clone())); });
+    await Promise.all(puts);
     await c.put(PAGE, new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    await postClients({type:'HM_INSTALL_PROGRESS', pct:96});
     await pruneCache(c, assets);
     await self.skipWaiting();
   })());
@@ -127,12 +156,10 @@ self.addEventListener('activate', function(e){
       if(page){
         const html = await page.clone().text();
         const assets = parseAssets(html);
-        ok = true;
-        for(const u of assets){
-          let h = null;
-          try{ h = await c.match(u); }catch(e){}
-          if(!h){ ok = false; break; }
-        }
+        const found = await Promise.all(assets.map(async function(u){
+          try{ return !!(await c.match(u)); }catch(e){ return false; }
+        }));
+        ok = found.every(Boolean);
       }
     }catch(err){ ok = false; }
     if(ok){
@@ -227,8 +254,8 @@ self.addEventListener('message', function(e){
         post({type:'HM_FETCH_PROGRESS', pct: 32 + Math.round(done / Math.max(1, assets.length) * 66)});
       }));
       post({type:'HM_FETCH_PROGRESS', pct:98});
-      /* 全部齐了再写入：先资源、最后页面；顺手清掉旧版本条目 */
-      for(const u in fetched){ await cache.put(u, fetched[u]); }
+      /* 全部齐了再写入：先资源（并行）、最后页面；顺手清掉旧版本条目 */
+      await Promise.all(Object.keys(fetched).map(function(u){ return cache.put(u, fetched[u]); }));
       await cache.put(PAGE, new Response(fresh, {headers:{'Content-Type':'text/html; charset=utf-8'}}));
       await pruneCache(cache, assets);
       const m = String(fresh).match(/HONMARU KEEPER V[\d.]+/);
