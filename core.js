@@ -197,7 +197,7 @@ function seedForm(){
     rows.push({no:'', perRound:0, targetLevel:0, weekExp:0, locked:false});
   }
   return {v:2, mode:'target', actKey:'plain', rounds:20, budget:10000,
-          perSource:'manual', weekRounds:0, tab:'calc', rows:rows};
+          perSource:'manual', weekRounds:0, weekSamples:[], tab:'calc', rows:rows};
 }
 function normForm(f){
   const def = seedForm();
@@ -211,6 +211,23 @@ function normForm(f){
     budget: Math.floor(clampNum(f.budget, 0, RES_MAX, def.budget)),
     perSource: f.perSource === 'avg' ? 'avg' : 'manual',
     weekRounds: Math.floor(clampNum(f.weekRounds, 0, 999999, 0)),
+    /* 周回样本：每次周回记 {圈数 r, 每把刀的本次增加经验 e:{刀号:经验}}，
+       平均每轮 = Σ经验 / Σ圈数（多记几次不同阵容 / MVP / 地图，平均更接近长期水平） */
+    weekSamples: (Array.isArray(f.weekSamples) ? f.weekSamples : []).map(function(x){
+      if(!x || typeof x !== 'object') return null;
+      const r = Math.floor(clampNum(x.r, 1, 999999, 0));
+      if(!r) return null;
+      const e = {};
+      if(x.e && typeof x.e === 'object'){
+        Object.keys(x.e).forEach(function(k){
+          const no = String(k);
+          const v = Math.floor(clampNum(x.e[k], 0, RES_MAX, 0));
+          if(no && v > 0) e[no] = v;
+        });
+      }
+      if(!Object.keys(e).length) return null;
+      return {id: x.id ? String(x.id) : uid(), ts: Number(x.ts) || Date.now(), r: r, e: e};
+    }).filter(Boolean).slice(-200),
     tab: f.tab === 'weekly' ? 'weekly' : 'calc',
     rows: []
   };
