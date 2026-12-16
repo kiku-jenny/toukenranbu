@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=040d7dbe08">
-  <link rel="stylesheet" href="calc.css?h=fd93ca618a">
+  <link rel="stylesheet" href="calc.css?h=1ea7c48d02">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.125</div>
+        <div class="brand-sub">HONMARU KEEPER V3.126</div>
       </div>
     </div>
 
@@ -295,6 +295,7 @@
                 </select>
                 <select class="input" id="fmMap" title="具体地图（如 8-1）"></select>
               </div>
+              <span class="fm-map-lock" data-fm-maplock hidden>🔒 只读模式 · 点参数栏「编辑」后可修改地图</span>
             </div>
             <div class="fm-p fm-p-ro"><span>每轮小判（来自活动设置）</span><b id="fmCostVal">—</b></div>
             <label class="fm-p" data-fmp="rounds"><span>出阵轮次（整数）</span><input class="input" id="fmRounds" type="number" min="0" step="1" value="20" inputmode="numeric"></label>
@@ -341,6 +342,7 @@
                 </select>
                 <select class="input" id="fmMapWeek" title="具体地图（如 8-1）"></select>
               </div>
+              <span class="fm-map-lock" data-fm-maplock hidden>🔒 只读模式 · 点参数栏「编辑」后可修改地图</span>
             </div>
             <div class="fm-p fm-p-btn"><span>记录本次周回（直接保存）</span><button class="btn primary" id="fmWeekAdd" title="把本次圈数与每把刀的本次增加经验记成一条记录（按当前编队 + 地图/活动分类）">＋ 记录本次周回</button></div>
           </div>
@@ -362,6 +364,13 @@
           </div>
         </div>
       </div>
+    <div class="fm-dock" id="fmDriftDock" hidden>
+      <span class="fm-dock-t">⚠ 队伍有改动未保存到编队「<b data-fmdriftname></b>」</span>
+      <span class="fm-dock-ops">
+        <button class="btn primary" type="button" data-fmdriftupdate>💾 更新编队</button>
+        <button class="btn" type="button" data-fmdriftrevert title="放弃改动，恢复成该编队保存时的内容">↺ 还原</button>
+      </span>
+    </div>
     </section>
 
     <!-- ========== 资源 ========== -->
@@ -749,10 +758,10 @@
 <script src="core.js?h=22e6eebd6e"></script>
 <script src="catalog.js?h=445b738dbb"></script>
 <script src="stats.js?h=deb29b0df9"></script>
-<script src="formation.js?h=c154ab11b0"></script>
+<script src="formation.js?h=b8c08b21e4"></script>
 <script src="activity.js?h=c77df58be8"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=f78b53c634"></script>
+<script src="notice.js?h=b2a4737f3e"></script>
 <script src="boot.js?h=8532827927"></script>
 
 </body>
