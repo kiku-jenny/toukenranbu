@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=040d7dbe08">
-  <link rel="stylesheet" href="calc.css?h=d1ff7afb67">
+  <link rel="stylesheet" href="calc.css?h=fd93ca618a">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.124</div>
+        <div class="brand-sub">HONMARU KEEPER V3.125</div>
       </div>
     </div>
 
@@ -260,6 +260,13 @@
             <button class="btn" id="fmNewTeam" title="新建一个空白编队：除默认每轮经验外其余置空，可取消 / 保存">＋ 新建编队</button>
             <span class="fm-teamhint" id="fmSavedCount">已保存 0 / 6 · 点击编队名展开详情</span>
             <button class="btn" id="fmSavedToggleAll" title="把所有已保存编队的详情一起展开或收起" hidden>全部展开</button>
+          </div>
+          <div class="fm-drift" id="fmTeamDrift" hidden>
+            <span class="fm-drift-t">⚠ 当前队伍与已保存的「<b data-fmdriftname></b>」不一致，改动还没存进编队</span>
+            <span class="fm-drift-ops">
+              <button class="btn primary" type="button" data-fmdriftupdate>💾 更新编队</button>
+              <button class="btn" type="button" data-fmdriftrevert title="放弃改动，恢复成该编队保存时的内容">↺ 还原</button>
+            </span>
           </div>
           <div class="fm-savedlist" id="fmSavedList"></div>
         </div>
@@ -742,10 +749,10 @@
 <script src="core.js?h=22e6eebd6e"></script>
 <script src="catalog.js?h=445b738dbb"></script>
 <script src="stats.js?h=deb29b0df9"></script>
-<script src="formation.js?h=c1fee5bc53"></script>
+<script src="formation.js?h=c154ab11b0"></script>
 <script src="activity.js?h=c77df58be8"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=19e247b49f"></script>
+<script src="notice.js?h=f78b53c634"></script>
 <script src="boot.js?h=8532827927"></script>
 
 </body>
