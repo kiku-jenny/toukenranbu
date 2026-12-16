@@ -29,7 +29,7 @@ function closeModal(){
   document.body.style.overflow = '';
 }
 
-const NOTICE_DATA_SRC = 'notice-data.js?h=f92cf41ad1';
+const NOTICE_DATA_SRC = 'notice-data.js?h=ee4b23fad2';
 let noticeLoading = false;
 function openNotice(){
   const show = function(items){
