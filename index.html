@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=040d7dbe08">
-  <link rel="stylesheet" href="calc.css?h=2718445aab">
+  <link rel="stylesheet" href="calc.css?h=4ac4eb6c15">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.128</div>
+        <div class="brand-sub">HONMARU KEEPER V3.129</div>
       </div>
     </div>
 
@@ -325,7 +325,9 @@
           <div class="fm-total">
             <div class="fm-total-i"><span>总轮次</span><b id="fmTotRounds">0</b></div>
             <div class="fm-total-i"><span>预计总小判</span><b id="fmTotKoban">0</b></div>
-            <div class="fm-total-i fm-total-eta" id="fmTotEtaWrap"><span>预计全部达成（按每日统计）</span><b id="fmTotEta">—</b></div>
+            <label class="fm-total-i fm-total-hours" title="游戏一小时自动结算能打几圈（最后一圈开始前不足 1 小时、打完超过 1 小时就结束）；系统据此算每轮耗时 = 60 ÷ 圈数"><span>1 小时周回圈数</span><input class="input" id="fmRoundsPerHour" type="number" min="0" max="9999" step="1" value="0" inputmode="numeric" placeholder="如 20"></label>
+            <label class="fm-total-i fm-total-hours" title="每天打算打多久周回（可填小数，如 2 / 1.5）"><span>每日周回时长（小时）</span><input class="input" id="fmDailyHours" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal" placeholder="如 2"></label>
+            <div class="fm-total-i fm-total-eta" id="fmTotEtaWrap"><span>预计全部达成（按时长估算）</span><b id="fmTotEta">—</b></div>
             <button class="btn" id="fmExport">🖼 导出图片</button>
           </div>
           <p class="fm-note" id="fmNote">经验数据与刀账一致；计算内容保存在当前账号里，随云同步一起走。</p>
@@ -333,6 +335,7 @@
         <div id="fmWeekPane" hidden>
           <div class="fm-params fm-week-params">
             <label class="fm-p"><span>周回圈数（整数）</span><input class="input" id="fmWeekRounds" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+            <label class="fm-p" title="游戏一小时自动结算能打几圈；用于估算每轮耗时与达成时间，与上方汇总区互通"><span>1 小时周回圈数（估时）</span><input class="input" id="fmRoundsPerHour2" type="number" min="0" max="9999" step="1" value="0" inputmode="numeric" placeholder="如 20"></label>
             <div class="fm-p fm-p-map" id="fmMapWrapWeek">
               <span>普图地图（周回统计同理：先选 1–8 图，再选具体图）</span>
               <div class="fm-map-sel">
@@ -749,13 +752,13 @@
 
 
 <script src="data.js?h=e6192604b0"></script>
-<script src="core.js?h=22e6eebd6e"></script>
+<script src="core.js?h=f3d920880f"></script>
 <script src="catalog.js?h=445b738dbb"></script>
 <script src="stats.js?h=deb29b0df9"></script>
-<script src="formation.js?h=660f5c0514"></script>
+<script src="formation.js?h=4bb68fcbbe"></script>
 <script src="activity.js?h=c77df58be8"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=73595a566b"></script>
+<script src="notice.js?h=9113dd7824"></script>
 <script src="boot.js?h=8532827927"></script>
 
 </body>
