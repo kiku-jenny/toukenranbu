@@ -12,7 +12,8 @@
    - 强更按钮：页面 postMessage → SW 后台按同样方式拉新页面+新资源，回执进度，完成后由用户点刷新。
    - 数据都在 localStorage / IndexedDB，任何缓存操作都不动数据。 */
 
-const CACHE = 'honmaru-cache-v134';
+const CACHE = 'honmaru-cache-v135';
+/* build 2026-12-16s V3.115 修更新卡在 96%：SW 清理旧缓存/接管不再阻塞并加超时，安装完成与失败都主动通知页面（先广播再发窗口消息，matchAll 加超时）；页面收到完成后显示刷新按钮（走 hmforce 保证刷到新版），96% 超过 4.5 秒无进展自动给出「点一下刷新升级」兜底，失败提示稍后重试（CACHE v135）。 */
 /* build 2026-12-16r V3.114 编队进度：调整队伍顺序按钮从顶部编队栏移到队伍列表旁（桌面为左侧竖栏、手机为队伍上方横栏，周回队伍旁同样可用，保存 / 取消随调序状态切换）（CACHE v134）。 */
 /* build 2026-12-16q V3.113 活动记录：买门票默认 99 张可改可删（删除二次确认）、PT 记录严格递增校验并按当前 PT 重排后续每日需打（今日达标本日不需打）、免费门票按 05:00/17:00 发放批次实时计算并按 99 张一组折算购买；编队进度：普图两级选图（1-8 图 → 1-4）、独立调序模式不影响锁定、可保存编队上限 6（使用/改名/删除二次确认）、周回平均按同编队同地图/活动匹配、周回记录按阵容与地图分类展示可编辑/删除（CACHE v133）。 */
 /* build 2026-12-16p V3.112 更新与加载提速：资源用 esbuild 压缩（JS/CSS 约小 1/3，发布产物在 .build/）、SW 安装/强更并行写缓存并回传下载进度、SW 更新核对提前到启动时立即发起、云端模板未变化不再重绘整页（CACHE v132）。 */
@@ -76,16 +77,20 @@ async function fetchT(url, opts, ms){
 /* 给当前打开的页面发消息（安装进度用；没有页面时静默忽略）。
    安装中的 SW 还没接管页面，clients.matchAll 可能拿不到窗口，所以同时走 BroadcastChannel。 */
 async function postClients(msg){
-  try{
-    const list = await self.clients.matchAll({type:'window', includeUncontrolled:true});
-    list.forEach(function(c){ try{ c.postMessage(msg); }catch(e){} });
-  }catch(e){}
+  /* 先广播（不依赖 clients.matchAll，部分手机内置浏览器里 matchAll 可能一直不返回） */
   try{
     if(typeof BroadcastChannel !== 'undefined'){
       const bc = new BroadcastChannel('honmaru-upd');
       bc.postMessage(msg);
       bc.close();
     }
+  }catch(e){}
+  try{
+    const list = await Promise.race([
+      self.clients.matchAll({type:'window', includeUncontrolled:true}),
+      new Promise(function(r){ setTimeout(function(){ r([]); }, 600); })
+    ]);
+    (list || []).forEach(function(c){ try{ c.postMessage(msg); }catch(e){} });
   }catch(e){}
 }
 
@@ -106,6 +111,7 @@ async function pruneCache(c, assets){
 
 self.addEventListener('install', function(e){
   e.waitUntil((async function(){
+    try{
     /* ① 回源最新 index.html（带时间戳绕过 CDN 边缘缓存）。拉不到就中止安装，旧 SW/缓存原封不动 */
     const base = pageUrl();
     const ub = base + (base.indexOf('?') >= 0 ? '&' : '?') + '_swbust=' + Date.now();
@@ -142,8 +148,22 @@ self.addEventListener('install', function(e){
     await Promise.all(puts);
     await c.put(PAGE, new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8'}}));
     await postClients({type:'HM_INSTALL_PROGRESS', pct:96});
-    await pruneCache(c, assets);
-    await self.skipWaiting();
+    /* 清理旧哈希条目不再阻塞接管（最多等 2 秒） */
+    await Promise.race([
+      pruneCache(c, assets),
+      new Promise(function(r){ setTimeout(r, 2000); })
+    ]);
+    await Promise.race([
+      self.skipWaiting(),
+      new Promise(function(r){ setTimeout(r, 2500); })
+    ]);
+    await postClients({type:'HM_INSTALL_PROGRESS', pct:100});
+    const vm = String(html).match(/HONMARU KEEPER (V[\d.]+)/);
+    await postClients({type:'HM_INSTALL_DONE', ver: vm ? vm[1] : ''});
+    }catch(err){
+      await postClients({type:'HM_INSTALL_FAIL'});
+      throw err;
+    }
   })());
 });
 
