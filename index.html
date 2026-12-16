@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=040d7dbe08">
-  <link rel="stylesheet" href="calc.css?h=c5c3ee9e5c">
+  <link rel="stylesheet" href="calc.css?h=0488e3d955">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.120</div>
+        <div class="brand-sub">HONMARU KEEPER V3.121</div>
       </div>
     </div>
 
@@ -246,7 +246,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。顶部「编辑」改推演参数 / 重置 / 同步；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。<b>调整队伍顺序单独成按钮</b>：按钮放在队伍旁，点「↕ 调整队伍顺序」后用行内 ⇈ ▲▼ 移动，再点「保存顺序 / 取消」，与编辑互不影响。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
+          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。参数栏右侧「编辑 / 保存 / 取消 / 重置」与「开始计算」放在一起；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。「＋ 新建编队」会新建空白编队（除默认每轮经验外其余置空，可取消 / 保存，保存时校验是否与已有编队重复）；已保存编队默认收起，点编队名展开详情。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。陆联每轮经验默认 9600，每个位置可勾选「双倍经验」（19200，默认不勾选）。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -257,19 +257,12 @@
             <label class="fm-tsel"><span>已保存编队（进度计算 / 周回统计通用）</span>
               <select class="input" id="fmSavedSel"></select></label>
             <button class="btn" id="fmSaveTeam" title="把当前 6 位队伍保存为编队1–编队6（最多 6 个）">💾 保存当前编队</button>
-            <span class="fm-teamhint" id="fmSavedCount">已保存 0 / 6 · 上限 6 个编队</span>
+            <button class="btn" id="fmNewTeam" title="新建一个空白编队：除默认每轮经验外其余置空，可取消 / 保存">＋ 新建编队</button>
+            <span class="fm-teamhint" id="fmSavedCount">已保存 0 / 6 · 点击编队名展开详情</span>
           </div>
           <div class="fm-savedlist" id="fmSavedList"></div>
         </div>
-        <div class="fm-editbar" id="fmEditBar">
-          <span class="fm-edit-tag" id="fmEditTag">只读模式 · 顶部点「编辑」改参数与位置；每行点「编辑」单独改这把刀</span>
-          <div class="fm-edit-btns">
-            <button class="btn" id="fmEdit">✏️ 编辑</button>
-            <button class="btn primary" id="fmSaveEdit" hidden>💾 保存</button>
-            <button class="btn" id="fmCancelEdit" hidden>取消</button>
-            <button class="btn" id="fmReset" hidden>↺ 重置</button>
-          </div>
-        </div>
+        <div class="fm-stale" id="fmStale" hidden>⚠ 经验已变动请重新计算</div>
         <div id="fmCalcPane">
           <div class="fm-params">
             <label class="fm-p fm-p-sel"><span>推演方式</span>
@@ -299,7 +292,11 @@
             <label class="fm-p" data-fmp="rounds"><span>出阵轮次（整数）</span><input class="input" id="fmRounds" type="number" min="0" step="1" value="20" inputmode="numeric"></label>
             <label class="fm-p" data-fmp="budget"><span>小判预算（整数）</span><input class="input" id="fmBudget" type="number" min="0" step="1" value="10000" inputmode="numeric"></label>
             <div class="fm-param-btns">
-              <button class="btn primary" id="fmCalc">开始推演</button>
+              <button class="btn" id="fmEdit">✏️ 编辑</button>
+              <button class="btn primary" id="fmSaveEdit" hidden>💾 保存</button>
+              <button class="btn" id="fmCancelEdit" hidden>取消</button>
+              <button class="btn" id="fmReset" hidden>↺ 重置</button>
+              <button class="btn primary" id="fmCalc">开始计算</button>
             </div>
           </div>
           <div class="fm-tools">
@@ -741,10 +738,10 @@
 
 
 <script src="data.js?h=f6fa887b7a"></script>
-<script src="core.js?h=1ee3da1463"></script>
+<script src="core.js?h=1d33136f29"></script>
 <script src="catalog.js?h=7c1bf2927d"></script>
 <script src="stats.js?h=ca9ed75a8a"></script>
-<script src="formation.js?h=46a66f7f9b"></script>
+<script src="formation.js?h=ce13cee0de"></script>
 <script src="activity.js?h=30469c15de"></script>
 <script src="cloud.js?h=555cf415e5"></script>
 <script src="notice.js?h=3afc9b8e44"></script>
