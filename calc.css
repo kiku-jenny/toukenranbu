@@ -316,6 +316,33 @@
     .calc-tk-sum{gap:10px;}
   }
 
+  /* 活动小判计算器 */
+  .calc-kc{border-top:1px dotted var(--line-soft);padding-top:10px;margin-top:10px;}
+  .calc-kc-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--accent-deep);letter-spacing:.03em;margin-bottom:6px;flex-wrap:wrap;}
+  .kc-tag{font-size:10px;font-weight:400;color:var(--gold-fg,#b9862f);background:#fdf6e8;border:1px dashed #f0dcae;border-radius:9px;padding:2px 8px;}
+  .calc-kc-note{font-size:10.5px;color:var(--muted-2);line-height:1.6;margin-bottom:9px;}
+  .calc-kc-set{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:9px;}
+  .calc-kc-set .calc-mf{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--muted);align-items:flex-start;}
+  .calc-kc-set .calc-mf input{width:118px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-size:12.5px;font-family:ui-monospace,Menlo,monospace;outline:none;}
+  .calc-kc-set .calc-mf input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(217,123,141,.14);}
+  .kc-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:9px 0 7px;}
+  .kc-metric{border:1px solid var(--line-soft);border-radius:10px;padding:7px 8px;background:var(--surface);min-width:0;}
+  .kc-metric span{display:block;font-size:9.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .kc-metric b{display:block;font-size:13px;color:var(--accent-deep);font-family:ui-monospace,Menlo,monospace;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .kc-metric b small{font-size:9px;color:var(--muted);font-weight:400;}
+  .kc-metric.kc-cost b{color:var(--gold-fg,#b9862f);}
+  .kc-metric i{display:block;font-style:normal;font-size:9px;color:var(--muted-2);margin-top:3px;line-height:1.4;overflow-wrap:anywhere;}
+  .kc-tip{font-size:10.5px;color:var(--muted-2);line-height:1.6;}
+  .kc-lines{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+  .kc-line{font-size:10.5px;color:var(--muted);line-height:1.6;}
+  .kc-line b{color:var(--accent-deep);font-variant-numeric:tabular-nums;}
+  .kc-line .kc-ok{color:var(--green);font-weight:700;}
+  @media (max-width:700px){
+    .kc-metrics{grid-template-columns:repeat(2,1fr);}
+    .calc-kc-set .calc-mf{flex:1 1 140px;}
+    .calc-kc-set .calc-mf input{width:100%;}
+  }
+
   /* ---------- 活动设置页 ---------- */
   .as-card{border:1px solid var(--line);border-radius:13px;padding:14px 15px;background:var(--surface);margin-bottom:14px;}
   .as-card h3{margin:0 0 4px;font-size:13px;color:var(--accent-deep);letter-spacing:.04em;display:flex;align-items:center;gap:6px;}
