@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=d0818b6bb7">
-  <link rel="stylesheet" href="calc.css?h=e40e963508">
+  <link rel="stylesheet" href="calc.css?h=1985d24053">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.110</div>
+        <div class="brand-sub">HONMARU KEEPER V3.111</div>
       </div>
     </div>
 
@@ -241,7 +241,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。顶部「编辑」可改推演参数、⇈ 置顶 / ▲▼ 调整位置、重置（在编辑栏）、同步；每行可单独点「编辑」修改这把刀（保存 / 取消），行内也可直接 🔒 锁定 / 🗑 删除。目标等级添加后默认为空，可按每把刀单独设置不同等级（低于当前等级会提示且无法保存），也可同步队长目标等级；各位置按自己的目标分别计算，总轮次取最慢的一振。选活动后每轮小判自动读活动设置的门票单价，并按活动起止日期算每日免费门票（开始当天到结束前一天每天 6 张，结束当天 3 张）与预算可购门票；普图不需要门票。每轮经验可选「手动填入」（每把刀单独填每轮经验后计算）或「获取周回平均值」（按周回统计算出的平均值）；预计达成日期仅「按目标等级」模式显示，按周回计算的每轮经验与「每日统计」里该刀经验增长的日均值估算（按出阵轮次 / 按小判预算不显示预计达成日期）。</p>
+          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。顶部「编辑」可改推演参数、⇈ 置顶 / ▲▼ 调整位置、重置（在编辑栏）、同步；每行可单独点「编辑」修改这把刀（保存 / 取消），行内也可直接 🔒 锁定 / 🗑 删除。目标等级添加后默认为空，可按每把刀单独设置不同等级（低于当前等级会提示且无法保存），也可同步队长目标等级；各位置按自己的目标分别计算，总轮次取最慢的一振。选活动后每轮小判自动读活动设置的门票单价，免费门票按剩余天数算（从今天含当天到结束日 × 每日张数，已过去的日期不计；每日张数默认 3，取活动记录里小判计算器的设置）与预算可购门票；普图不需要门票。每轮经验可选「手动填入」（每把刀单独填每轮经验后计算）或「获取周回平均值」（按「周回统计」的累计经验 ÷ 累计圈数算出的平均值）；「周回统计」页就是算平均值：每次周回记圈数和每刀增加经验，可记多次样本，样本越多越接近长期平均。预计达成日期仅「按目标等级」模式显示，按周回计算的每轮经验与「每日统计」里该刀经验增长的日均值估算（按出阵轮次 / 按小判预算不显示预计达成日期）。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -295,17 +295,14 @@
         <div id="fmWeekPane" hidden>
           <div class="fm-params fm-week-params">
             <label class="fm-p"><span>周回圈数（整数）</span><input class="input" id="fmWeekRounds" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
-            <label class="fm-p fm-p-sel"><span>进度按哪种每轮经验显示</span>
-              <select class="input" id="fmPerSource">
-                <option value="manual">手动填入</option>
-                <option value="avg">获取周回平均值</option>
-              </select></label>
+            <div class="fm-p fm-p-btn"><span>记录本次周回</span><button class="btn primary" id="fmWeekAdd" title="把本次圈数与每把刀的本次增加经验记成一条样本">＋ 记录本次周回</button></div>
           </div>
-          <p class="fm-week-tip">按当前编队里已选中的刀剑统计：填入这次周回了几圈、每把刀各增加了多少经验，自动算出每轮平均经验；按上面选择的方式（手动填入 / 获取周回平均值）计算「周回圈数」后的等级、累计经验与进度。</p>
+          <p class="fm-week-tip">这个页面就是算周回平均：填「本次周回圈数」和每把刀的「本次周回增加经验」，点「＋ 记录本次周回」存成一条样本（可记很多次）；每轮平均经验 = <b>累计经验 ÷ 累计圈数</b>（没记样本时按「本次经验 ÷ 本次圈数」）。因为 MVP / 队长加成、阵容、拿到 MVP 的刀、地图不一样，每一圈经验都会波动——<b>多记几次、每次尽量多打几圈</b>，按累计总经验 ÷ 总圈数计算，样本越多越接近长期平均值。下面的等级 / 累计经验 / 进度都按这个平均每轮经验 × 周回圈数计算。</p>
           <div class="fm-week-list" id="fmWeekRows"></div>
+          <div class="fm-week-samples" id="fmWeekSamples"></div>
           <div class="fm-week-foot">
             <span>周回圈数 <b id="fmWeekOut">—</b></span>
-            <span>显示依据 <b id="fmWeekSrc">手动填入</b></span>
+            <span>平均口径 <b id="fmWeekSrc">周回平均值（累计经验 ÷ 累计圈数）</b></span>
             <span>预计全部达成 <b id="fmWeekEta">—</b></span>
           </div>
         </div>
@@ -694,13 +691,13 @@
 
 
 <script src="data.js?h=59f5eb9a74"></script>
-<script src="core.js?h=5a41df54f1"></script>
+<script src="core.js?h=3487718c91"></script>
 <script src="catalog.js?h=e4db919ebd"></script>
 <script src="stats.js?h=b197c5c537"></script>
-<script src="formation.js?h=4c6bce68f7"></script>
-<script src="activity.js?h=9b68d21d98"></script>
+<script src="formation.js?h=3d16de8ad0"></script>
+<script src="activity.js?h=b2b56f3132"></script>
 <script src="cloud.js?h=adc833e9ae"></script>
-<script src="notice.js?h=cd3be01f84"></script>
+<script src="notice.js?h=fb577b6d84"></script>
 <script src="boot.js?h=9b6ddee5bf"></script>
 
 </body>
