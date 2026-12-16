@@ -3,11 +3,12 @@
    ---------------------------------------------------------
    1–6 号位从刀账「已拥有」里搜索选刀，填几位算几位；
    活动类型拉取活动记录中「进行中」的活动 + 普图，每轮小判
-   自动读活动设置里的门票单价；按活动起止日期算每日免费门票
-   （开始当天到结束前一天每天 6 张，结束当天 3 张），加上
+   自动读活动设置里的门票单价；免费门票与活动记录页的小判计算器口径一致：
+   从今天（含）到结束日 × 每日张数（默认 3，取活动记录里的设置），已过日期不计；
    小判预算 / 门票价得到可购门票，合计出阵轮次。
-   第二个标签「周回统计」：填周回圈数与每把刀增加的经验，
-   算每轮平均经验，并选择用手动每轮经验 / 周回平均经验显示进度。
+   第二个标签「周回统计」：这个页面就是算平均值——每次周回填圈数和每把刀增加的经验，
+   可记录多次样本；每轮平均经验 = 累计经验 ÷ 累计圈数（加权平均），
+   多记几次不同阵容 / MVP / 地图的周回，样本越大越接近长期平均值。
    ========================================================= */
 const FM_POS = ['一号位','二号位','三号位','四号位','五号位','六号位'];
 const FM_MODE_LABEL = {target:'按目标等级', rounds:'按出阵轮次', budget:'按小判预算'};
@@ -54,7 +55,7 @@ function fmState(){
   const old = d.form;
   if(!old || old.v !== 2 || !Array.isArray(old.rows) || old.rows.length !== 6 ||
      old.actKey === undefined || old.perSource === undefined ||
-     old.weekRounds === undefined || old.tab === undefined ||
+     old.weekRounds === undefined || old.tab === undefined || !Array.isArray(old.weekSamples) ||
      old.rows.some(function(r){ return !r || r.no === undefined || r.weekExp === undefined ||
        r.targetLevel === undefined || r.locked === undefined; })){
     d.form = normForm(old);
@@ -227,24 +228,63 @@ function fmDayDiff(a, b){
   if(isNaN(da.getTime()) || isNaN(db.getTime())) return 0;
   return Math.round((db - da) / 86400000);
 }
-/* 门票信息：免费门票按「开始当天到结束前一天每天 6 张 + 结束当天 3 张」；
+/* 门票信息：免费门票口径与「活动记录 → 小判计算器」一致——
+   从今天（含）到结束日，已经过去的日期不计；每日免费张数取该记录计算器里的设置（默认 3 张）；
+   活动未开始则从开始日算，活动已结束则剩余 0 张。
    预算可购票数 = floor(小判预算 / 活动设置门票单价)。没有门票的活动 / 普图不计。 */
+function fmFreeTicketsOf(ses){
+  const cfg = (ses && ses.ticket && ses.ticket.calc) ? ses.ticket.calc : null;
+  const daily = (cfg && cfg.daily != null) ? (Number(cfg.daily) || 0) : 3;
+  const today = calcDayKey();
+  const sp = sesSpan(ses);
+  const start = (ses && ses.start) || sp[0];
+  const end = (ses && ses.end) || today;
+  let days = 0;
+  if(end && end >= start){
+    const from = today > start ? today : start;
+    if(end >= from) days = fmDayDiff(from, end) + 1;
+  }
+  return {days: days, daily: daily, free: days * daily, start: start, end: end};
+}
 function fmTicketInfo(f){
   const sel = fmSelectedAct(f);
   const price = sel ? (Number(ticketPriceOf(sel.actName)) || 0) : 0;
-  let start = '', end = '', diff = 0, free = 0, budgetPaid = 0;
+  let start = '', end = '', days = 0, daily = 3, free = 0, budgetPaid = 0;
   if(sel && price > 0){
-    const sp = sesSpan(sel.ses);
-    start = sel.ses.start || sp[0];
-    end = sel.ses.end || calcDayKey();
-    diff = Math.max(0, fmDayDiff(start, end));
-    free = diff * 6 + 3;
+    const ft = fmFreeTicketsOf(sel.ses);
+    start = ft.start || '';
+    end = ft.end || '';
+    days = ft.days;
+    daily = ft.daily;
+    free = ft.free;
     budgetPaid = Math.floor((Number(f.budget) || 0) / price);
   }
   return {sel:sel, price:price, hasTicket:!!(sel && price > 0),
-          start:start, end:end, diff:diff, free:free, budgetPaid:budgetPaid};
+          start:start, end:end, days:days, daily:daily, free:free, budgetPaid:budgetPaid};
+}
+/* 周回样本平均：某把刀在所有样本里的累计经验 ÷ 累计圈数（只统计有这把刀数据的样本） */
+function fmWeekAvgInfo(f, no){
+  const key = String(no || '');
+  const samples = (f && Array.isArray(f.weekSamples)) ? f.weekSamples : [];
+  let totalR = 0, totalE = 0, n = 0;
+  if(key){
+    samples.forEach(function(s){
+      if(!s || !(Number(s.r) > 0) || !s.e) return;
+      if(!Object.prototype.hasOwnProperty.call(s.e, key)) return;
+      totalR += Number(s.r) || 0;
+      totalE += Number(s.e[key]) || 0;
+      n++;
+    });
+  }
+  return {n:n, totalR:totalR, totalE:totalE, avg: totalR > 0 ? totalE / totalR : 0};
 }
 function fmPerRoundAvg(f, row){
+  const key = String((row && row.no) || '');
+  if(key){
+    const sa = fmWeekAvgInfo(f, key);
+    if(sa.n > 0 && sa.totalR > 0) return sa.avg;
+  }
+  /* 没有样本时退回单次输入：本次周回增加经验 ÷ 周回圈数 */
   const r = Math.floor(clampNum(f.weekRounds, 0, 999999, 0));
   return r > 0 ? (Number(row.weekExp) || 0) / r : 0;
 }
@@ -471,16 +511,16 @@ function fmNoteText(res){
   const src = f.perSource === 'avg' ? '当前每轮经验按「获取周回平均值」计算。' : '';
   if(f.mode === 'budget'){
     return '活动 ' + tk.start.slice(5).replace('-', '/') + '–' + tk.end.slice(5).replace('-', '/') +
-      '：免费门票 ' + fmtNum(tk.free) + ' 张 + 预算可购 ' + fmtNum(tk.budgetPaid) + ' 张（' +
-      fmtNum(f.budget) + ' ÷ ' + fmtNum(tk.price) + '）= 共 ' + fmtNum(res.teamRounds) + ' 轮；' +
-      '花费 ' + fmtNum(res.spent) + ' 小判，预算余 ' + fmtNum(Math.max(0, Number(f.budget) - res.spent)) + ' 小判。' + src;
+      '：剩余免费门票 ' + fmtNum(tk.free) + ' 张（' + tk.days + ' 天 × 每日 ' + tk.daily + ' 张，已过日期不计）+ 预算可购 ' +
+      fmtNum(tk.budgetPaid) + ' 张（' + fmtNum(f.budget) + ' ÷ ' + fmtNum(tk.price) + '）= 共 ' +
+      fmtNum(res.teamRounds) + ' 轮；花费 ' + fmtNum(res.spent) + ' 小判，预算余 ' +
+      fmtNum(Math.max(0, Number(f.budget) - res.spent)) + ' 小判。' + src;
   }
   if(tk.hasTicket){
     return '本次 ' + fmtNum(res.teamRounds) + ' 轮：免费门票抵扣 ' + fmtNum(res.freeUsed) + ' 张' +
       (res.paid > 0 ? '，需购 ' + fmtNum(res.paid) + ' 张' : '') +
       '，预计花费 ' + fmtNum(res.spent) + ' 小判。' +
-      '（活动 ' + tk.start.slice(5).replace('-', '/') + '–' + tk.end.slice(5).replace('-', '/') +
-      ' 免费门票共 ' + fmtNum(tk.free) + ' 张）' + src;
+      '（剩余免费门票共 ' + fmtNum(tk.free) + ' 张 = ' + tk.days + ' 天 × 每日 ' + tk.daily + ' 张，已过日期不计）' + src;
   }
   if(tk.sel && tk.price <= 0){
     return '「' + tk.sel.actName + '」在活动设置里未设门票单价，按无需门票处理（不计算小判与免费门票）。' + src;
@@ -625,8 +665,6 @@ function fmSyncParams(){
   if(actEl) actEl.disabled = !fmEditing;
   const wrEl = document.getElementById('fmWeekRounds');
   if(wrEl){ wrEl.value = f.weekRounds; wrEl.disabled = !fmEditing; }
-  const psEl = document.getElementById('fmPerSource');
-  if(psEl){ psEl.value = f.perSource; psEl.disabled = !fmEditing; }
   const pscEl = document.getElementById('fmPerSourceCalc');
   if(pscEl){ pscEl.value = f.perSource; pscEl.disabled = !fmEditing; }
   fmSyncEditUI();
@@ -636,13 +674,10 @@ function fmRenderWeekRows(){
   const box = document.getElementById('fmWeekRows');
   if(!f || !box) return;
   const rows = [];
-  const srcAvg = f.perSource === 'avg';
   const rowEditingSome = fmRowEdit >= 0;
   f.rows.forEach(function(r, i){
     const info = fmRowInfo(r);
     if(!info) return;
-    const eff = fmEffectivePerRound(f, r);
-    const perVal = srcAvg ? (Math.round(eff * 100) / 100) : r.perRound;
     const rowOnly = fmRowEdit === i;
     const canRow = fmEditing || rowOnly;
     let ops = '';
@@ -662,17 +697,90 @@ function fmRenderWeekRows(){
       '<div class="fm-wgrid">' +
         '<label class="fm-cell"><span>本次周回增加经验（整数）</span>' +
           '<input data-fmw="weekExp" type="number" min="0" step="1" value="' + (r.weekExp > 0 ? r.weekExp : '') + '" placeholder="0" inputmode="numeric"' + ((!canRow || r.locked) ? ' disabled' : '') + '></label>' +
-        '<label class="fm-cell"><span>每轮经验' + (srcAvg ? '（周回平均）' : '（手动）') + '</span>' +
-          '<input data-fmw="perRound" type="number" min="0" step="1" value="' + perVal + '"' +
-          (srcAvg ? ' readonly title="当前按「获取周回平均值」计算，可在上方「每轮经验」切换为手动填入"' : '') +
-          ((!canRow || r.locked || srcAvg) ? ' disabled' : '') + ' inputmode="numeric"></label>' +
-        '<div class="fm-wavg"><span>每轮平均经验</span><b data-fwavg="' + i + '">—</b></div>' +
+        '<div class="fm-wavg"><span>每轮平均经验（周回平均）</span><b data-fwavg="' + i + '">—</b><i class="fm-wavg-n" data-fwavgsrc="' + i + '"></i></div>' +
         fmResultHtml() +
       '</div>' +
     '</div>');
   });
   box.innerHTML = rows.length ? rows.join('') :
     '<div class="fm-empty">还没有编入刀剑。先到「编队进度」标签，从刀账已拥有的刀里选 1–6 位。</div>';
+}
+
+/* 周回样本：每次打完记一条「圈数 + 每把刀本次增加的经验」，
+   平均每轮 = 所有样本累计经验 ÷ 累计圈数；记的次数、圈数越多，越接近长期平均。 */
+function fmAddWeekSample(){
+  if(!fmEditing){ toast('请先点上面的「编辑」，记录周回样本后再点「保存」', true); return; }
+  const f = fmState();
+  if(!f) return;
+  const r = Math.floor(clampNum(f.weekRounds, 0, 999999, 0));
+  if(r <= 0){ toast('先填「周回圈数」（这次打了几圈）', true); return; }
+  const e = {};
+  let cnt = 0;
+  f.rows.forEach(function(row){
+    const info = fmRowInfo(row);
+    if(!info) return;
+    const no = String(row.no || (info.sw && info.sw.no) || '');
+    if(!no) return;
+    const v = Math.floor(clampNum(row.weekExp, 0, RES_MAX, 0));
+    if(v > 0){ e[no] = v; cnt++; }
+  });
+  if(!cnt){ toast('先填几把刀的「本次周回增加经验」，再记录本次周回', true); return; }
+  if(!Array.isArray(f.weekSamples)) f.weekSamples = [];
+  f.weekSamples.push({id:uid(), ts:Date.now(), r:r, e:e});
+  if(f.weekSamples.length > 200) f.weekSamples = f.weekSamples.slice(-200);
+  /* 记完把“本次增加经验”清空，方便接着记下一次；圈数保留（多半相同） */
+  f.rows.forEach(function(row){ if(fmRowInfo(row)) row.weekExp = 0; });
+  fmSave();
+  fmRenderFull();
+  toast('已记录第 ' + f.weekSamples.length + ' 次周回样本（' + r + ' 圈 · ' + cnt + ' 振），点「保存」生效');
+}
+function fmDelWeekSample(id){
+  if(!fmEditing){ toast('请先点上面的「编辑」再删除样本', true); return; }
+  const f = fmState();
+  if(!f) return;
+  f.weekSamples = (Array.isArray(f.weekSamples) ? f.weekSamples : []).filter(function(s){ return s && String(s.id) !== String(id); });
+  fmSave();
+  fmRenderFull();
+  toast('已删除这次周回样本，点「保存」生效');
+}
+function fmClearWeekSamples(){
+  if(!fmEditing){ toast('请先点上面的「编辑」再清空样本', true); return; }
+  const f = fmState();
+  if(!f) return;
+  const arr = Array.isArray(f.weekSamples) ? f.weekSamples : [];
+  if(!arr.length){ toast('还没有周回样本'); return; }
+  if(!confirm('清空已记录的 ' + arr.length + ' 次周回样本？（仍留在编辑中，点「保存」后生效）')) return;
+  f.weekSamples = [];
+  fmSave();
+  fmRenderFull();
+  toast('已清空周回样本，点「保存」生效');
+}
+function fmRenderWeekSamples(){
+  const f = fmState();
+  const box = document.getElementById('fmWeekSamples');
+  if(!f || !box) return;
+  const arr = Array.isArray(f.weekSamples) ? f.weekSamples : [];
+  if(!arr.length){
+    box.innerHTML = '<div class="fm-ws-empty">还没有记录周回样本。每次周回结束，填好上方圈数和每把刀的「本次周回增加经验」，点「＋ 记录本次周回」记一条；可以记很多次。<br>' +
+      '因为 MVP / 队长加成、阵容、拿到 MVP 的刀、地图不同，每圈经验都会有波动：<b>多记几次、每次尽量多打几圈</b>，系统会按「累计总经验 ÷ 累计总圈数」算平均，样本越多越接近长期平均值。</div>';
+    return;
+  }
+  const totalR = arr.reduce(function(s, x){ return s + (Number(x.r) || 0); }, 0);
+  const list = arr.slice().reverse().map(function(s){
+    const dd = new Date(s.ts || Date.now());
+    const tm = (dd.getMonth() + 1) + '/' + dd.getDate() + ' ' +
+      ('0' + dd.getHours()).slice(-2) + ':' + ('0' + dd.getMinutes()).slice(-2);
+    const cnt = s.e ? Object.keys(s.e).length : 0;
+    return '<div class="fm-ws-item">' +
+      '<span class="fm-ws-time">' + esc(tm) + '</span>' +
+      '<span class="fm-ws-r"><b>' + fmtNum(s.r) + '</b> 圈</span>' +
+      '<span class="fm-ws-n">' + cnt + ' 振有记录</span>' +
+      '<button type="button" class="fm-posbtn fm-delbtn" data-fmwsdel="' + esc(s.id) + '" title="删除这次样本">✕</button>' +
+      '</div>';
+  }).join('');
+  box.innerHTML = '<div class="fm-ws-head"><span>周回样本 <b>' + arr.length + '</b> 次 · 共 <b>' + fmtNum(totalR) + '</b> 圈（平均 = 累计经验 ÷ 累计圈数）</span>' +
+      '<button type="button" class="fm-posbtn fm-txtbtn" data-fmwsclear="1" title="清空全部周回样本">清空样本</button></div>' +
+    '<div class="fm-ws-list">' + list + '</div>';
 }
 
 function fmPaintRes(el, r){
@@ -734,20 +842,28 @@ function fmCalculate(){
       fmPaintRes(el, paintR);
     });
   }
-  /* 周回统计标签：按「周回圈数」和每把刀本次增加的经验（或手动每轮经验）算周回后的等级 / 经验 / 进度 */
+  /* 周回统计标签：这个页面就是算平均值——每轮平均经验按周回样本加权（累计经验 ÷ 累计圈数），
+     没有样本时用「本次周回增加经验 ÷ 周回圈数」；再用平均每轮经验算周回后的等级 / 经验 / 进度 */
   const wr = Math.floor(clampNum(f.weekRounds, 0, 999999, 0));
   const wbox = document.getElementById('fmWeekRows');
   if(wbox){
     f.rows.forEach(function(row, i){
       const ri = res.rows[i];
       const el = wbox.querySelector('.fm-wrow[data-i="' + i + '"]');
-      if(!el) return;
+      if(!el){ return; }
       if(!ri){ fmPaintRes(el, null); return; }
+      const avg = fmPerRoundAvg(f, row);
+      const sa = fmWeekAvgInfo(f, row.no);
+      const usedSample = sa.n > 0 && sa.totalR > 0;
       const avgEl = el.querySelector('[data-fwavg="' + i + '"]');
-      if(avgEl) avgEl.textContent = fmtNum(fmPerRoundAvg(f, row)) + ' / 轮';
+      if(avgEl) avgEl.textContent = fmtNum(Math.round(avg * 100) / 100) + ' / 轮';
+      const srcEl = el.querySelector('[data-fwavgsrc="' + i + '"]');
+      if(srcEl) srcEl.textContent = usedSample
+        ? (sa.n + ' 次样本 · 共 ' + fmtNum(sa.totalR) + ' 圈 · 累计 ' + fmtNum(sa.totalE) + ' 经验')
+        : (wr > 0 && row.weekExp > 0 ? '单次：' + fmtNum(row.weekExp) + ' 经验 ÷ ' + fmtNum(wr) + ' 圈' : '填本次经验或记录周回样本后取平均');
       const wgoal = Number(row.targetLevel) > 0 ? formExpForLevel(ri.info.type, Number(row.targetLevel)) : 0;
-      const wres = res.error ? null : fmResultOf(ri.info, ri.per, wr, wgoal);
-      const weta = ri.eta || (Number(row.targetLevel) > 0 ? fmEtaOf(ri.info, row.targetLevel, ri.per, res.daily) : null);
+      const wres = res.error ? null : fmResultOf(ri.info, avg, wr, wgoal);
+      const weta = ri.eta || (Number(row.targetLevel) > 0 ? fmEtaOf(ri.info, row.targetLevel, avg, res.daily) : null);
       fmPaintRes(el, {res: wres, eta: weta});
     });
   }
@@ -761,14 +877,13 @@ function fmCalculate(){
   const weekEta = document.getElementById('fmWeekEta');
   if(weekEta){ weekEta.textContent = overall.text; weekEta.title = overall.title || overall.text; }
   const wSrc = document.getElementById('fmWeekSrc');
-  if(wSrc) wSrc.textContent = f.perSource === 'avg'
-    ? '获取周回平均值（每轮 ' + fmtNum(fmPerRoundAvg(f, f.rows.find(function(r){ return fmRowInfo(r); }) || {})) + '）'
-    : '手动填入';
+  if(wSrc) wSrc.textContent = '周回平均值（累计经验 ÷ 累计圈数）';
 }
 function fmRenderFull(){
   fmRenderRows();
   fmRenderActOptions();
   fmRenderWeekRows();
+  fmRenderWeekSamples();
   fmSyncParams();
   fmCalculate();
 }
@@ -1088,6 +1203,14 @@ function bindFormation(){
   if(perSrc) perSrc.addEventListener('change', function(){ setPerSource(perSrc.value); });
   const perSrcCalc = document.getElementById('fmPerSourceCalc');
   if(perSrcCalc) perSrcCalc.addEventListener('change', function(){ setPerSource(perSrcCalc.value); });
+  const wAdd = document.getElementById('fmWeekAdd');
+  if(wAdd) wAdd.addEventListener('click', function(){ fmAddWeekSample(); });
+  const wsBox = document.getElementById('fmWeekSamples');
+  if(wsBox) wsBox.addEventListener('click', function(e){
+    const del = e.target.closest('[data-fmwsdel]');
+    if(del){ fmDelWeekSample(del.getAttribute('data-fmwsdel')); return; }
+    if(e.target.closest('[data-fmwsclear]')) fmClearWeekSamples();
+  });
   const weekRounds = document.getElementById('fmWeekRounds');
   if(weekRounds){
     const apply = function(live){
