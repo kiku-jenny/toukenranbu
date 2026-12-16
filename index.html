@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=71426d4563">
-  <link rel="stylesheet" href="calc.css?h=12a2c7fe08">
+  <link rel="stylesheet" href="calc.css?h=342ddae48a">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.113</div>
+        <div class="brand-sub">HONMARU KEEPER V3.114</div>
       </div>
     </div>
 
@@ -241,7 +241,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。顶部「编辑」改推演参数 / 重置 / 同步；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。<b>调整队伍顺序单独成按钮</b>：点「↕ 调整队伍顺序」后用行内 ⇈ ▲▼ 移动，再点「保存顺序 / 取消」，与编辑互不影响。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
+          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。顶部「编辑」改推演参数 / 重置 / 同步；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。<b>调整队伍顺序单独成按钮</b>：按钮放在队伍旁，点「↕ 调整队伍顺序」后用行内 ⇈ ▲▼ 移动，再点「保存顺序 / 取消」，与编辑互不影响。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -253,12 +253,6 @@
               <select class="input" id="fmSavedSel"></select></label>
             <button class="btn" id="fmSaveTeam" title="把当前 6 位队伍保存为编队1–编队6（最多 6 个）">💾 保存当前编队</button>
             <span class="fm-teamhint" id="fmSavedCount">已保存 0 / 6 · 上限 6 个编队</span>
-          </div>
-          <div class="fm-orderrow">
-            <button class="btn" id="fmOrderBtn" title="单独调整队伍顺序（与编辑分开，锁定不影响调序）">↕ 调整队伍顺序</button>
-            <button class="btn primary" id="fmOrderSave" hidden>💾 保存顺序</button>
-            <button class="btn" id="fmOrderCancel" hidden>取消</button>
-            <span class="fm-teamhint" id="fmOrderHint">调整顺序与编辑分开：点按钮后用 ⇈ ▲▼ 移动，锁定只锁编辑 / 删除，不影响调序</span>
           </div>
           <div class="fm-savedlist" id="fmSavedList"></div>
         </div>
@@ -308,7 +302,15 @@
             <button class="btn" id="fmSyncPer" title="把一号位（队长）的每轮经验同步给所有已编入的刀">同步队长每轮经验</button>
             <button class="btn" id="fmSyncTarget" title="把一号位（队长）的目标等级同步给所有已编入的刀">同步队长目标等级</button>
           </div>
-          <div class="fm-rows" id="fmRows"></div>
+          <div class="fm-teamwrap">
+            <div class="fm-orderrow" data-fmorder="calc">
+              <button class="btn" data-fmorderbtn title="单独调整队伍顺序（与编辑分开，锁定不影响调序）">↕ 调整队伍顺序</button>
+              <button class="btn primary" data-fmordersave hidden>💾 保存顺序</button>
+              <button class="btn" data-fmordercancel hidden>取消</button>
+              <span class="fm-teamhint" data-fmorderhint>点按钮后用 ⇈ ▲▼ 移动；锁定不影响调序</span>
+            </div>
+            <div class="fm-rows" id="fmRows"></div>
+          </div>
           <div class="fm-total">
             <div class="fm-total-i"><span>总轮次</span><b id="fmTotRounds">0</b></div>
             <div class="fm-total-i"><span>预计总小判</span><b id="fmTotKoban">0</b></div>
@@ -333,7 +335,15 @@
             <div class="fm-p fm-p-btn"><span>记录本次周回（直接保存）</span><button class="btn primary" id="fmWeekAdd" title="把本次圈数与每把刀的本次增加经验记成一条记录（按当前编队 + 地图/活动分类）">＋ 记录本次周回</button></div>
           </div>
           <p class="fm-week-tip">这个页面就是算周回平均：填「本次周回圈数」和每把刀的「本次周回增加经验」，点「＋ 记录本次周回」直接记一条（可记很多次），记录按<b>阵容（刀的顺序完全一样才算同编队）</b>与<b>活动 / 具体普图</b>分类保存。每轮平均只算<b>当前编队在当前活动 / 地图</b>的记录：<b>累计经验 ÷ 累计圈数</b>（没有该编队记录时先用本次经验 ÷ 圈数）。因为 MVP / 队长加成、阵容、地图不同每圈经验会波动——<b>多记几次、每次尽量多打几圈</b>，平均更接近长期水平。记录可修改（日期 / 时间 / 圈数 / 各刀经验）、删除（二次确认）。下面的等级 / 累计经验 / 进度按这个平均每轮经验 × 周回圈数计算。</p>
-          <div class="fm-week-list" id="fmWeekRows"></div>
+          <div class="fm-teamwrap">
+            <div class="fm-orderrow" data-fmorder="week">
+              <button class="btn" data-fmorderbtn title="单独调整队伍顺序（与编辑分开，锁定不影响调序）">↕ 调整队伍顺序</button>
+              <button class="btn primary" data-fmordersave hidden>💾 保存顺序</button>
+              <button class="btn" data-fmordercancel hidden>取消</button>
+              <span class="fm-teamhint" data-fmorderhint>点按钮后用 ⇈ ▲▼ 移动；锁定不影响调序</span>
+            </div>
+            <div class="fm-week-list" id="fmWeekRows"></div>
+          </div>
           <div class="fm-week-samples" id="fmWeekSamples"></div>
           <div class="fm-week-foot">
             <span>周回圈数 <b id="fmWeekOut">—</b></span>
@@ -729,10 +739,10 @@
 <script src="core.js?h=0bc431498f"></script>
 <script src="catalog.js?h=2abc0990e2"></script>
 <script src="stats.js?h=ca9ed75a8a"></script>
-<script src="formation.js?h=e14290dcc0"></script>
+<script src="formation.js?h=19cece8b22"></script>
 <script src="activity.js?h=30469c15de"></script>
 <script src="cloud.js?h=555cf415e5"></script>
-<script src="notice.js?h=4226015395"></script>
+<script src="notice.js?h=d5a9be6a0d"></script>
 <script src="boot.js?h=a33497b0a7"></script>
 
 </body>
