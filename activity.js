@@ -515,6 +515,17 @@ function normCalc(c){
               return {q:clampNum(b.q,1,RES_MAX,1), cost:clampNum(b.cost,0,RES_MAX,0), date:String(b.date), ts:Number(b.ts)||Date.now(),
                       logId: b.logId ? String(b.logId) : ''};
             }) : [],
+            /* 小判计算器参数：target 目标 PT / cur 当前 PT / perPt 每局 PT / daily 每日免费门票；
+               没有记录过（null）时目标与当前自动带入活动 PT 的值 */
+            calc: (function(c){
+              if(!c || typeof c !== 'object') return null;
+              return {
+                target: clampNum(c.target, 0, RES_MAX, 0),
+                cur: clampNum(c.cur, 0, RES_MAX, 0),
+                perPt: clampNum(c.perPt, 0, RES_MAX, 0),
+                daily: clampNum(c.daily, 0, 999, 3)
+              };
+            })(t.calc),
             ticketResId: t.ticketResId ? String(t.ticketResId) : ''
           };
         })(s.ticket),
@@ -1179,6 +1190,139 @@ function calcDelTicket(idx){
   toast('已删除这笔门票购买并回退小判');
 }
 
+/* =========================================================
+   活动小判计算器：按活动剩余天数算免费门票（已过去的日期不计），
+   再用（目标 PT − 当前 PT）÷ 每局 PT 算还需买多少张门票、花多少小判
+   ========================================================= */
+function kcState(act, ses){
+  const t = (ses && ses.ticket) || {};
+  const cv = (t.calc && typeof t.calc === 'object') ? t.calc : null;
+  return {
+    target: cv ? (Number(cv.target) || 0) : sesPtTarget(act, ses),
+    cur: cv ? (Number(cv.cur) || 0) : sesPtCurrent(ses),
+    perPt: cv ? (Number(cv.perPt) || 0) : 0,
+    daily: cv ? (cv.daily == null ? 3 : (Number(cv.daily) || 0)) : 3
+  };
+}
+/* 免费门票：今天（含）到结束日，已经过去的日期不计；活动未开始则从开始日算 */
+function kcFreeInfo(ses, daily){
+  const today = calcDayKey();
+  const sp = sesSpan(ses);
+  const start = (ses && ses.start) || sp[0];
+  const end = (ses && ses.end) || '';
+  const out = {today:today, start:start, end:end, hasEnd:!!end, total:0, passed:0, days:0, ended:false, free:0, daily:(Number(daily) || 0)};
+  if(end && end >= start){
+    out.total = ptDayDiff(start, end) + 1;
+    const from = today > start ? today : start;
+    out.days = end >= from ? (ptDayDiff(from, end) + 1) : 0;
+    out.passed = Math.max(0, out.total - out.days);
+    out.ended = today > end;
+  }
+  out.free = out.days * (Number(daily) || 0);
+  return out;
+}
+function kcCalc(act, ses, v){
+  const s = v || kcState(act, ses);
+  const price = ticketPriceOf((act && act.name) || '');
+  const fi = kcFreeInfo(ses, s.daily);
+  const gap = Math.max(0, s.target - s.cur);
+  const need = (s.target > 0 && s.perPt > 0 && gap > 0) ? Math.ceil(gap / s.perPt) : 0;
+  const buy = Math.max(0, need - fi.free);
+  const cost = buy * price;
+  return {price:price, target:s.target, cur:s.cur, perPt:s.perPt, daily:s.daily,
+          gap:gap, need:need, buy:buy, cost:cost, free:fi, done:(s.target > 0 && gap <= 0)};
+}
+function kcOutHTML(r){
+  const fi = r.free;
+  if(!fi.hasEnd){
+    return '<div class="kc-tip">⚠ 这条记录还没填「结束」日期：先在「记录资料」里补上活动结束日期，才能按剩余天数算免费门票。</div>';
+  }
+  const canCalc = r.target > 0 && r.perPt > 0;
+  const daysTxt = fi.ended
+    ? '活动已结束 · 剩余 0 天'
+    : '剩 ' + fi.days + ' 天 × 每日 ' + fi.daily + ' 张' + (fi.passed > 0 ? '（已过 ' + fi.passed + ' 天不计）' : '');
+  let metrics =
+    '<div class="kc-metrics">' +
+      '<div class="kc-metric"><span>剩余免费门票</span><b>' + fmtNum(fi.free) + ' <small>张</small></b><i>' + daysTxt + '</i></div>';
+  if(r.done){
+    metrics +=
+      '<div class="kc-metric"><span>还需打局数</span><b>0 <small>局</small></b><i>目标已达成</i></div>' +
+      '<div class="kc-metric"><span>还需购买门票</span><b>0 <small>张</small></b><i>无需购买</i></div>' +
+      '<div class="kc-metric kc-cost"><span>预计花费小判</span><b>0 <small>小判</small></b><i>无需购买</i></div></div>';
+  }else if(!canCalc){
+    metrics +=
+      '<div class="kc-metric"><span>还需打局数</span><b>—</b><i>填目标 PT 和每局 PT</i></div>' +
+      '<div class="kc-metric"><span>还需购买门票</span><b>—</b><i>免费票 ' + fmtNum(fi.free) + ' 张</i></div>' +
+      '<div class="kc-metric kc-cost"><span>预计花费小判</span><b>—</b><i>单价 ' + fmtNum(r.price) + ' 小判/张</i></div></div>';
+  }else{
+    const used = Math.min(r.need, fi.free);
+    metrics +=
+      '<div class="kc-metric"><span>还需打局数</span><b>' + fmtNum(r.need) + ' <small>局</small></b><i>还差 ' + fmtNum(r.gap) + ' PT ÷ 每局 ' + fmtNum(r.perPt) + '</i></div>' +
+      '<div class="kc-metric"><span>还需购买门票</span><b>' + fmtNum(r.buy) + ' <small>张</small></b><i>' + (r.buy > 0 ? '免费票可抵 ' + fmtNum(used) + ' 局' : '免费门票足够') + '</i></div>' +
+      '<div class="kc-metric kc-cost"><span>预计花费小判</span><b>' + fmtNum(r.cost) + ' <small>小判</small></b><i>' + fmtNum(r.buy) + ' 张 × ' + fmtNum(r.price) + '</i></div></div>';
+  }
+  let lines = '';
+  if(canCalc && !r.done){
+    const used = Math.min(r.need, fi.free);
+    lines =
+      '<div class="kc-lines">' +
+        '<div class="kc-line">① 缺口：目标 <b>' + fmtNum(r.target) + '</b> − 当前 <b>' + fmtNum(r.cur) + '</b> = <b>' + fmtNum(r.gap) + ' PT</b>；每局 <b>' + fmtNum(r.perPt) + ' PT</b> → 需打 <b>' + fmtNum(r.need) + ' 局</b>。</div>' +
+        '<div class="kc-line">② 免费门票：' + (fi.ended
+          ? '活动已结束，剩余免费门票 <b>0 张</b>'
+          : ('活动共 <b>' + fi.total + ' 天</b>，剩下 <b>' + fi.days + ' 天</b>（含今天，过去 ' + fi.passed + ' 天不计）× 每日 <b>' + fi.daily + ' 张</b> = <b>' + fmtNum(fi.free) + ' 张</b>')) +
+          '，可抵 <b>' + fmtNum(used) + ' 局</b>。</div>' +
+        (r.buy > 0
+          ? '<div class="kc-line">③ 还需购买：<b>' + fmtNum(r.need) + ' 局 − ' + fmtNum(used) + ' 张免费 = ' + fmtNum(r.buy) + ' 张</b> × ' + fmtNum(r.price) + ' 小判 → 约 <b>' + fmtNum(r.cost) + ' 小判</b>。</div>'
+          : '<div class="kc-line">③ <span class="kc-ok">免费门票足够覆盖剩余 ' + fmtNum(r.need) + ' 局，无需再花小判买票。</span></div>') +
+      '</div>';
+  }else if(r.done){
+    lines = '<div class="kc-lines"><div class="kc-line"><span class="kc-ok">✓ 目标 PT 已达成（当前 ' + fmtNum(r.cur) + ' / 目标 ' + fmtNum(r.target) + '），无需再买门票。</span></div></div>';
+  }else if(!canCalc){
+    lines = '<div class="kc-lines"><div class="kc-line">填好「目标 PT」和「每局 PT」后，自动算出还需打多少局、买多少张门票、花多少小判。</div></div>';
+  }
+  return metrics + lines;
+}
+function calcKcHTML(act, ses){
+  if(!act || !ses) return '';
+  const price = ticketPriceOf(act.name || '');
+  if(!price) return '';   /* 没配门票单价的活动不需要买票，不显示计算器 */
+  const s = kcState(act, ses);
+  const r = kcCalc(act, ses, s);
+  return '<div class="calc-kc" id="calcKc">' +
+    '<div class="calc-kc-head">🪙 小判计算器 <span class="kc-tag">门票 ' + fmtNum(price) + ' 小判/张</span></div>' +
+    '<div class="calc-kc-note">按活动剩余天数算免费门票（已经过去的日期不计，含今天）；再用（目标 PT − 当前 PT）÷ 每局 PT 算还需买多少张门票、花多少小判。</div>' +
+    '<div class="calc-kc-set">' +
+      '<label class="calc-mf"><span>目标 PT</span><input type="number" min="0" max="999999999" step="1" data-kcf="target" value="' + (s.target || '') + '" placeholder="目标总PT"></label>' +
+      '<label class="calc-mf"><span>当前 PT</span><input type="number" min="0" max="999999999" step="1" data-kcf="cur" value="' + (s.cur || '') + '" placeholder="当前累计"></label>' +
+      '<label class="calc-mf"><span>每局 PT</span><input type="number" min="0" max="999999999" step="1" data-kcf="perPt" value="' + (s.perPt || '') + '" placeholder="每局获得"></label>' +
+      '<label class="calc-mf"><span>每日免费门票</span><input type="number" min="0" max="999" step="1" data-kcf="daily" value="' + s.daily + '" title="每天送的免费门票张数，默认 3"></label>' +
+    '</div>' +
+    '<div class="calc-kc-out" id="calcKcOut">' + kcOutHTML(r) + '</div>' +
+    '</div>';
+}
+/* 读计算器四个输入框，存进 ses.ticket.calc 并局部刷新结果（不重绘输入框，避免打断输入） */
+function kcRefresh(){
+  const act = curAct(), ses = curSes();
+  if(!act || !ses) return;
+  const box = document.getElementById('calcKc');
+  if(!box) return;
+  const v = {target:0, cur:0, perPt:0, daily:3};
+  box.querySelectorAll('[data-kcf]').forEach(function(el){
+    const k = el.dataset.kcf;
+    const raw = String(el.value == null ? '' : el.value).trim();
+    if(k === 'daily'){
+      v.daily = raw === '' ? 3 : clampNum(raw, 0, 999, 3);
+    }else{
+      v[k] = raw === '' ? 0 : clampNum(raw, 0, RES_MAX, 0);
+    }
+  });
+  if(!ses.ticket || typeof ses.ticket !== 'object') ses.ticket = {need:0, price:0, buys:[], ticketResId:'', calc:null};
+  ses.ticket.calc = v;
+  save();
+  const out = document.getElementById('calcKcOut');
+  if(out) out.innerHTML = kcOutHTML(kcCalc(act, ses, v));
+}
+
 /* 把小判增长写进资源记录（同一条会更新，不会重复累加） */
 function syncKobanRes(){
   const d = curData();
@@ -1457,6 +1601,7 @@ function calcStatsHTML(act, ses){
   h += calcSesMetaHTML(act, ses);
   h += calcTicketHTML(act, ses);
   h += calcPtHTML(act, ses);
+  h += calcKcHTML(act, ses);
   if(closed){
     h += '<div class="calc-closed-bar">🔒 这次活动已于 ' + esc(fmtDate(new Date(ses.closed))) + ' 结束，记录已锁定</div>';
   }
@@ -3026,6 +3171,14 @@ function bindCalc(){
     /* 事件派发过程中不替换容器内的 DOM，避免 blur 与 innerHTML 竞争 */
     setTimeout(renderCalc, 0);
   });
+  /* 小判计算器：四个输入框即时重算并存进记录（只刷新结果区，不重绘输入框） */
+  $('#calcStats').addEventListener('input', function(e){
+    if(e.target.closest('[data-kcf]')) kcRefresh();
+  });
+  $('#calcStats').addEventListener('change', function(e){
+    if(e.target.closest('[data-kcf]')) kcRefresh();
+  });
+
   $('#calcStats').addEventListener('click', function(e){
     if(e.target.closest('[data-sesact="stats"]')){ openCalcStats(); return; }
     if(e.target.closest('[data-sesact="edit"]')){ calcEditSes(); return; }
