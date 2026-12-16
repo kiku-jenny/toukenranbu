@@ -1399,8 +1399,10 @@ function ptDayDiff(a, b){
   if(isNaN(da.getTime()) || isNaN(db.getTime())) return 0;
   return Math.round((db - da) / 86400000);
 }
-/* 参考每日进度：总天数含首尾，配额按「结束前一天」共 totalDays-1 天算；
-   缺口每日需补 = 剩余缺口 / 距结束天数（不含今天，最后一天兜底为 1）。 */
+/* 参考每日进度：总天数含首尾；配额 quota 只作为整段活动的日均参考。
+   接下来的每日计划按「今天起剩余缺口 ÷ 剩余可打天数」动态重算——
+   今日记录了当前 PT 后，后续每日需打和累计目标会自动重排，不再沿用初始固定配额。
+   todayNeed = 今天还差多少（按最新当前 PT 重算）；todayTarget = 今晚应达到的累计目标。 */
 function ptPlan(act, ses, targetArg){
   const target = Math.max(0, Number(targetArg) || 0);
   const sp = sesSpan(ses);
@@ -1416,26 +1418,51 @@ function ptPlan(act, ses, targetArg){
   const quota = target > 0 ? Math.ceil(target / normDays) : 0;
   const daysLeft = Math.max(1, ptDayDiff(todayKey, end));
   const recovery = remaining > 0 ? Math.ceil(remaining / daysLeft) : 0;
-  const todayTarget = target > 0 ? Math.min(target, quota * Math.max(0, dayIdx)) : 0;
-  const ahead = current - todayTarget;
+  const ended = rawIdx > totalDays;
+  const todayNeed = (rawIdx >= 1 && !ended && target > 0 && remaining > 0) ? recovery : 0;
+  const todayTarget = target > 0 ? Math.min(target, current + todayNeed) : 0;
   const pct = target > 0 ? Math.min(100, Math.max(0, current / target * 100)) : 0;
   return {
     target:target, start:start, end:end, totalDays:totalDays, normDays:normDays,
     todayKey:todayKey, rawIdx:rawIdx, dayIdx:dayIdx, current:current, remaining:remaining,
-    quota:quota, daysLeft:daysLeft, recovery:recovery, todayTarget:todayTarget,
-    ahead:ahead, pct:pct, started:rawIdx >= 1, ended:rawIdx > totalDays
+    quota:quota, daysLeft:daysLeft, recovery:recovery, todayNeed:todayNeed, todayTarget:todayTarget,
+    pct:pct, started:rawIdx >= 1, ended:ended
   };
 }
 function ptPlanRows(plan){
   const out = [];
   if(!plan || plan.target <= 0) return out;
+  if(plan.ended) return out;
+  if(!plan.started){
+    /* 活动还没开始：按整段活动的日均配额排出整期计划 */
+    let prev = 0;
+    for(let i = 1; i <= plan.totalDays; i++){
+      const cumulative = Math.min(plan.target, plan.quota * i);
+      out.push({date:ptAddDays(plan.start, i - 1), day:i, need:Math.max(0, cumulative - prev), cumulative:cumulative, isToday:false});
+      prev = cumulative;
+    }
+    return out;
+  }
+  /* 活动进行中：从今天起，以最新当前 PT 为起点，剩余缺口平摊到今天到结束前一天的可打日；
+     每天按「剩余缺口 ÷ 剩余可打天数」向上取整，越往后不足按余量补；累计目标逐日从当前 PT 累加。
+     结束当天不再安排配额（最后一天保持累计达到目标）。 */
   const from = Math.max(1, Math.min(plan.totalDays, plan.dayIdx || 1));
-  let prev = Math.max(0, Math.min(plan.target, plan.quota * (from - 1)));
+  const lastPlay = Math.max(from, plan.totalDays - 1);
+  let cum = Math.max(0, Math.min(plan.target, plan.current));
   for(let i = from; i <= plan.totalDays; i++){
-    const cumulative = Math.min(plan.target, plan.quota * i);
-    const need = Math.max(0, cumulative - prev);
-    out.push({date:ptAddDays(plan.start, i - 1), day:i, need:need, cumulative:cumulative, isToday:i === plan.dayIdx});
-    prev = cumulative;
+    let need = 0;
+    const remain = Math.max(0, plan.target - cum);
+    if(remain > 0){
+      if(i <= lastPlay){
+        const n = lastPlay - i + 1;
+        need = n <= 1 ? remain : Math.ceil(remain / n);
+        if(need > remain) need = remain;
+      }else if(from === plan.totalDays){
+        need = remain;   /* 今天就是结束日：今天补完 */
+      }
+    }
+    cum = Math.min(plan.target, cum + need);
+    out.push({date:ptAddDays(plan.start, i - 1), day:i, need:need, cumulative:cum, isToday:i === from});
   }
   return out;
 }
@@ -1451,10 +1478,10 @@ function calcPtHTML(act, ses){
   const target = sesPtTarget(act, ses);
   const plan = ptPlan(act, ses, target);
   const pct = plan.pct;
-  const aheadTxt = plan.target > 0 && plan.started
-    ? (plan.ahead >= 0
-        ? '<span class="pt-ahead ok">领先 ' + fmtNum(plan.ahead) + ' PT</span>'
-        : '<span class="pt-ahead lag">落后 ' + fmtNum(-plan.ahead) + ' PT</span>')
+  const aheadTxt = plan.target > 0 && plan.started && !plan.ended
+    ? (plan.todayNeed > 0
+        ? '<span class="pt-ahead">今日还需打 ' + fmtNum(plan.todayNeed) + ' PT</span>'
+        : '<span class="pt-ahead ok">今日目标已完成</span>')
     : '';
   return '<div class="calc-pt">' +
     '<div class="calc-pt-head"><span>🎯 活动总 PT</span>' +
@@ -1474,7 +1501,7 @@ function calcPtHTML(act, ses){
     '</div>' +
     '<div class="calc-pt-meta">' +
       (latest ? '最近记录：' + fmtPtTime(latest.ts) : '还没有记录 PT，填好当前 PT 点「记录 PT」') +
-      (target > 0 && plan.started ? ' · 今日目标 ' + fmtNum(plan.todayTarget) + ' PT' : '') +
+      (target > 0 && plan.started && !plan.ended ? ' · 今日目标 ' + fmtNum(plan.todayTarget) + ' PT' : '') +
     '</div>' +
     '</div>';
 }
@@ -1493,7 +1520,7 @@ function savePtRecord(){
   save(); renderCalc();
   toast('已记录当前 PT：' + fmtNum(pt) + ' · ' + fmtPtTime(now.getTime()));
 }
-function openPtLogModal(actArg, sesArg){
+function openPtLogModal(actArg, sesArg, editId){
   const act = actArg || curAct();
   const ses = sesArg || curSes();
   if(!ses) return;
@@ -1502,20 +1529,37 @@ function openPtLogModal(actArg, sesArg){
   const plan = ptPlan(act, ses, target);
   const closed = !!ses.closed;
   const rows = ptPlanRows(plan);
-  const aheadTxt = plan.target > 0 && plan.started
-    ? (plan.ahead >= 0 ? '领先 +' + fmtNum(plan.ahead) : '落后 ' + fmtNum(-plan.ahead)) + ' PT'
-    : (plan.started ? '' : '活动尚未开始');
+  const editKey = editId ? String(editId) : '';
+  const todayTxt = plan.target <= 0
+    ? '先填目标 PT'
+    : (plan.ended ? '活动已结束'
+      : (!plan.started ? '活动尚未开始'
+        : (plan.todayNeed > 0 ? '今日还需打 ' + fmtNum(plan.todayNeed) + ' PT' : '今日目标已完成')));
   const recRows = recs.slice().reverse().map(function(r, idx){
     const i = recs.length - 1 - idx;
     const prev = i > 0 ? recs[i - 1] : null;
     const delta = prev ? (Number(r.pt) - Number(prev.pt)) : null;
     const dd = new Date(r.ts);
     const tm = ('0' + dd.getHours()).slice(-2) + ':' + ('0' + dd.getMinutes()).slice(-2);
+    if(editKey && String(r.id) === editKey){
+      /* 行内修改：日期 + 时间 + PT */
+      return '<div class="pt-rec-row editing" data-ptrow="' + esc(r.id) + '">' +
+        '<label class="pt-ed-f"><span>日期</span><input type="date" data-ptef="date" value="' + esc(r.date) + '"></label>' +
+        '<label class="pt-ed-f"><span>时间</span><input type="time" data-ptef="time" value="' + tm + '"></label>' +
+        '<label class="pt-ed-f"><span>PT</span><input type="number" min="0" max="999999999" step="1" data-ptef="pt" value="' + (Number(r.pt) || 0) + '" inputmode="numeric"></label>' +
+        '<span class="pt-ed-ops">' +
+          '<button class="btn primary" data-ptsave="' + esc(r.id) + '">保存</button>' +
+          '<button class="btn" data-ptcancel="1">取消</button>' +
+        '</span>' +
+        '</div>';
+    }
     return '<div class="pt-rec-row">' +
       '<span class="pt-rec-date">' + esc(r.date) + '<i>' + tm + '</i></span>' +
       '<span class="pt-rec-pt">' + fmtNum(r.pt) + ' PT</span>' +
       (delta !== null ? '<span class="pt-rec-delta' + (delta < 0 ? ' down' : '') + '">' + (delta >= 0 ? '+' : '') + fmtNum(delta) + '</span>' : '<span class="pt-rec-delta muted">首条</span>') +
-      (closed ? '' : '<button class="pt-rec-del" data-ptdel="' + esc(r.id) + '" title="删除这条记录">✕</button>') +
+      (closed ? '' :
+        '<button class="pt-rec-edit" data-ptedit="' + esc(r.id) + '" title="修改这条记录">✎</button>' +
+        '<button class="pt-rec-del" data-ptdel="' + esc(r.id) + '" title="删除这条记录">✕</button>') +
       '</div>';
   }).join('');
   const planHTML = rows.length
@@ -1523,13 +1567,16 @@ function openPtLogModal(actArg, sesArg){
       rows.map(function(r){
         return '<tr' + (r.isToday ? ' class="today"' : '') + '><td>' + esc(r.date.slice(5).replace('-', '/')) +
           (r.isToday ? ' <em>今天</em>' : '') + '</td><td>' + fmtNum(r.need) + '</td><td>' + fmtNum(r.cumulative) + '</td></tr>';
-      }).join('') + '</tbody></table></div>'
+      }).join('') + '</tbody></table></div>' +
+      '<p class="pt-plan-tip">' + (plan.started
+        ? '今日起按最新当前 PT（' + fmtNum(plan.current) + ' PT）和剩余天数重排：每天的「当日需打」和「累计目标」都会跟着当前 PT 调整，记一条新的当前 PT 就自动重算。'
+        : '活动还没开始，先按整期日均配额排；开始后记了当前 PT 会自动重排。') + '</p>'
     : '<div class="pt-empty">' + (plan.ended ? '活动已结束，没有后续每日计划。' : '先填写目标 PT 数，才能生成接下来每日计划。') + '</div>';
   const body =
     '<div class="pt-modal">' +
       '<div class="pt-card">' +
         '<div class="pt-range">' + esc(plan.start.replace(/-/g, '/')) + ' ~ ' + esc(plan.end.replace(/-/g, '/')) +
-          ' <span>（' + plan.totalDays + ' 天 · 配额按 ' + plan.normDays + ' 天算）</span>' +
+          ' <span>（共 ' + plan.totalDays + ' 天 · 每日计划按当前 PT 与剩余天数动态重排）</span>' +
           (plan.started && !plan.ended ? '<em>今天第 ' + plan.dayIdx + ' 天 · 剩 ' + Math.max(0, plan.totalDays - plan.dayIdx) + ' 天</em>' : '') +
         '</div>' +
         '<div class="pt-target-edit">' +
@@ -1538,16 +1585,16 @@ function openPtLogModal(actArg, sesArg){
         '</div>' +
         '<div class="pt-metrics">' +
           '<div class="pt-metric"><span>累计 / 目标</span><b>' + fmtNum(plan.current) + ' <small>/ ' + (target ? fmtNum(target) : '—') + '</small></b><i>' + plan.pct.toFixed(1) + '%</i></div>' +
-          '<div class="pt-metric"><span>固定每日配额</span><b>' + fmtNum(plan.quota) + ' <small>/ 日</small></b><i>共 ' + plan.totalDays + ' 天</i></div>' +
+          '<div class="pt-metric"><span>整期日均配额</span><b>' + fmtNum(plan.quota) + ' <small>/ 日</small></b><i>共 ' + plan.totalDays + ' 天</i></div>' +
           '<div class="pt-metric"><span>缺口每日需补</span><b class="' + (plan.recovery > plan.quota && plan.quota ? 'lag' : '') + '">' + fmtNum(plan.recovery) + ' <small>/ 日</small></b><i>还差 ' + fmtNum(plan.remaining) + ' · 剩 ' + plan.daysLeft + ' 天</i></div>' +
-          '<div class="pt-metric"><span>今日目标</span><b>' + fmtNum(plan.todayTarget) + '</b><i class="' + (plan.ahead < 0 ? 'lag' : 'ok') + '">' + esc(aheadTxt) + '</i></div>' +
+          '<div class="pt-metric"><span>今日目标（今晚累计）</span><b>' + fmtNum(plan.todayTarget) + '</b><i class="' + (plan.target > 0 && plan.started && !plan.ended && plan.todayNeed <= 0 ? 'ok' : '') + '">' + esc(todayTxt) + '</i></div>' +
         '</div>' +
         '<div class="pt-progress"><i style="width:' + plan.pct.toFixed(1) + '%"></i></div>' +
         '<div class="pt-progress-labels"><span>' + esc(plan.start.slice(5).replace('-', '/')) + ' 开始</span><span>今日</span><span>' + esc(plan.end.slice(5).replace('-', '/')) + ' 结束</span></div>' +
       '</div>' +
       '<div class="pt-sec-t">📅 接下来每日计划</div>' + planHTML +
       '<div class="pt-sec-t">🕘 本次活动每日 PT 记录 <span class="cnt">' + recs.length + '</span></div>' +
-      (recRows ? '<div class="pt-rec-list">' + recRows + '</div>' : '<div class="pt-empty">还没有 PT 记录。关闭弹窗后，在活动记录页填当前 PT 点「记录 PT」。</div>') +
+      (recRows ? '<div class="pt-rec-list' + (editKey ? ' editing' : '') + '">' + recRows + '</div>' : '<div class="pt-empty">还没有 PT 记录。关闭弹窗后，在活动记录页填当前 PT 点「记录 PT」。</div>') +
     '</div>';
   openModal({
     title: '📅 每日 PT 记录 · ' + ((act && act.name) || '活动'),
@@ -1574,16 +1621,82 @@ function openPtLogModal(actArg, sesArg){
   if(saveBtn) saveBtn.onclick = doSaveTarget;
   const tIn = mbody.querySelector('#ptTargetIn');
   if(tIn) tIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); doSaveTarget(); } });
-  mbody.addEventListener('click', function(e){
-    const del = e.target.closest('[data-ptdel]');
-    if(!del) return;
-    const id = del.getAttribute('data-ptdel');
-    if(!confirm('删除这条 PT 记录？')) return;
-    if(ses.pt && Array.isArray(ses.pt.recs)){
-      ses.pt.recs = ses.pt.recs.filter(function(r){ return String(r.id) !== id; });
-    }
+  if(editKey){
+    setTimeout(function(){
+      const row = mbody.querySelector('.pt-rec-row.editing');
+      if(row && row.scrollIntoView) try{ row.scrollIntoView({block:'center'}); }catch(e){ row.scrollIntoView(); }
+    }, 80);
+  }
+  const doSavePtEdit = function(id){
+    const row = mbody.querySelector('.pt-rec-row.editing');
+    if(!row) return;
+    const dateEl = row.querySelector('[data-ptef="date"]');
+    const timeEl = row.querySelector('[data-ptef="time"]');
+    const ptEl = row.querySelector('[data-ptef="pt"]');
+    const date = dateEl ? String(dateEl.value || '') : '';
+    const time = timeEl ? String(timeEl.value || '') : '';
+    const raw = ptEl ? String(ptEl.value || '').trim() : '';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('请选择日期', true); if(dateEl) dateEl.focus(); return; }
+    if(!/^\d{2}:\d{2}$/.test(time)){ toast('请选择时间', true); if(timeEl) timeEl.focus(); return; }
+    if(raw === '' || !/^\d+$/.test(raw)){ toast('PT 请填非负整数', true); if(ptEl) ptEl.focus(); return; }
+    const ts = new Date(date + 'T' + time + ':00').getTime();
+    if(!isFinite(ts)){ toast('日期或时间不对', true); return; }
+    const list = (ses.pt && Array.isArray(ses.pt.recs)) ? ses.pt.recs : [];
+    const rec = list.find(function(x){ return String(x.id) === String(id); });
+    if(!rec){ toast('找不到这条 PT 记录', true); return; }
+    rec.date = date;
+    rec.ts = ts;
+    rec.pt = clampNum(raw, 0, RES_MAX, 0);
+    list.sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
     save(); renderCalc(); closeModal(); openPtLogModal(act, ses);
-    toast('已删除这条 PT 记录');
+    toast('已修改 PT 记录：' + fmtNum(rec.pt) + ' PT · ' + date + ' ' + time);
+  };
+  mbody.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' || !e.target || !e.target.closest) return;
+    const row = e.target.closest('.pt-rec-row.editing');
+    if(!row) return;
+    const sv = row.querySelector('[data-ptsave]');
+    if(sv){ e.preventDefault(); doSavePtEdit(sv.getAttribute('data-ptsave')); }
+  });
+  mbody.addEventListener('click', function(e){
+    /* 修改：切成行内编辑表单（日期 / 时间 / PT） */
+    const ed = e.target.closest('[data-ptedit]');
+    if(ed){
+      closeModal();
+      openPtLogModal(act, ses, ed.getAttribute('data-ptedit'));
+      return;
+    }
+    if(e.target.closest('[data-ptcancel]')){
+      closeModal();
+      openPtLogModal(act, ses);
+      return;
+    }
+    const sv = e.target.closest('[data-ptsave]');
+    if(sv){ doSavePtEdit(sv.getAttribute('data-ptsave')); return; }
+    const del = e.target.closest('[data-ptdel]');
+    if(del){
+      const id = del.getAttribute('data-ptdel');
+      const rec = ((ses.pt && Array.isArray(ses.pt.recs)) ? ses.pt.recs : []).find(function(x){ return String(x.id) === String(id); });
+      if(!rec) return;
+      closeModal();
+      /* 删除确认（应用内确认框，避免移动端 confirm 被拦） */
+      openModal({
+        title:'🗑 删除 PT 记录',
+        sub:'删除后这条记录无法恢复，后续每日计划会按剩余记录重新计算。',
+        body:'<p style="margin:0 0 6px;">确定删除【' + esc(fmtPtTime(rec.ts)) + ' · ' + fmtNum(rec.pt) + ' PT】这条记录吗？</p>' +
+          '<p style="margin:0;font-size:11.5px;color:var(--muted);">删除后若它是最新一条，当前 PT 会回到上一条记录（没有则按 0 算）。</p>',
+        actions:[
+          {text:'取消', cls:'btn', onClick:function(){ closeModal(); openPtLogModal(act, ses); }},
+          {text:'确认删除', cls:'btn primary', onClick:function(){
+            if(ses.pt && Array.isArray(ses.pt.recs)){
+              ses.pt.recs = ses.pt.recs.filter(function(x){ return String(x.id) !== String(id); });
+            }
+            save(); renderCalc(); closeModal(); openPtLogModal(act, ses);
+            toast('已删除这条 PT 记录');
+          }}
+        ]
+      });
+    }
   });
 }
 
