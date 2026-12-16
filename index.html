@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=040d7dbe08">
-  <link rel="stylesheet" href="calc.css?h=bf17e9ee30">
+  <link rel="stylesheet" href="calc.css?h=4c8e739e87">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.121</div>
+        <div class="brand-sub">HONMARU KEEPER V3.122</div>
       </div>
     </div>
 
@@ -246,7 +246,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。参数栏右侧「编辑 / 保存 / 取消 / 重置」与「开始计算」放在一起；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。「＋ 新建编队」会新建空白编队（除默认每轮经验外其余置空，可取消 / 保存，保存时校验是否与已有编队重复）；已保存编队默认收起，点编队名展开详情。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。陆联每轮经验默认 9600，每个位置可勾选「双倍经验」（19200，默认不勾选）。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
+          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。参数栏右侧「编辑 / 保存 / 取消 / 重置」与「开始计算」放在一起；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。「＋ 新建编队」会新建空白编队（除默认每轮经验外其余置空，可取消 / 保存，保存时校验是否与已有编队重复）；已保存编队默认收起，点编队名展开详情，也可一键「全部展开 / 全部收起」。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。陆联每轮经验默认 9600，每个位置可勾选「双倍经验」（19200，默认不勾选）。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -259,6 +259,7 @@
             <button class="btn" id="fmSaveTeam" title="把当前 6 位队伍保存为编队1–编队6（最多 6 个）">💾 保存当前编队</button>
             <button class="btn" id="fmNewTeam" title="新建一个空白编队：除默认每轮经验外其余置空，可取消 / 保存">＋ 新建编队</button>
             <span class="fm-teamhint" id="fmSavedCount">已保存 0 / 6 · 点击编队名展开详情</span>
+            <button class="btn" id="fmSavedToggleAll" title="把所有已保存编队的详情一起展开或收起" hidden>全部展开</button>
           </div>
           <div class="fm-savedlist" id="fmSavedList"></div>
         </div>
@@ -741,10 +742,10 @@
 <script src="core.js?h=22e6eebd6e"></script>
 <script src="catalog.js?h=445b738dbb"></script>
 <script src="stats.js?h=deb29b0df9"></script>
-<script src="formation.js?h=2cfd3e0c81"></script>
+<script src="formation.js?h=ccba90a13a"></script>
 <script src="activity.js?h=80f3152b5b"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=3c77b68eb5"></script>
+<script src="notice.js?h=e39c10a90d"></script>
 <script src="boot.js?h=8532827927"></script>
 
 </body>
