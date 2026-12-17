@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=040d7dbe08">
-  <link rel="stylesheet" href="calc.css?h=9df286f873">
+  <link rel="stylesheet" href="calc.css?h=9669377d23">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.136</div>
+        <div class="brand-sub">HONMARU KEEPER V3.137</div>
       </div>
     </div>
 
@@ -246,7 +246,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。参数栏右侧「编辑 / 保存 / 取消 / 重置」与「开始计算」放在一起；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。「＋ 新建编队」会新建空白编队（除默认每轮经验外其余置空，可取消 / 保存，保存时校验是否与已有编队重复）；已保存编队默认收起，点编队名展开详情，也可一键「全部展开 / 全部收起」。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。陆联每轮经验默认 9600，每个位置可勾选「双倍经验」（19200，默认不勾选）；每轮经验填的都是<b>极化经验口径</b>（本工具按极化经验表推算等级）。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
+          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。参数栏右侧「编辑 / 保存 / 取消 / 重置」；结果随修改<b>实时更新</b>，不需要再点计算，改完点「保存」生效（编辑时底部也有保存 / 取消条）；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。「＋ 新建编队」会新建空白编队（除默认每轮经验外其余置空，可取消 / 保存，保存时校验是否与已有编队重复）；已保存编队默认收起，点编队名展开详情，也可一键「全部展开 / 全部收起」。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。陆联每轮经验默认 9600，每个位置可勾选「双倍经验」（19200，默认不勾选）；每轮经验填的都是<b>极化经验口径</b>（本工具按极化经验表推算等级）。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -306,7 +306,6 @@
               <button class="btn primary" id="fmSaveEdit" hidden>💾 保存</button>
               <button class="btn" id="fmCancelEdit" hidden>取消</button>
               <button class="btn" id="fmReset" hidden>↺ 重置</button>
-              <button class="btn primary" id="fmCalc">开始计算</button>
             </div>
           </div>
           <div class="fm-tools">
@@ -323,11 +322,10 @@
             </div>
             <div class="fm-rows" id="fmRows"></div>
           </div>
-          <div class="fm-calcdock" id="fmCalcDock">
-            <button class="btn primary" id="fmCalc2" type="button">▶ 开始计算</button>
-            <button class="btn" id="fmCalcReset2" type="button" hidden>↺ 重置</button>
-            <button class="btn" id="fmCalcEdit2" type="button" hidden>✏️ 编辑</button>
-            <span id="fmCalcDockHint">随时可点，不用滚到顶部</span>
+          <div class="fm-calcdock" id="fmEditDock" hidden>
+            <button class="btn primary" id="fmEditSave2" type="button">💾 保存</button>
+            <button class="btn" id="fmEditCancel2" type="button">取消</button>
+            <span id="fmEditDockHint">改动实时更新结果 · 点「保存」生效</span>
           </div>
           <div class="fm-total">
             <div class="fm-total-i"><span>总轮次</span><b id="fmTotRounds">0</b></div>
@@ -766,10 +764,10 @@
 <script src="core.js?h=331e49536a"></script>
 <script src="catalog.js?h=445b738dbb"></script>
 <script src="stats.js?h=deb29b0df9"></script>
-<script src="formation.js?h=780e697540"></script>
+<script src="formation.js?h=c142ad110a"></script>
 <script src="activity.js?h=c77df58be8"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=753d421852"></script>
+<script src="notice.js?h=1c3a2296d7"></script>
 <script src="boot.js?h=8532827927"></script>
 
 </body>
