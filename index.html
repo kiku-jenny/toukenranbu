@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=3222010cad">
-  <link rel="stylesheet" href="calc.css?h=9669377d23">
+  <link rel="stylesheet" href="calc.css?h=e14343278e">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.139</div>
+        <div class="brand-sub">HONMARU KEEPER V3.140</div>
       </div>
     </div>
 
@@ -245,8 +245,8 @@
     <section id="viewFormation" class="view" hidden>
       <div class="panel">
         <div class="panel-head">
-          <h2>⚔️ 编队进度 · 极化经验推演</h2>
-          <p>1–6 号位从刀账已拥有的刀里搜索选刀，填几位算几位；一号位默认队长。参数栏右侧「编辑 / 保存 / 取消 / 重置」；结果随修改<b>实时更新</b>，不需要再点计算，改完点「保存」生效（编辑时底部也有保存 / 取消条）；每行可单独点「编辑」改这把刀（保存 / 取消），行内可直接 🔒 锁定 / 🗑 删除（锁定只锁编辑与删除）。「＋ 新建编队」会新建空白编队（除默认每轮经验外其余置空，可取消 / 保存，保存时校验是否与已有编队重复）；已保存编队默认收起，点编队名展开详情，也可一键「全部展开 / 全部收起」。支持<b>保存编队（编队1–编队6，上限 6 个）</b>，可编辑名称 / 用当前队伍覆盖、删除二次确认；选择已保存编队即可直接参与进度计算与周回统计。选普图时先选 1–8 图再选具体地图（1-1 … 8-4），周回统计同理。陆联每轮经验默认 9600，每个位置可勾选「双倍经验」（19200，默认不勾选）；每轮经验填的都是<b>极化经验口径</b>（本工具按极化经验表推算等级）。门票按活动设置单价与当前时间到结束的免费发放批次算（每天 05:00 / 17:00 各发 3 张，最后一天按结束整点只发 05:00 那批 3 张，已过时刻不计）。每轮经验「手动填入」或「获取周回平均值」；周回平均只取<b>同一编队（刀的顺序完全一致）+ 同一活动 / 同一张普图</b>的记录，按累计经验 ÷ 累计圈数计算，记录越多越接近长期平均；周回记录按阵容与地图 / 活动分类展示，可修改、删除二次确认。预计达成日期仅「按目标等级」模式显示。</p>
+          <h2>⚔️ 编队进度</h2>
+          <p>1–6 号位选刀，一号位为队长；点「编辑」改参数，改完「保存」，结果实时更新。最终等级为极化等级（普刀折算）；1 小时圈数在「周回统计」记录。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -254,11 +254,11 @@
         </div>
         <div class="fm-teambar" id="fmTeamBar">
           <div class="fm-teamrow">
-            <label class="fm-tsel"><span>已保存编队（进度计算 / 周回统计通用）</span>
+            <label class="fm-tsel"><span>已保存编队</span>
               <select class="input" id="fmSavedSel"></select></label>
-            <button class="btn" id="fmSaveTeam" title="把当前 6 位队伍保存为编队1–编队6（最多 6 个）">💾 保存当前编队</button>
-            <button class="btn" id="fmNewTeam" title="新建一个空白编队：除默认每轮经验外其余置空，可取消 / 保存">＋ 新建编队</button>
-            <span class="fm-teamhint" id="fmSavedCount">已保存 0 / 6 · 点击编队名展开详情</span>
+            <button class="btn" id="fmSaveTeam" title="保存当前队伍（最多 6 个）">💾 保存当前编队</button>
+            <button class="btn" id="fmNewTeam" title="新建空白编队">＋ 新建编队</button>
+            <span class="fm-teamhint" id="fmSavedCount">已保存 0 / 6</span>
             <button class="btn" id="fmSavedToggleAll" title="把所有已保存编队的详情一起展开或收起" hidden>全部展开</button>
           </div>
           <div class="fm-drift" id="fmTeamDrift" hidden>
@@ -286,9 +286,9 @@
               </select></label>
             <label class="fm-p fm-p-sel fm-p-wide"><span>活动类型（进行中的活动 / 普图）</span>
               <select class="input" id="fmAct"></select></label>
-            <label class="fm-p fm-p-hours" id="fmDailyHoursWrap" title="每天打算打多久周回（可填小数，如 2 / 1.5）。用于估算预计达成日期，缺这项会提示补填"><span>每日周回时长（小时）</span><input class="input" id="fmDailyHours" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal" placeholder="如 2"></label>
+            <label class="fm-p fm-p-hours" id="fmDailyHoursWrap" title="每天周回小时数（可填小数），用于估算达成日期"><span>每日周回时长（小时）</span><input class="input" id="fmDailyHours" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal" placeholder="如 2"></label>
             <div class="fm-p fm-p-map" id="fmMapWrap">
-              <span>普图地图（先选 1–8 图，再选具体图）</span>
+              <span>普图地图</span>
               <div class="fm-map-sel">
                 <select class="input" id="fmChapter" title="第几图（1–8）">
                   <option value="1">1图</option><option value="2">2图</option><option value="3">3图</option><option value="4">4图</option>
@@ -296,7 +296,7 @@
                 </select>
                 <select class="input" id="fmMap" title="具体地图（如 8-1）"></select>
               </div>
-              <span class="fm-map-lock" data-fm-maplock hidden>🔒 只读模式 · 点参数栏「编辑」后可修改地图</span>
+              <span class="fm-map-lock" data-fm-maplock hidden>点「编辑」后可改地图</span>
             </div>
             <div class="fm-p fm-p-ro"><span>每轮小判（来自活动设置）</span><b id="fmCostVal">—</b></div>
             <label class="fm-p" data-fmp="rounds"><span>出阵轮次（整数）</span><input class="input" id="fmRounds" type="number" min="0" step="1" value="20" inputmode="numeric"></label>
@@ -315,32 +315,32 @@
           </div>
           <div class="fm-teamwrap">
             <div class="fm-orderrow" data-fmorder="calc">
-              <button class="btn" data-fmorderbtn title="单独调整队伍顺序（与编辑分开，锁定不影响调序）">↕ 调整队伍顺序</button>
+              <button class="btn" data-fmorderbtn title="单独调整队伍顺序">↕ 调整队伍顺序</button>
               <button class="btn primary" data-fmordersave hidden>💾 保存顺序</button>
               <button class="btn" data-fmordercancel hidden>取消</button>
-              <span class="fm-teamhint" data-fmorderhint>点按钮后用 ⇈ ▲▼ 移动；锁定不影响调序</span>
+              <span class="fm-teamhint" data-fmorderhint>用 ⇈ ▲▼ 移动</span>
             </div>
             <div class="fm-rows" id="fmRows"></div>
           </div>
           <div class="fm-calcdock" id="fmEditDock" hidden>
             <button class="btn primary" id="fmEditSave2" type="button">💾 保存</button>
             <button class="btn" id="fmEditCancel2" type="button">取消</button>
-            <span id="fmEditDockHint">改动实时更新结果 · 点「保存」生效</span>
+            <span id="fmEditDockHint">改完点「保存」</span>
           </div>
           <div class="fm-total">
             <div class="fm-total-i"><span>总轮次</span><b id="fmTotRounds">0</b></div>
             <div class="fm-total-i"><span>预计总小判</span><b id="fmTotKoban">0</b></div>
-            <div class="fm-total-i fm-total-hours" title="1 小时圈数在「周回统计」区按当前编队 + 地图分别记录，可记多次自动取平均；此处显示当前编队/地图的平均值"><span>1 小时圈数（均）</span><b class="fm-rph-avgval" id="fmRoundsPerHour">—</b></div>
-            <div class="fm-total-i fm-total-eta" id="fmTotEtaWrap"><span>预计全部达成（按时长估算）</span><b id="fmTotEta">—</b></div>
+            <div class="fm-total-i fm-total-hours" title="按当前编队 + 地图记录并取平均"><span>1 小时圈数（均）</span><b class="fm-rph-avgval" id="fmRoundsPerHour">—</b></div>
+            <div class="fm-total-i fm-total-eta" id="fmTotEtaWrap"><span>预计全部达成</span><b id="fmTotEta">—</b></div>
             <button class="btn" id="fmExport">🖼 导出图片</button>
           </div>
-          <p class="fm-note" id="fmNote">经验数据与刀账一致；计算内容保存在当前账号里，随云同步一起走。</p>
+          <p class="fm-note" id="fmNote">数据与刀账一致，随云同步。</p>
         </div>
         <div id="fmWeekPane" hidden>
           <div class="fm-params fm-week-params">
-            <label class="fm-p"><span>周回圈数（整数）</span><input class="input" id="fmWeekRounds" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+            <label class="fm-p"><span>周回圈数</span><input class="input" id="fmWeekRounds" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
             <div class="fm-p fm-p-map" id="fmMapWrapWeek">
-              <span>普图地图（周回统计同理：先选 1–8 图，再选具体图）</span>
+              <span>普图地图</span>
               <div class="fm-map-sel">
                 <select class="input" id="fmChapterWeek" title="第几图（1–8）">
                   <option value="1">1图</option><option value="2">2图</option><option value="3">3图</option><option value="4">4图</option>
@@ -348,17 +348,17 @@
                 </select>
                 <select class="input" id="fmMapWeek" title="具体地图（如 8-1）"></select>
               </div>
-              <span class="fm-map-lock" data-fm-maplock hidden>🔒 只读模式 · 点参数栏「编辑」后可修改地图</span>
+              <span class="fm-map-lock" data-fm-maplock hidden>点「编辑」后可改地图</span>
             </div>
-            <div class="fm-p fm-p-btn"><span>记录本次周回（直接保存）</span><button class="btn primary" id="fmWeekAdd" title="把本次圈数与每把刀的本次增加经验记成一条记录（按当前编队 + 地图/活动分类）">＋ 记录本次周回</button></div>
+            <div class="fm-p fm-p-btn"><span>记录本次周回</span><button class="btn primary" id="fmWeekAdd" title="按当前编队 + 地图/活动记一条记录">＋ 记录本次周回</button></div>
           </div>
-          <p class="fm-week-tip">这里只读取上方选中的已保存编队阵容，只用来记录周回：<b>队伍顺序 / 换刀请到「编队进度」标签改</b>，这里只填「本次周回圈数」和每把刀的「本次周回增加经验」，点「＋ 记录本次周回」记一条（可记很多次）。<b>每个已编入的位置都必须填经验才能记录</b>，记完圈数自动清空。记录按<b>阵容（刀的顺序完全一样才算同编队）</b>与<b>活动 / 具体普图</b>分类保存，每轮平均 = <b>同编队同地图/活动的累计经验 ÷ 累计圈数</b>。若改编队阵容后再次记录，旧阵容的记录会自动改名为「编队名（旧阵容）」，避免和新编队混淆。</p>
+          <p class="fm-week-tip">只记录当前编队的周回：每刀填本次增加经验、填圈数后点「＋ 记录本次周回」；同编队（刀序一致）+ 同地图/活动按累计经验 ÷ 累计圈数取平均。</p>
           <div class="fm-teamwrap">
             <div class="fm-week-list" id="fmWeekRows"></div>
           </div>
-          <div class="fm-week-addbar"><button class="btn primary" id="fmWeekAdd2" type="button">＋ 记录本次周回</button><span>已填好上方圈数与各刀经验后，可直接点这里记录</span></div>
+          <div class="fm-week-addbar"><button class="btn primary" id="fmWeekAdd2" type="button">＋ 记录本次周回</button><span>填好圈数和经验后点这里</span></div>
           <div class="fm-rph-box">
-            <div class="fm-rph-head"><span>⏱ 1 小时圈数记录（按编队 + 地图分类 · 与周回经验记录分开）</span><b id="fmRphAvgShow2">—</b></div>
+            <div class="fm-rph-head"><span>⏱ 1 小时圈数（按编队 + 地图）</span><b id="fmRphAvgShow2">—</b></div>
             <div class="fm-rph-add"><input class="input" id="fmRphInput" type="number" min="1" max="9999" step="1" value="" inputmode="numeric" placeholder="1 小时打了几圈，如 20"><button class="btn primary" id="fmRphAddBtn" type="button">＋ 记录一次</button></div>
             <div class="fm-rph-list" id="fmRphList"></div>
           </div>
@@ -761,13 +761,13 @@
 
 
 <script src="data.js?h=e6192604b0"></script>
-<script src="core.js?h=331e49536a"></script>
+<script src="core.js?h=b748c44936"></script>
 <script src="catalog.js?h=59bc274c0a"></script>
 <script src="stats.js?h=deb29b0df9"></script>
-<script src="formation.js?h=3399fd3676"></script>
+<script src="formation.js?h=06e2d3afd5"></script>
 <script src="activity.js?h=c77df58be8"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=1042a5733d"></script>
+<script src="notice.js?h=3595bf9813"></script>
 <script src="boot.js?h=8532827927"></script>
 
 </body>
