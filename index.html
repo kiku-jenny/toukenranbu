@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=e048d7fb65">
-  <link rel="stylesheet" href="calc.css?h=77d45130f0">
+  <link rel="stylesheet" href="calc.css?h=09c0776652">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.171</div>
+        <div class="brand-sub">HONMARU KEEPER V3.172</div>
       </div>
     </div>
 
@@ -248,7 +248,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚔️ 编队进度</h2>
-          <p>1–6 号位选刀，一号位为队长；点「编辑」改参数，改完「保存」，结果实时更新。最终等级为极化等级（普刀折算）；1 小时圈数在「周回统计」记录。</p>
+          <p>1–6 号位选刀，一号位队长；点「编辑」改参数并保存。等级按极化显示（普刀折算）。</p>
         </div>
         <div class="fm-tabs" id="fmTabs" role="tablist">
           <button class="fm-tab on" data-fmtab="calc" role="tab">编队进度</button>
@@ -288,7 +288,11 @@
               </select></label>
             <label class="fm-p fm-p-sel fm-p-wide"><span>活动类型（进行中的活动 / 普图）</span>
               <select class="input" id="fmAct"></select></label>
-            <label class="fm-p fm-p-hours" id="fmDailyHoursWrap" title="每天周回小时数（可填小数），用于估算达成日期"><span>每日周回时长（小时）</span><input class="input" id="fmDailyHours" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal" placeholder="如 2"></label>
+            <div class="fm-p fm-p-slot" id="fmSlotWrap">
+              <span>每日周回时段</span>
+              <button class="btn fm-slot-btn" id="fmSlotBtn" type="button" title="设置每日周回时段（最多 10 段）"><span id="fmSlotSum">未设置</span><i>✎</i></button>
+            </div>
+            <label class="fm-p fm-p-hours" id="fmDailyHoursWrap" title="未设时段时按每天周回小时数估算达成日期" hidden><span>每日周回时长（小时）</span><input class="input" id="fmDailyHours" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal" placeholder="如 2"></label>
             <div class="fm-p fm-p-map" id="fmMapWrap">
               <span>普图地图</span>
               <div class="fm-map-sel">
@@ -353,7 +357,7 @@
               <span class="fm-map-lock">仅用于周回统计，不改编队进度地图</span>
             </div>
           </div>
-          <p class="fm-week-tip">只记录当前编队的周回：每刀填本次增加经验、填圈数后点「＋ 记录本次周回」；同编队（刀序一致）+ 同地图/活动按累计经验 ÷ 累计圈数取平均。</p>
+          <p class="fm-week-tip">每刀填本次经验和圈数后点「＋ 记录本次周回」；同编队同地图按累计经验 ÷ 累计圈数取平均。</p>
           <div class="fm-teamwrap">
             <div class="fm-week-list" id="fmWeekRows"></div>
           </div>
@@ -382,7 +386,7 @@
         <div class="panel-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <h2>日志明细</h2>
-            <p style="margin-bottom:0;">图鉴保存、批量设置拥有状态、新增 / 删除刀剑、活动登记里的「乱舞 +1」、资源记录的新增与编辑、以及活动里补录的新刀都会留一条日志：改了哪一振 / 哪项资源、从多少变成多少。最新的排在最前面，单条可以删，也可以按日期筛。<b>最多留最近 2000 条</b>，更早的会被自动挤出——只影响这里的明细和每日统计的历史，图鉴、资源数据不受影响。</p>
+            <p style="margin-bottom:0;">刀帐、资源、活动等变动都会留一条日志（最新在前，可筛选、单删）。<b>最多保留 2000 条</b>，超出自动挤出；图鉴与资源数据不受影响。</p>
           </div>
           <button class="btn" id="btnClearLogs" style="margin-left:auto;">清空日志</button>
         </div>
@@ -465,7 +469,7 @@
               <button class="day-sort-b" data-ds="time" title="按这段里最后一条变动的时间，新的在上">更新时间</button>
             </div>
           </div>
-          <p>所看范围（一天 / 一周 / 一个月 / 自选起止）内等级或经验有变化的刀剑，同一振合并成一行：等级看 <b>起始 → 现在</b>，后面跟这段里净升降了几级；普刀看的是<b>极化等级</b>（经验涨够就升级），普刀自己的等级写在小字里。名字旁边标了这把现在是<b>普</b>还是<b>极</b>；<b>极化那天</b>等级按 <b>(普)极 Lv → (极)极 Lv</b> 显示，换算带来的等级与经验变化不计入涨跌。行尾的<b>查看</b>按时间先后列出这一振在这段里的每一条变动。右上角可切<b>排序</b>：涨幅 / 经验 / 更新时间（按更新时间排时，名字下面会写这条最后变动的时刻）。日志清空或被 2000 条上限挤出后，这里仍按<b>每天的汇总</b>保留涨跌，只是「查看」看不到逐条时间。</p>
+          <p>所选范围内有变动的刀剑合并一行，等级按极化显示；可切排序，点「查看」看逐条记录。</p>
         </div>
         <div class="res-table-wrap">
           <table class="res-table day-table day-table-lv">
@@ -483,7 +487,7 @@
             <h2>🌾 乱舞</h2>
             <span class="day-sort-note">按获得振数排序</span>
           </div>
-          <p>所看范围里喂过刀的刀剑，按 <b>获得几振</b> 算：跨等级也是把每一级补满的刀数加起来，不会少算；一周 / 一月里多次喂刀会累加，批量把乱舞往下改的算负数。行尾的<b>查看</b>同样能按时间看到每次喂刀。</p>
+          <p>所选范围内喂过刀的刀剑，按获得振数统计；点「查看」看每次喂刀。</p>
         </div>
         <div class="res-table-wrap">
           <table class="res-table day-table day-table-rb">
@@ -504,7 +508,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>🪵 新增一条记录</h2>
-          <p>每次清点后填入当前数值并保存，系统会自动和上一条记录对比，算出这一段的增长量，并在日志里记一条「资源变动」（只记你填了的项）。</p>
+          <p>填当前数值保存，自动与上一条对比并记入日志（只记填了的项）。</p>
         </div>
         <div class="res-form" id="resForm">
           <label class="fld"><span>日期</span><input type="date" id="resDate"></label>
@@ -515,12 +519,12 @@
           <label class="fld"><span>小判</span><input type="number" id="resKoban" min="0" max="999999999" placeholder="—"></label>
           <button class="btn primary" id="btnAddRes">保存记录</button>
         </div>
-        <p class="muted" style="margin:10px 0 0;">数值范围 0 ~ 999,999,999；同一天可以记录多条，按保存顺序对比。</p>
+        <p class="muted" style="margin:10px 0 0;">数值 0–999,999,999；同一天可记多条。</p>
       </div>
 
       <div class="panel" style="padding:16px;">
         <div class="block-title">周 / 月增长
-          <span class="muted hide-sm">每段 = 该段末值 − 段前最后一条，红涨绿落</span>
+          <span class="muted hide-sm">每段 = 段末值 − 段前最后一条</span>
         </div>
         <div class="res-tabs" id="resTabs">
           <button class="res-tab active" data-period="week">按周</button>
@@ -575,7 +579,7 @@
           <button class="btn primary calc-newrec" id="btnNewRecord">＋ 新建活动记录</button>
           <button class="btn calc-focusin" id="btnFocusIn" title="进入聚焦页：整页只显示当前这一条记录">🎯 聚焦查看</button>
           <details class="calc-help"><summary>操作说明 ▾</summary>
-            <div>改名称 / 花数到图鉴页 · 同一个活动可开多条记录，结束后进历史总表 · 登记时勾选「同步乱舞」会自动喂进度 · 登错可点「撤销一把」完整回退 · 需要门票的活动可勾选后按张购买。</div>
+            <div>改名称/花数去图鉴 · 同活动可多条 · 勾「同步乱舞」自动喂 · 登错可「撤销一把」 · 门票活动可勾选按张购买。</div>
           </details>
         </div>
 
@@ -609,7 +613,7 @@
             <label class="fld"><span>结束（日期 + 整点，留空 = 进行中）</span><div class="fld-row">
               <input type="date" id="nrEnd"><select id="nrEndT" title="活动结束的整点"></select></div></label>
             <label class="fld"><span>记录名（自动拼：日期 + 活动名）</span><input type="text" id="nrName" maxlength="30" placeholder="可手动改"></label>
-            <p class="calc-form-tip" id="nrTip">记录名 = 日期 + 活动名，改日期或类型会自动重算，也能手动改。开始整点默认 15:00，结束整点默认 12:00；结束日期留空表示还在进行。建好直接进入这一条的聚焦页。</p>
+            <p class="calc-form-tip" id="nrTip">记录名默认 = 日期 + 活动名，可手改；开始默认 15:00、结束默认 12:00，结束留空＝进行中。</p>
             <button class="btn primary cnp-go" id="cnpGo">建好开记</button>
           </div>
         </div>
@@ -695,7 +699,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>🎓 毕业统计 · 各刀种极199进度</h2>
-          <p>先看总进度，再按刀种看 <b>极199 / 极100</b>。经验折算达标即算，<b>未极化但经验够的刀也计入</b>。点数字看具体刀，可排序、翻页（只看不改）。</p>
+          <p>按刀种看 <b>极199 / 极100</b> 进度，折算达标即算（未极化经验够也计入）。</p>
           <div class="tr-mode" id="trMode">
             <button class="tr-mode-btn active" data-mode="tpl">刀账总数（模板）</button>
             <button class="tr-mode-btn" data-mode="all">刀账总数（含多号机）</button>
@@ -711,7 +715,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>⚙️ 活动设置</h2>
-          <p>活动类型与门票单价统一在这里维护 · 默认锁定，输密码解锁后才能修改</p>
+          <p>活动类型与门票单价；默认锁定，输密码解锁后修改。</p>
         </div>
         <div id="actSetBody"></div>
       </div>
@@ -728,6 +732,18 @@
   </main>
 </div>
 
+<div class="fm-slot-scrim" id="fmSlotScrim" hidden></div>
+<div class="fm-slot-sheet" id="fmSlotSheet" hidden role="dialog" aria-modal="true" aria-labelledby="fmSlotTitle">
+  <div class="fm-slot-h"><b id="fmSlotTitle">每日周回时段</b><span class="fm-slot-cnt" id="fmSlotCount">0 / 10 段</span></div>
+  <p class="fm-slot-tip">结束早于开始＝跨到次日；重叠 / 相邻自动合并。只用于预计达成时刻，不影响有效周回小时。</p>
+  <div class="fm-slot-body">
+    <div id="fmSlotRows"></div>
+    <div class="fm-slot-empty" id="fmSlotEmpty" hidden>还没有时段。保存后将按旧口径「每日周回时长」估算。</div>
+    <button class="fm-slot-add" id="fmSlotAdd" type="button">＋ 添加时段</button>
+    <div class="fm-slot-total"><span>每天合计（自动合并后）</span><b id="fmSlotTotal">—</b></div>
+  </div>
+  <div class="fm-slot-f"><button class="btn" id="fmSlotCancel" type="button">取消</button><button class="btn primary" id="fmSlotSave" type="button">保存</button></div>
+</div>
 <div id="modalRoot"></div>
 <div class="toast" id="toast"></div>
 <div class="cloud-load" id="cloudLoad" role="status" aria-live="polite">
@@ -757,13 +773,13 @@
 
 
 <script src="data.js?h=e6192604b0"></script>
-<script src="core.js?h=260c8c753f"></script>
+<script src="core.js?h=e5338652ab"></script>
 <script src="catalog.js?h=229dbd59aa"></script>
-<script src="stats.js?h=0b45143de4"></script>
-<script src="formation.js?h=1f028729bd"></script>
+<script src="stats.js?h=8c11a021be"></script>
+<script src="formation.js?h=089051dfd5"></script>
 <script src="activity.js?h=e9549219ce"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=fd8dc74a4c"></script>
+<script src="notice.js?h=5638a69860"></script>
 <script src="boot.js?h=1c9cf1eece"></script>
 
 </body>
