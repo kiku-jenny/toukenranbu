@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=e048d7fb65">
-  <link rel="stylesheet" href="calc.css?h=09c0776652">
+  <link rel="stylesheet" href="calc.css?h=af7a2a9f84">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.175</div>
+        <div class="brand-sub">HONMARU KEEPER V3.176</div>
       </div>
     </div>
 
@@ -741,6 +741,8 @@
     <div class="fm-slot-empty" id="fmSlotEmpty" hidden>还没有时段。保存后将按旧口径「每日周回时长」估算。</div>
     <button class="fm-slot-add" id="fmSlotAdd" type="button">＋ 添加时段</button>
     <div class="fm-slot-total"><span>每天合计（自动合并后）</span><b id="fmSlotTotal">—</b></div>
+    <div class="fm-slot-util"><label for="fmSlotUtil">实际有效利用率</label><span class="fm-slot-util-in"><input id="fmSlotUtil" type="number" min="50" max="100" step="5" value="85" inputmode="numeric"><em>%</em></span></div>
+    <p class="fm-slot-utip">实际周回会有停顿（不满 1 小时就停、中途暂停、满了自动停后歇一会），排期时按这个比例折算；「还需有效 X 小时」不受影响。</p>
   </div>
   <div class="fm-slot-f"><button class="btn" id="fmSlotCancel" type="button">取消</button><button class="btn primary" id="fmSlotSave" type="button">保存</button></div>
 </div>
@@ -773,13 +775,13 @@
 
 
 <script src="data.js?h=e6192604b0"></script>
-<script src="core.js?h=e5338652ab"></script>
+<script src="core.js?h=ce096de0a5"></script>
 <script src="catalog.js?h=229dbd59aa"></script>
 <script src="stats.js?h=8c11a021be"></script>
-<script src="formation.js?h=6aad4b4a11"></script>
+<script src="formation.js?h=8f9e4f5208"></script>
 <script src="activity.js?h=e9549219ce"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=b96b230bf9"></script>
+<script src="notice.js?h=e442d79a18"></script>
 <script src="boot.js?h=1c9cf1eece"></script>
 
 </body>
