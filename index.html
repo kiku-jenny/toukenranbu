@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://myhmkznpcxrgpubhqpws.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://myhmkznpcxrgpubhqpws.supabase.co">
 <link rel="stylesheet" href="app.css?h=e048d7fb65">
-  <link rel="stylesheet" href="calc.css?h=4b8a2824b5">
+  <link rel="stylesheet" href="calc.css?h=9848b21cbb">
 </head>
 <body>
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
       <div class="crest">丸</div>
       <div>
         <div class="brand-title">刀剑乱舞管家</div>
-        <div class="brand-sub">HONMARU KEEPER V3.181</div>
+        <div class="brand-sub">HONMARU KEEPER V3.182</div>
       </div>
     </div>
 
@@ -735,7 +735,9 @@
 <div class="fm-slot-scrim" id="fmSlotScrim" hidden></div>
 <div class="fm-slot-sheet" id="fmSlotSheet" hidden role="dialog" aria-modal="true" aria-labelledby="fmSlotTitle">
   <div class="fm-slot-h"><b id="fmSlotTitle">每日周回时段</b><span class="fm-slot-cnt" id="fmSlotCount">0 / 10 段</span></div>
-  <p class="fm-slot-tip">结束早于开始＝跨到次日；重叠 / 相邻自动合并。只用于预计达成时刻，不影响有效周回小时；预计时刻会按该刀最近的升级记录自动校准。</p>
+  <p class="fm-slot-tip">结束早于开始＝跨到次日；重叠 / 相邻自动合并。折算时每段只算落在时段内的分钟（扣掉睡觉/停刷）；预计达成时刻也按它排期。某天没单独记录 → 沿用后一天，再没有就用默认。</p>
+  <div class="fm-slot-days" id="fmSlotDays"></div>
+  <p class="fm-slot-daytip" id="fmSlotDayTip"></p>
   <div class="fm-slot-body">
     <div id="fmSlotRows"></div>
     <div class="fm-slot-empty" id="fmSlotEmpty" hidden>还没有时段。保存后将按旧口径「每日周回时长」估算。</div>
@@ -774,13 +776,13 @@
 
 
 <script src="data.js?h=e6192604b0"></script>
-<script src="core.js?h=5fb41d92e4"></script>
+<script src="core.js?h=0d748d07f0"></script>
 <script src="catalog.js?h=229dbd59aa"></script>
 <script src="stats.js?h=8c11a021be"></script>
-<script src="formation.js?h=b257536e35"></script>
+<script src="formation.js?h=70126b64b3"></script>
 <script src="activity.js?h=e9549219ce"></script>
 <script src="cloud.js?h=774edd0901"></script>
-<script src="notice.js?h=531b8467c5"></script>
+<script src="notice.js?h=d5a6276152"></script>
 <script src="boot.js?h=1c9cf1eece"></script>
 
 </body>
