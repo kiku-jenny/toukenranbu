@@ -59,10 +59,9 @@ h2 .sub{font-size:14px;color:var(--sub);font-family:var(--font-hm);font-weight:4
 .member-list{margin-top:8px;display:flex;flex-direction:column;gap:8px}
 .member{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px;box-shadow:var(--shadow-soft)}
 .member-top{display:flex;align-items:center;gap:8px}
-.type-chip{display:inline-flex;flex:none;align-items:center;border-radius:4px;padding:2px 6px;font-size:12px;font-weight:600;color:var(--on-accent)}
+.type-chip{display:inline-flex;flex:none;align-items:center;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:9.5px;letter-spacing:.04em;color:var(--sub);background:var(--surface-2)}
 .member-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;
-  font-family:var(--font-hm);font-size:16px;font-weight:600;
-  text-decoration:underline dotted;text-underline-offset:4px;min-height:36px}
+  font-family:var(--font-hm);font-size:15px;font-weight:700;min-height:36px}
 .slots-note{flex:none;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
 .icon-btn{display:flex;width:36px;height:36px;flex:none;align-items:center;justify-content:center;
   border-radius:8px;border:1px solid var(--line);color:var(--sub);background:var(--card)}
@@ -89,6 +88,14 @@ details.adjust summary{cursor:pointer;padding:4px 0;font-size:12px;color:var(--s
   font-weight:600;color:var(--on-accent);min-height:36px}
 .save-btn:disabled{opacity:.4}
 .save-scope{margin-top:6px;font-size:12px;color:var(--sub)}
+.hm-team-row{margin-top:10px;display:flex;align-items:center;gap:8px}
+.hm-team-row label{flex:none;font-size:13px;color:var(--sub)}
+.hm-team-row select{flex:1;min-width:0;border-radius:8px;border:1px solid var(--line);
+  background:var(--tint-a);padding:6px 10px;font-size:14px;min-height:36px}
+.hm-tag{flex:none;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border:1px solid var(--line);border-radius:999px;padding:1px 7px;font-size:11px;
+  line-height:1.5;color:var(--accent-ink);background:var(--tint-a)}
+
 .new-save-btn{margin-top:4px;font-size:12px;color:var(--sub);text-decoration:underline;text-underline-offset:2px;min-height:36px}
 .saved-list{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column}
 .saved-list li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
@@ -111,7 +118,7 @@ details.adjust summary{cursor:pointer;padding:4px 0;font-size:12px;color:var(--s
   border-radius:4px;font-size:14px;font-weight:700;background:var(--tint-a);color:var(--ink)}
 .pos-label.captain{background:linear-gradient(120deg,var(--accent-3),var(--accent-deep));color:var(--on-accent)}
 .plan-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font-family:var(--font-hm);font-size:16px;font-weight:600}
+  font-family:var(--font-hm);font-size:15px;font-weight:700}
 .plan-lv{flex:none;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
 .plan-chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
 .plan-chips span{border-radius:4px;background:var(--tint-a);padding:4px 8px}
@@ -207,7 +214,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--line-strong);outline:
 </style>
 </head>
 <body>
-<main id="app"><p class="intro"><!--pnid:DC0Mh0JcHAoJ8GoDcLD3QB-->选择刀剑男士与等级组成部队后，本工具会自动决定不易让「誉」集中的<strong><!--pnid:W0lOX6aU1whwtBrlRzsbma-->站位顺序·马匹·刀装</strong><!--pnid:KNYps4oNjFwizvgAZNld5n-->。基本原则是：慢的男士排上面、快的排下面，既不把机动差拉得太大，也不用过快的马过度压制快的男士，同时不给先天较慢的男士配太小的马将其固定在末位；在此基础上收紧机动，并用远战与打击取得平衡。评判标准不是「平均值是否均匀」，而是「最差那一振的誉与气力走势」。结果中也会给出反复周回时的<strong><!--pnid:oRTqE4zIGGvhRLubYpghg9-->气力预期</strong><!--pnid:vsu7fN1Z3iYffZiD0Fy8j4-->。指定周回的<strong><!--pnid:5ffxr4gHjDCQm38VFoxP8K-->地图</strong><!--pnid:GYNvWZ7surCgfx2o6TL5Gz-->后，会按该战场的条件进行计算。</p><section aria-label="条件" class="card"><h2><!--pnid:Mi9xzeIqffu7Rj1lyA6u2X-->出阵条件</h2><div style="margin-top:12px"><div><div class="seg-label"><!--pnid:jkXKL9bkuIZpT3510yowWS-->地图（选定后条件会自动匹配）</div><select aria-label="选择地图" class="map-select" id="map-select"><option selected value><!--pnid:1mU8TQ9xffKy55O0kIRrqM-->不指定（手动选择条件）</option><optgroup label="通常合战场 1 面·维新之记忆"><option value="1-1"><!--pnid:63Ay8toHJDEmT942beBswB-->1-1 函馆</option><option value="1-2"><!--pnid:fF0CBEEVzc5Vxapa70vdyb-->1-2 会津</option><option value="1-3"><!--pnid:eoQQuGAX4VPzFOBLkjLLLc-->1-3 宇都宫</option><option value="1-4"><!--pnid:ljn62NnbSV5ImzL3EQB6md-->1-4 鸟羽</option></optgroup><optgroup label="通常合战场 2 面·江户之记忆"><option value="2-1"><!--pnid:n6pfHiFA1uYX0225YJmD4J-->2-1 鸟羽</option><option value="2-2"><!--pnid:2iwWF6pFQFQZhk9gM26Yvo-->2-2 江户</option><option value="2-3"><!--pnid:ZNm2RZD0Jz3NHOkRrM7Y9S-->2-3 江户（元禄）</option><option value="2-4"><!--pnid:Kafv3XN2cv3Bdf28hrXJ1A-->2-4 大阪（大阪冬之阵）</option></optgroup><optgroup label="通常合战场 3 面·织丰之记忆"><option value="3-1"><!--pnid:HEOoYEwl1UYLV6cWmDxjRv-->3-1 关原</option><option value="3-2"><!--pnid:qjabp59xBKdS9YKhc8Dl20-->3-2 本能寺</option><option value="3-3"><!--pnid:dla5UvKnVQkuLVF58Syi30-->3-3 越前</option><option value="3-4"><!--pnid:H9UzGTXACTQeizFqDKRtML-->3-4 安土</option></optgroup><optgroup label="通常合战场 4 面·战国之记忆"><option value="4-1"><!--pnid:42XD8PUDmoapiwesrA9MVc-->4-1 长筱</option><option value="4-2"><!--pnid:XZ8dKeEhDAhsyHag4Oy3ki-->4-2 三方原</option><option value="4-3"><!--pnid:kyzpMx8ZOQYdgFKisc53zq-->4-3 桶狭间</option><option value="4-4"><!--pnid:4n6N32VwQO41kmAeZkpDoC-->4-4 京都（西阵）</option></optgroup><optgroup label="通常合战场 5 面·武家之记忆"><option value="5-1"><!--pnid:Tf2HZKZpD2oxyAIXCpsNoC-->5-1 镰仓（元弘之乱）</option><option value="5-2"><!--pnid:q7JSD0mnDyfRtUOLIRvf9I-->5-2 博多湾（元寇）</option><option value="5-3"><!--pnid:YhusGkWUpxlESN78yiFxm6-->5-3 墨俣（承久之乱）</option><option value="5-4"><!--pnid:CXR5rZ2V2Zc3Q4YJgGQ6Ai-->5-4 厚樫山（阿津贺志山之战）</option></optgroup><optgroup label="通常合战场 6 面·池田屋之记忆"><option value="6-1"><!--pnid:8fREHgLaViAtHs9KbLjp4x-->6-1 京都（市中）</option><option value="6-2"><!--pnid:j3uE9mWycM1fzi8N7E2rss-->6-2 京都（三条大桥）</option><option value="6-3"><!--pnid:Dy5EUO29eGwYrVuZBM9zqa-->6-3 京都（池田屋二楼）</option><option value="6-4"><!--pnid:laP6av5zzPD3sHpPjCPlR9-->6-4 京都（池田屋一楼）</option></optgroup><optgroup label="通常合战场 7 面·延享之记忆"><option value="7-1"><!--pnid:8gePQxRkSVmcsFT8ubXmHQ-->7-1 江户（新桥）</option><option value="7-2"><!--pnid:Pv4PUnAC32ascaOUYhdwNX-->7-2 江户（白金台）</option><option value="7-3"><!--pnid:upciWc97WUeJFk89VjPCGy-->7-3 江户（江户城下）</option><option value="7-4"><!--pnid:MSHEAynggA7dFPCLmMGYov-->7-4 江户（江户城内）</option></optgroup><optgroup label="通常合战场 8 面·青野原之记忆"><option value="8-1"><!--pnid:8RZL6lrFIGjK1VByng7VhK-->8-1 京都（阿弥陀峰）</option><option value="8-2"><!--pnid:FV5P3EiwfAsf3bYp3jV0ja-->8-2 信浓（上田城）</option><option value="8-3"><!--pnid:58I0Gp5uUfHS8rMyefeaiu-->8-3 美浓（青野原）</option><option value="8-4"><!--pnid:ZJSGQTT2ccyWD7bSKoBmnU-->8-4 京都（五条）</option></optgroup><optgroup label="活动·沉睡于地下的千两箱（大阪城）"><option value="osaka-51"><!--pnid:YMEkOx6iUEzfzGCfm3Zr1S-->大阪城 51～70 层</option><option value="osaka-71"><!--pnid:gqwFOFDBHSaRbC5WW38I0m-->大阪城 71～88 层</option><option value="osaka-89"><!--pnid:Ls51Fc4ryBmS1uLOWStvA1-->大阪城 89～98 层</option><option value="osaka-99"><!--pnid:6JvBGHrMTERx6QDveLoPh2-->大阪城 99 层</option></optgroup><optgroup label="活动·连队战"><option value="rentai-easy"><!--pnid:jxpZ9UMADph4iavFPoAapQ-->连队战 易</option><option value="rentai-normal"><!--pnid:tL2VNOpRh2KX9Y3SIFUVrg-->连队战 普</option><option value="rentai-hard"><!--pnid:CUHox4EI6vujVXD966ibUK-->连队战 难</option><option value="rentai-expert"><!--pnid:DKqiDwgnpzKfKh5TnEd1go-->连队战 超难</option><option value="rentai-ran"><!--pnid:zPrHNHSfNYsQiQfo9SlMUE-->连队战 乱（昼夜之乱）</option></optgroup><optgroup label="活动·战力扩充计划"><option value="kakuju-easy"><!--pnid:ls8TrDOiNG62Iz7yo2EuLI-->战力扩充计划 演习·易</option><option value="kakuju-normal"><!--pnid:dQtP0d031WqOsk4tjOMZCk-->战力扩充计划 演习·普</option><option value="kakuju-hard"><!--pnid:vhIRqzv5KSqztkWmHQgq1N-->战力扩充计划 演习·难</option><option value="kakuju-expert"><!--pnid:ZSFvwIrVCSwo3D6i7VUx8J-->战力扩充计划 演习·超难</option></optgroup></select><p class="map-note"><!--pnid:YVaTab2L86xrRpSThdu6z9-->选定地图后，战场、时段、天气、等级补正，以及相对于部队平均的敌人强度都会自动匹配。也可以保持手动计算。</p></div></div><details class="cond-fold" id="cond-fold" open><summary class="cond-fold-sum"><span class="cond-fold-txt">手动配置条件</span><span class="cond-fold-act">收起</span></summary><div class="cond-fold-body"><div class="grid2"><div><div class="seg-label"><!--pnid:MeJiPrbUayLrSi0W9y6cD9-->战场</div><div aria-label="战场" class="seg" role="group"><button aria-pressed="true" data-seg="field" data-value="field" type="button"><!--pnid:iDoAYR17JqmNOiscw8Ajzj-->野战</button><button aria-pressed="false" data-seg="field" data-value="city" type="button"><!--pnid:Pp0GPZJ8Gn6Uscs91pJ7G1-->市街战</button><button aria-pressed="false" data-seg="field" data-value="indoor" type="button"><!--pnid:PMl1emJXPfXn5QZyFw0yxM-->屋内战</button></div></div><div><div class="seg-label"><!--pnid:2gOFfmE1tekBttriB6Nb5X-->时段</div><div aria-label="时段" class="seg" role="group"><button aria-pressed="true" data-seg="time" data-value="day" type="button"><!--pnid:1uxDOpqszqAJd3RHYOTkdh-->白天</button><button aria-pressed="false" data-seg="time" data-value="night" type="button"><!--pnid:AG4p76sQ7WrMHCfCc66Lc9-->夜晚</button><button aria-pressed="false" data-seg="time" data-value="morning" type="button"><!--pnid:HZuU2w74BkanBeUWshL26g-->清晨</button></div></div><div><div class="seg-label"><!--pnid:fUykGwN4tyYdCtnt6ETasl-->天气</div><div aria-label="天气" class="seg" role="group"><button aria-pressed="true" data-seg="weather" data-value="clear" type="button"><!--pnid:LmIocqOOVEuhpNXVUOjMxT-->晴天</button><button aria-pressed="false" data-seg="weather" data-value="rain" type="button"><!--pnid:2XimP0qJbCH94fHJy8NHzi-->雨</button><button aria-pressed="false" data-seg="weather" data-value="drizzle" type="button"><!--pnid:ZJLfeYS63tQdcVyNF5anGY-->细雨</button></div></div><div><div class="seg-label"><!--pnid:41J9gMSJ2xE2krDbLzjniD-->远战刀装方针</div><div aria-label="远战刀装方针" class="seg" role="group"><button aria-pressed="false" data-seg="ranged" data-value="none" type="button"><!--pnid:PIuqNlSsvm0uoVD0GVUnMc-->无远战</button><button aria-pressed="true" data-seg="ranged" data-value="balanced" type="button"><!--pnid:YjcNaGYhXDhx2ZWNreZOso-->均衡</button><button aria-pressed="false" data-seg="ranged" data-value="active" type="button"><!--pnid:27ug5eb0YGM9ISYGjqYyfG-->远战偏多</button></div></div><div><div class="seg-label"><!--pnid:RcagpgX6N2lzesAU9gCcjA-->敌人强度（周回战场的参考）</div><div aria-label="敌人强度（周回战场的参考）" class="seg" role="group"><button aria-pressed="false" data-seg="enemy" data-value="weak" type="button"><!--pnid:YlrXiGjcS1515TFRIe1adx-->偏弱·周回</button><button aria-pressed="true" data-seg="enemy" data-value="normal" type="button"><!--pnid:zOQzMPd6JooV0uXfDGEvAW-->通常</button><button aria-pressed="false" data-seg="enemy" data-value="strong" type="button"><!--pnid:BT59zM1gDLxgz6eXVRQTX1-->偏强</button></div></div></div><div class="checks"><label><input checked id="opt-captain" type="checkbox"><!--pnid:pXqSjCJC1n57oAKFnqt7cu--> 队长的誉要压低（因为胜利可恢复气力）</label><label><input id="opt-half" type="checkbox"><!--pnid:KiUhuPw4YMVHtMgfU7g6Vo--> 延享·青野原（7、8 面）等等级补正减半的战场</label></div><div class="touso-pri"><h3><!--pnid:KzMbGjitLVbZ9ihjiGMfy8-->刀装优先级</h3><p class="touso-pri-note"><!--pnid:d0oI7Cy8j26Du7ylRq2AzM-->可以逐项决定每种刀装是否进入候选。轻步兵、重步兵所有刀种都能装备，但对于可装备上位互换的轻骑兵、精锐兵、重骑兵的刀种（如太刀），通常不列入候选。若设为「优先」，或把上位互换设为「不使用」，就会重新回到候选。</p><ul class="pri-list"><li><div class="pri-info"><span class="pri-name"><!--pnid:fON4uTLokOofQzFLFNp4G3-->轻步兵</span><span class="pri-types"><!--pnid:MY3pcre4H86fjhfs8YbF5M-->可装备：全刀种</span></div><div aria-label="轻步兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="轻步兵" data-value="priority" type="button"><!--pnid:GymHt57Mjg9zCWj7U7eTXD-->优先</button><button aria-pressed="true" data-pri="轻步兵" data-value="normal" type="button"><!--pnid:UEUrFmiSHWx5pgCruzouro-->通常</button><button aria-pressed="false" data-pri="轻步兵" data-value="avoid" type="button"><!--pnid:EfhrhUqRVPQxRDUVocs1j1-->避开</button><button aria-pressed="false" data-pri="轻步兵" data-value="ban" type="button"><!--pnid:iK0DvAlPsFBPrDGGi3k63Y-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:1lKJdWEM5VYKIwHcGRpKmN-->重步兵</span><span class="pri-types"><!--pnid:9WFOdk12DMMwrigyoPzUIk-->可装备：全刀种</span></div><div aria-label="重步兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="重步兵" data-value="priority" type="button"><!--pnid:bOkSX3LsXzRWbIm2m2STt7-->优先</button><button aria-pressed="true" data-pri="重步兵" data-value="normal" type="button"><!--pnid:sYKPEUPEJJJG5mHlxB179K-->通常</button><button aria-pressed="false" data-pri="重步兵" data-value="avoid" type="button"><!--pnid:WN5etrXevOwqQbOIqukQn8-->避开</button><button aria-pressed="false" data-pri="重步兵" data-value="ban" type="button"><!--pnid:rtZbVJcceQzLpIUwyDvTyx-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:4xXmK6CxSQ0XT2hjDpW5ko-->精锐兵</span><span class="pri-types"><!--pnid:ZsDnFDi8fRJj15LzJ08FHJ-->可装备：大太刀·剑</span></div><div aria-label="精锐兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="精锐兵" data-value="priority" type="button"><!--pnid:4DsGcunDmVRrkW95vInVxY-->优先</button><button aria-pressed="true" data-pri="精锐兵" data-value="normal" type="button"><!--pnid:tPSrpAKbziPYdR5NTySxyA-->通常</button><button aria-pressed="false" data-pri="精锐兵" data-value="avoid" type="button"><!--pnid:FFYZALOY3iplzOrXCCNRVa-->避开</button><button aria-pressed="false" data-pri="精锐兵" data-value="ban" type="button"><!--pnid:lA2CqLSFlVPz3E5Q16xNrf-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:e9tPPDcDwFGs75O4eVnRu9-->轻骑兵</span><span class="pri-types"><!--pnid:MtCY5PekCCZDV8qcBP8l02-->可装备：打刀·太刀·大太刀</span></div><div aria-label="轻骑兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="轻骑兵" data-value="priority" type="button"><!--pnid:RPfrKRGUbMUEoi2Protyyu-->优先</button><button aria-pressed="true" data-pri="轻骑兵" data-value="normal" type="button"><!--pnid:Mv8wKlQfxmwtWRA0vue4kP-->通常</button><button aria-pressed="false" data-pri="轻骑兵" data-value="avoid" type="button"><!--pnid:xZ6myH2m34AkDWspJC3Gm5-->避开</button><button aria-pressed="false" data-pri="轻骑兵" data-value="ban" type="button"><!--pnid:SnSWOMfzBhrjgDqu2w3zhr-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:qgaMABELChWsPPlFStqVZ2-->重骑兵</span><span class="pri-types"><!--pnid:hkohWGnafr5iseY5BitPf9-->可装备：太刀·大太刀</span></div><div aria-label="重骑兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="重骑兵" data-value="priority" type="button"><!--pnid:D6ScpmB4GL36diF9Lcrg1n-->优先</button><button aria-pressed="true" data-pri="重骑兵" data-value="normal" type="button"><!--pnid:2Y2Cr30OK1wUcvyznCYkNj-->通常</button><button aria-pressed="false" data-pri="重骑兵" data-value="avoid" type="button"><!--pnid:bXdn4fmqCFPZehf3mZ28iD-->避开</button><button aria-pressed="false" data-pri="重骑兵" data-value="ban" type="button"><!--pnid:p8Oxlgl8TONrWhuoo8ma8U-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:4NfeQcg7CKOiphBsueBH6b-->盾兵</span><span class="pri-types"><!--pnid:55g40vf0Ito2G1QH11SPzp-->可装备：胁差·打刀·太刀·大太刀·剑</span></div><div aria-label="盾兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="盾兵" data-value="priority" type="button"><!--pnid:mhDo4iFfSbJ3IvR5gBQXhY-->优先</button><button aria-pressed="true" data-pri="盾兵" data-value="normal" type="button"><!--pnid:RddboRcz0j26G5IL4M4ayX-->通常</button><button aria-pressed="false" data-pri="盾兵" data-value="avoid" type="button"><!--pnid:8CDdwpBg0YDKH7rBEm6Yji-->避开</button><button aria-pressed="false" data-pri="盾兵" data-value="ban" type="button"><!--pnid:Po2Q6yNaWdW8gcNwwOME7K-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:PS7dNhDKEMPN3GnivtKcM3-->枪兵</span><span class="pri-types"><!--pnid:csjuo5UZP0HMUrD8MzKhCJ-->可装备：枪·薙刀</span></div><div aria-label="枪兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="枪兵" data-value="priority" type="button"><!--pnid:6Ew5YBERqvufJQ8CKfOvfn-->优先</button><button aria-pressed="true" data-pri="枪兵" data-value="normal" type="button"><!--pnid:CFLTXrsozFFtnQ1RiWlUr2-->通常</button><button aria-pressed="false" data-pri="枪兵" data-value="avoid" type="button"><!--pnid:ZimT2WB8HMRfPiDPlv618n-->避开</button><button aria-pressed="false" data-pri="枪兵" data-value="ban" type="button"><!--pnid:l38LYpluZrWtYzvfqznqWY-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:z9FBAmwaLlbtRCoUBCfnmP-->投石兵</span><span class="pri-types"><!--pnid:5m8KY58DCceplK0TDPypnz-->可装备：短刀·胁差·打刀</span></div><div aria-label="投石兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="投石兵" data-value="priority" type="button"><!--pnid:MMrdQ5B4REBxVjDVoJlMKo-->优先</button><button aria-pressed="true" data-pri="投石兵" data-value="normal" type="button"><!--pnid:COFpq19t4Sno4ECjJmRd2d-->通常</button><button aria-pressed="false" data-pri="投石兵" data-value="avoid" type="button"><!--pnid:THntcPdd4wt37A2rnXKP57-->避开</button><button aria-pressed="false" data-pri="投石兵" data-value="ban" type="button"><!--pnid:Km1b7CjFdV4b9NbLuDnFdw-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:ovwBeu9lHROSOrbdyLO1Cw-->弓兵</span><span class="pri-types"><!--pnid:rVU4yVfUajxmFZy7cJ76aE-->可装备：短刀·胁差·剑</span></div><div aria-label="弓兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="弓兵" data-value="priority" type="button"><!--pnid:6nGnXb2yMKo4kClknV5ySe-->优先</button><button aria-pressed="true" data-pri="弓兵" data-value="normal" type="button"><!--pnid:XEU2DzxPhQugfmOrHQ01AP-->通常</button><button aria-pressed="false" data-pri="弓兵" data-value="avoid" type="button"><!--pnid:1OSpbUkDcwYCOrFHWWcFS3-->避开</button><button aria-pressed="false" data-pri="弓兵" data-value="ban" type="button"><!--pnid:bK9RQhoQ7AthKUHctgDFHC-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:IumfdR6P5Cf3XsEReXz8qw-->铳兵</span><span class="pri-types"><!--pnid:tEdWlTTzo8eEm13fowh9IL-->可装备：短刀·剑</span></div><div aria-label="铳兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="铳兵" data-value="priority" type="button"><!--pnid:wa0SdEMyp4PUyR0vVNUYHv-->优先</button><button aria-pressed="true" data-pri="铳兵" data-value="normal" type="button"><!--pnid:d4BB2SCGLv2mIQ5IxBQAKQ-->通常</button><button aria-pressed="false" data-pri="铳兵" data-value="avoid" type="button"><!--pnid:HSpWZpmh0LUfSrIzKjNWbI-->避开</button><button aria-pressed="false" data-pri="铳兵" data-value="ban" type="button"><!--pnid:GETVqcaUObctws0CnH9c5P-->不使用</button></div></li></ul><button class="pri-reset" id="pri-reset" type="button"><!--pnid:ofGmgeolCAngUM5J0ezGfS-->将刀装优先级恢复默认</button></div></div></details></section><section aria-label="部队" class="party-sec"><div class="party-head"><h2><!--pnid:6orQvDRMIWM0a2xXUEIdym-->部队 <span class="sub"><!--pnid:f3tqsR7t1fRmhMxzyu0XGO-->1 / 6振</span></h2></div><div class="member-list"><div class="member" data-index="0"><div class="member-top"><span class="type-chip" style="background-color:#5b5ea6"><!--pnid:igsq03Wikx0Z5vANosyIjQ-->太刀</span><button aria-label="古今传授的太刀：更换" class="member-name" data-act="pick" type="button"><!--pnid:3olMqMnVWpUvg8zYCx8YUz-->古今传授的太刀</button><span class="slots-note"><!--pnid:vTtvqnCFpBu8vv7TFPkZVb-->刀装3格</span><button aria-label="古今传授的太刀：移除" class="icon-btn" data-act="remove" type="button"><!--pnid:35lpe0Ipy69XmB0LT8eGN3-->×</button></div><div class="member-ctrl"><div aria-label="古今传授的太刀的稀有度" class="rank-seg" role="group"><button aria-pressed="false" data-act="rank" data-rank="toku" type="button"><!--pnid:KLJecpmAbh1MnsBlLMCjEz-->特</button><button aria-pressed="true" data-act="rank" data-rank="kiwame" type="button"><!--pnid:eVjGTYhl7Ok3dod0PxmViE-->极</button></div><label class="lv-label"><!--pnid:qpfdPjO5nuR5tjwuKP7bgw-->Lv<input aria-label="古今传授的太刀的等级" autocomplete="off" class="num-input" data-num="level" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" type="text" value="50"></label><span class="base-stats"><!--pnid:CDti9dzq78jMywIqKozsEQ-->打击126·统率132·机动65</span></div><details class="adjust" data-adjust="0"><summary><!--pnid:FLYoOZzE7MvvfBzM5U8vPl-->用实际数值调整（练结未满时）</summary><div class="adjust-row"><label><!--pnid:3eYyTIAmnnATAuLld0jrSv-->实际机动<input aria-label="古今传授的太刀的实际机动" autocomplete="off" class="num-input" data-num="mobOverride" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" placeholder="65" type="text" value></label><label><!--pnid:ygH9V0y2DUcnOnulgq06m3-->实际打击<input aria-label="古今传授的太刀的实际打击" autocomplete="off" class="num-input" data-num="atkOverride" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" placeholder="126" type="text" value></label></div></details></div><button class="add-btn" id="add-btn" type="button"><!--pnid:SjMFfQUZ76cEW4p8pBjb3R-->＋ 选择刀剑男士（全 132 振）</button></div><p class="one-warn"><!--pnid:cGsUfKHqBlnbjQpp6tSoQJ-->计算誉分散至少需要 2 振。</p></section><section aria-label="已保存的编成" class="card"><h2><!--pnid:X3SK1mKGLMzvhpGEMKSl9i-->编成保存</h2><div class="save-row"><input aria-label="编成名" id="party-name" placeholder="编成名（例：大阪城周回）" value><button class="save-btn" disabled id="save-btn" type="button"><!--pnid:ggUajuzLNwNAi9WXFp4gkA-->保存</button></div><p class="save-scope"><!--pnid:Bsb2lN1PNNN980zSvyzTBV-->保存的编成仅在本页面打开期间保留。需要留存请复制结果另行记录。</p></section><details class="card" id="premise"><summary><!--pnid:jootpNZcT3k3PU7ou2xhyi-->计算前提与出处</summary><ul><li><!--pnid:Hpd2IgoATvI0FjzRwcTMsG-->数值以练结 MAX、无乱舞补正的最大值为基准，刀装以「特上」为基准。若实际数值不同，可在各男士的「用实际数值调整」中覆写机动与打击。</li><li><!--pnid:e4mMOX89jQiOtCbFF9IBBD-->指定地图时，会针对通常合战场 1-1～8-4，以及大阪城、连队战、战力扩充计划各周回分区，自动匹配战场（野战·市街战·屋内战）、时段（白天·夜晚·清晨）、天气（晴天·雨·细雨）、等级补正减半（7、8 面）与高速枪的有无。「敌人强度」由地图难度对应的参考等级与部队平均（极按初换算 +55）自动推定，也可手动改动。每次战斗战场会变化的连队战、6-4 的 Boss 点、8-4 终盘等按代表条件计算。大阪城虽然背景是室内，但不受合战场限制，因此按野战处理，并从 89 层起区分出会出现高速枪的分区。</li><li><!--pnid:sD8MlKZpmBgJNaYlL5RTly-->行动顺按实质机动力「机动值 ×（1＋等级×0.04)」推定（Lv101 以后成长降为 1/10，延享·青野原 7、8 面系数为 0.02）。该内部值约为画面机动的数倍，因此结果中换算成以 Lv100 为基准的「行动顺换算」显示；特 Lv99 时与画面机动大致同量级。不含阵形补正。关于机动差：以前为了避免气力补正档位导致行动顺反转，要求相邻两振之间留出约一成的间隔，但在 5～6 振时最快与最慢差距过大，实测出现只有最慢那一振一直拿不到誉、气力持续下滑的情况。因此现在反过来，避免用马和刀装把先天机动差拉大的方案，优先采取「收紧机动」的做法。刀种本身带来的差距不罚，只针对先天势均力敌的男士（如同刀种）靠装备被拉开的部分扣分，敌人越弱扣分越重。机动收拢后，即便气力掉了一档、行动顺发生互换，也更容易把誉夺回来。同时，对「只用青毛（机动+0）之类的马压住先天快的男士，而把白毛·王庭等加机动的马分给慢的男士、导致顺序颠倒」的调整，敌人越弱也罚得越重。在 5-3 周回 33 周的实测中，短刀里先天最快的博多藤四郎·极用铳兵＋轻步兵、配青毛，太阁左文字·爱染国俊配白毛，后藤藤四郎配王庭，结果只有博多气力掉到 46，其余维持在 80～100。先天最慢的太鼓钟贞宗也是青毛，却维持在气力 82，因此判断问题不在青毛本身，而是「压制快男士」的配法叠加了刀装与开局气力参差（开局气力全员 70 以上且参差不齐，不能把掉的全部归咎于编成）。青毛的打击 +5 补不回来的部分，作为「马本身机动差的不利」单独计罚，与「给慢男士配青毛补打击」区分开。反向的不利同样重要：在按 5-3 设想周回 88 周的实测（开局气力全员 100）中，古今传授的太刀 Lv115→116、经验值 417,276、气力 100 的前提下，5 振短刀（极 Lv147～148）经验差仅 310,440～355,400、约 14.5%，但先天机动最低的太鼓钟贞宗（极 141，铳兵＋轻步兵）配了候选中机动补正最小的王庭（+7，其余为后藤藤四郎·高楯黑 +13、博多藤四郎·三国黑 +10、爱染国俊·松风 +13、太阁左文字·青海波 +13），被固定在短刀最末位，结果只有太鼓钟无伤、气力从 100 崩到 11（其余 84～100）。因此对于先天势均力敌的男士，「越慢的男士配的马机动补正也越小」这类组合，以及「除队长外行动顺末位誉余量不足」的编成，敌人越弱就罚得越重。马应优先给慢的男士配加机动的，或全员统一；对拿誉过多的男士（该实测中的太阁左文字等）则优先用投石兵或不加机动的马加以压制。</li><li><!--pnid:1jnE5daqWUzABJGGbRutPl-->结果中的「气力预期」是全员气力 100（绝好调）状态下模拟 320 战的结果；「若开局 70」是指仅该男士以气力 70（好调）起步、其余全员绝好调起步时的最坏情况。实际开局气力会有参差，5-3 周回 33 周的实测中也是全员 70 以上但不整齐。因无法得知准确起始值，故把 70 作为「已知 ≥70」的下限；若实际起点更高，结果应落在基准与最坏情况之间。被马压制或被削弱远战的男士，有时基准下看似均衡，但只要开局低一档就可能夺不回誉而崩盘，因此候选评价也纳入这一最坏情况（属于不确定范围，权重低于基准）。模拟每 4 战按当时气力补正（绝好调 1.3 倍·好调 1.2 倍·普通 1.0 倍·疲劳 0.8 倍·重疲劳 0.5 倍）重新作用于机动与打击，重算誉的分配，并据「誉 +10、队长胜利 +3、出阵时按战数分摊的减少量（敌人越弱每战负担越重，弱敌时誉占比约低于 15% 就会开始下降）」以及神技消耗（七星剑·丙子椒林剑为条件触发，近似按一半计）更新气力。模型包含「漏掉誉→气力降一档→机动补正下降→更后手→分到更少誉」的恶性循环，所以即便初期看似均匀的方案，周回中会崩的也会被降分回避。显示上气力上限为 100，但内部按可蓄积到 120 计算。320 战是按「按 5-3 设想周回 88 周、最末位短刀气力掉到 11」的实测规模（每周数战、约 80 周）设定的参考值；把该实测编成原样输入，太鼓钟贞宗在 320 战后的气力预期约为 13，其余 93～100，与实测的 11 和 84～100 接近，会判为不合格。实际气力会随胜负判定、战斗场数、被弹等变化。周回前把全员气力统一到 81 以上（绝好调），可减小这种不确定性的影响。</li><li><!--pnid:voXu93ux65chIsMaIZJDQr-->誉归于对敌方刀装·生存削得最多的男士，溢出伤害不计；同值则编成靠前者优先。因此面对弱敌时，范围攻击·远战·多段打击（短刀 3 次、胁差·打刀 2 次）更有利，「敌人强度」会改变这一封顶效应的强弱。进一步，敌方总量有限，远战与白刃都按行动顺「先削多少、剩余就少多少」的逐次分配计算。远战主要能削的敌方刀装总量小于生存量，因此越晚出手的远战越是分剩下的；白刃则在远战削减后的剩余量里按行动顺争夺。各战敌人数量与硬度的差异，按「总量小的战斗」与「总量大的战斗（Boss 等）」的分布取平均。地图越弱，「后手还没动手战斗就结束」的影响越强；拿到誉的男士气力上升、变得更快更强，拿不到的气力下降、机动补正也降、进一步后手，这一恶性循环在逐次分配与 320 战气力模拟中均有体现。均匀度评分同样不看平均，而以「最差的一振」设上限：若 320 战后有男士气力跌破好调，或有男士分到的誉不到目标的 75%，即使经验差看着很小也不判合格。因此在弱敌场景下，往往倾向于把远战往慢的男士身上挪、同时用马与刀装避免拉开机动差的编成。另外，若队内混有「有远战」与「无远战」的男士，无远战者即便行动顺最快也几乎拿不到誉、气力持续下滑，因此对「无远战」在弱敌时施加更重的不利，并回避让可装远战的男士全部为 0 个的编成。比起「一人 2 个远战、另一人 0 个」，更优先全员各 1 个的整齐配置，不做「拆掉快男士的远战来均摊」的调整。队长即使分不到誉也能靠胜利恢复气力，因此评价时对队长誉不足从轻处理。</li><li><!--pnid:TcjCNIBDPckplAj6DPzBlf-->伤害中反映了刀种补正（例如薙刀为打击 0.4 倍 × 伤害 0.35 倍，对单体较小）。远战强度为铳＞弓＞投石，同伤害时誉优先度为弓＞铳＞投石。极太刀的先制攻击按稀有发生、影响较小处理。</li><li><!--pnid:7qTzX7FozopVNgQ5x2wdpB-->2026 年 10 月 21 日刀种平衡调整中，「胁差会心率上升」「极枪三连击」「极打刀防护（防护）发动率上升」三项因官方未公布发动率数值，未纳入计算（枪仍按通常单次攻击处理）。在这些效果生效的编成中，实际誉的偏差可能与计算结果不符。</li><li><!--pnid:s4HDdBZB7LVbbpfLcQuS6e-->屋内战马匹无效，弓兵·投石兵的远战不会触发（仅铳兵有效），大太刀变为单体攻击、薙刀最多 2 体。市街战马匹补正减半。像 7-4 江户城内这类城内格连铳兵也无法使用的场合，按铳兵效果减半近似。</li><li><!--pnid:DBOn6NBqPE8mmWyHCNLrMW-->夜战中短刀打击大幅强化（验证值约 3 倍），胁差·打刀也增强，太刀·大太刀·枪·薙刀相对不利；远战也可能被回避，故对远战效果略作折扣。清晨战（8-3 青野原）补正变化较小。雨天铳兵远战不触发，细雨天铳兵远战伤害减半。时段补正不影响机动与行动顺。</li><li><!--pnid:9sy3HgSORxnQk7nbOQdpOK-->队长靠胜利恢复气力，因此应压低其誉，并优先不配远战。七星剑·丙子椒林剑神技耗气力较多，故多分配一些誉。站位基本为「从慢到快自上而下」，仅自动尝试「把丙子椒林剑放在第二位」这类例外。</li><li><!--pnid:9R73pjOrCvYcDSVwkd1bMk-->刀装格数按 2026 年起的规格，打刀·极按 3 格计算。刀装共 10 种，只分配给可装备的刀种：轻步兵·重步兵＝全刀种，精锐兵＝大太刀·剑，轻骑兵＝打刀·太刀·大太刀，重骑兵＝太刀·大太刀，盾兵＝胁差·打刀·太刀·大太刀·剑，枪兵＝枪·薙刀，投石兵＝短刀·胁差·打刀，弓兵＝短刀·胁差·剑，铳兵＝短刀·剑。对可装备上位互换（轻骑兵·精锐兵·重骑兵）的刀种，通常不派轻步兵·重步兵；在刀装优先级设为「优先」即可回到候选。</li><li><!--pnid:ROGg1pgc67b5QjQwi4vsU4-->名马各限 1 头，白毛·鹿毛·青毛按可拥有多头分配。若方案中出现了你没有的马，请尝试「换一个方案」。</li><li><!--pnid:TKoPG3BEA5hMigcASTUbsm-->刀剑男士数据截至 2026 年 12 月 26 日（全 132 振·极 93 振）。最终请以实际出阵数回、观察真实行动顺与誉的偏差后再微调。</li></ul><p class="sources"><!--pnid:GiNho2hqB3QH8ySvkXNClU-->出处：<a href="https://wikiwiki.jp/toulove/%E6%88%A6%E9%97%98%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6" rel="noreferrer" target="_blank"><!--pnid:cS6SD4t7Nq3NoWZKWHD0qm-->战斗相关（Wiki*）</a><!--pnid:NbjpSVInz16mgl9vABbvFN-->／<a href="https://wikiwiki.jp/toulove/%E7%96%B2%E5%8A%B4%E5%BA%A6" rel="noreferrer" target="_blank"><!--pnid:jVj3K9WhIGzJBc03IhpF8c-->气力（Wiki*）</a><!--pnid:U1csJ83lQbw4QxLAf7KXGf-->／<a href="https://note.com/makoto19520329/n/n65e2c1bbc268" rel="noreferrer" target="_blank"><!--pnid:XfiqbXqEtTkJqwA9bQB9m8-->气力管理技巧（note）</a><!--pnid:emN5hl2POZNq8IZdr7BJJs-->／<a href="https://note.com/uduki_a/n/na4be5bb29af3" rel="noreferrer" target="_blank"><!--pnid:ywMtKQTKG70YS2m3bMNV0F-->刀乱周回备忘录（note）</a><!--pnid:4FyJ7QIj4VPEzKOy8wAyss-->／<a href="https://gametohkenranbu.com/article/senryoku-kakujukeikaku-naginata.html" rel="noreferrer" target="_blank"><!--pnid:DxwjaeIphgo0QivA0BUoSn-->战力扩充计划中薙刀的运用方法</a><!--pnid:P51wO9ZabOdFNoRzLEQULm-->／<a href="https://gametohkenranbu.com/article/182087308.html" rel="noreferrer" target="_blank"><!--pnid:Tkd9wcY6oyciqN8SKqjK9c-->特·最大值排行</a><!--pnid:X43K6V9ijYjwhqZgwyQTjV-->／<a href="https://gametohkenranbu.com/article/176019180.html" rel="noreferrer" target="_blank"><!--pnid:cNJZeQunTySh5JRr0djp4G-->极属性最大值</a><!--pnid:Nfvr7CiAwi2VqVHN0YQyuX-->／<a href="https://wikiwiki.jp/toulove/%E5%88%80%E5%89%A3%E7%94%B7%E5%A3%AB%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:at9fz2BG35e1k8sGxIwP9O-->刀剑男士一览（Wiki*）</a><!--pnid:G5j7yi493CkMfzE98WLSj8-->／<a href="https://wikiwiki.jp/toulove/%E8%A3%85%E5%82%99%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:0oHkWQhr0kCnfVNXkpPKNI-->装备一览（Wiki*）</a><!--pnid:Qtig1g27EHghmWQgyCzabU-->／<a href="https://wikiwiki.jp/toulove/%E5%90%88%E6%88%A6%E5%A0%B4%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:0n17eowevEvEkkJM5D0vmx-->合战场一览（Wiki*）</a></p></details></main>
+<main id="app"><p class="intro"><!--pnid:DC0Mh0JcHAoJ8GoDcLD3QB-->选择刀剑男士与等级组成部队后，本工具会自动决定不易让「誉」集中的<strong><!--pnid:W0lOX6aU1whwtBrlRzsbma-->站位顺序·马匹·刀装</strong><!--pnid:KNYps4oNjFwizvgAZNld5n-->。基本原则是：慢的男士排上面、快的排下面，既不把机动差拉得太大，也不用过快的马过度压制快的男士，同时不给先天较慢的男士配太小的马将其固定在末位；在此基础上收紧机动，并用远战与打击取得平衡。评判标准不是「平均值是否均匀」，而是「最差那一振的誉与气力走势」。结果中也会给出反复周回时的<strong><!--pnid:oRTqE4zIGGvhRLubYpghg9-->气力预期</strong><!--pnid:vsu7fN1Z3iYffZiD0Fy8j4-->。指定周回的<strong><!--pnid:5ffxr4gHjDCQm38VFoxP8K-->地图</strong><!--pnid:GYNvWZ7surCgfx2o6TL5Gz-->后，会按该战场的条件进行计算。</p><section aria-label="条件" class="card"><h2><!--pnid:Mi9xzeIqffu7Rj1lyA6u2X-->出阵条件</h2><div style="margin-top:12px"><div><div class="seg-label"><!--pnid:jkXKL9bkuIZpT3510yowWS-->地图（选定后条件会自动匹配）</div><select aria-label="选择地图" class="map-select" id="map-select"><option selected value><!--pnid:1mU8TQ9xffKy55O0kIRrqM-->不指定（手动选择条件）</option><optgroup label="通常合战场 1 面·维新之记忆"><option value="1-1"><!--pnid:63Ay8toHJDEmT942beBswB-->1-1 函馆</option><option value="1-2"><!--pnid:fF0CBEEVzc5Vxapa70vdyb-->1-2 会津</option><option value="1-3"><!--pnid:eoQQuGAX4VPzFOBLkjLLLc-->1-3 宇都宫</option><option value="1-4"><!--pnid:ljn62NnbSV5ImzL3EQB6md-->1-4 鸟羽</option></optgroup><optgroup label="通常合战场 2 面·江户之记忆"><option value="2-1"><!--pnid:n6pfHiFA1uYX0225YJmD4J-->2-1 鸟羽</option><option value="2-2"><!--pnid:2iwWF6pFQFQZhk9gM26Yvo-->2-2 江户</option><option value="2-3"><!--pnid:ZNm2RZD0Jz3NHOkRrM7Y9S-->2-3 江户（元禄）</option><option value="2-4"><!--pnid:Kafv3XN2cv3Bdf28hrXJ1A-->2-4 大阪（大阪冬之阵）</option></optgroup><optgroup label="通常合战场 3 面·织丰之记忆"><option value="3-1"><!--pnid:HEOoYEwl1UYLV6cWmDxjRv-->3-1 关原</option><option value="3-2"><!--pnid:qjabp59xBKdS9YKhc8Dl20-->3-2 本能寺</option><option value="3-3"><!--pnid:dla5UvKnVQkuLVF58Syi30-->3-3 越前</option><option value="3-4"><!--pnid:H9UzGTXACTQeizFqDKRtML-->3-4 安土</option></optgroup><optgroup label="通常合战场 4 面·战国之记忆"><option value="4-1"><!--pnid:42XD8PUDmoapiwesrA9MVc-->4-1 长筱</option><option value="4-2"><!--pnid:XZ8dKeEhDAhsyHag4Oy3ki-->4-2 三方原</option><option value="4-3"><!--pnid:kyzpMx8ZOQYdgFKisc53zq-->4-3 桶狭间</option><option value="4-4"><!--pnid:4n6N32VwQO41kmAeZkpDoC-->4-4 京都（西阵）</option></optgroup><optgroup label="通常合战场 5 面·武家之记忆"><option value="5-1"><!--pnid:Tf2HZKZpD2oxyAIXCpsNoC-->5-1 镰仓（元弘之乱）</option><option value="5-2"><!--pnid:q7JSD0mnDyfRtUOLIRvf9I-->5-2 博多湾（元寇）</option><option value="5-3"><!--pnid:YhusGkWUpxlESN78yiFxm6-->5-3 墨俣（承久之乱）</option><option value="5-4"><!--pnid:CXR5rZ2V2Zc3Q4YJgGQ6Ai-->5-4 厚樫山（阿津贺志山之战）</option></optgroup><optgroup label="通常合战场 6 面·池田屋之记忆"><option value="6-1"><!--pnid:8fREHgLaViAtHs9KbLjp4x-->6-1 京都（市中）</option><option value="6-2"><!--pnid:j3uE9mWycM1fzi8N7E2rss-->6-2 京都（三条大桥）</option><option value="6-3"><!--pnid:Dy5EUO29eGwYrVuZBM9zqa-->6-3 京都（池田屋二楼）</option><option value="6-4"><!--pnid:laP6av5zzPD3sHpPjCPlR9-->6-4 京都（池田屋一楼）</option></optgroup><optgroup label="通常合战场 7 面·延享之记忆"><option value="7-1"><!--pnid:8gePQxRkSVmcsFT8ubXmHQ-->7-1 江户（新桥）</option><option value="7-2"><!--pnid:Pv4PUnAC32ascaOUYhdwNX-->7-2 江户（白金台）</option><option value="7-3"><!--pnid:upciWc97WUeJFk89VjPCGy-->7-3 江户（江户城下）</option><option value="7-4"><!--pnid:MSHEAynggA7dFPCLmMGYov-->7-4 江户（江户城内）</option></optgroup><optgroup label="通常合战场 8 面·青野原之记忆"><option value="8-1"><!--pnid:8RZL6lrFIGjK1VByng7VhK-->8-1 京都（阿弥陀峰）</option><option value="8-2"><!--pnid:FV5P3EiwfAsf3bYp3jV0ja-->8-2 信浓（上田城）</option><option value="8-3"><!--pnid:58I0Gp5uUfHS8rMyefeaiu-->8-3 美浓（青野原）</option><option value="8-4"><!--pnid:ZJSGQTT2ccyWD7bSKoBmnU-->8-4 京都（五条）</option></optgroup><optgroup label="活动·沉睡于地下的千两箱（大阪城）"><option value="osaka-51"><!--pnid:YMEkOx6iUEzfzGCfm3Zr1S-->大阪城 51～70 层</option><option value="osaka-71"><!--pnid:gqwFOFDBHSaRbC5WW38I0m-->大阪城 71～88 层</option><option value="osaka-89"><!--pnid:Ls51Fc4ryBmS1uLOWStvA1-->大阪城 89～98 层</option><option value="osaka-99"><!--pnid:6JvBGHrMTERx6QDveLoPh2-->大阪城 99 层</option></optgroup><optgroup label="活动·连队战"><option value="rentai-easy"><!--pnid:jxpZ9UMADph4iavFPoAapQ-->连队战 易</option><option value="rentai-normal"><!--pnid:tL2VNOpRh2KX9Y3SIFUVrg-->连队战 普</option><option value="rentai-hard"><!--pnid:CUHox4EI6vujVXD966ibUK-->连队战 难</option><option value="rentai-expert"><!--pnid:DKqiDwgnpzKfKh5TnEd1go-->连队战 超难</option><option value="rentai-ran"><!--pnid:zPrHNHSfNYsQiQfo9SlMUE-->连队战 乱（昼夜之乱）</option></optgroup><optgroup label="活动·战力扩充计划"><option value="kakuju-easy"><!--pnid:ls8TrDOiNG62Iz7yo2EuLI-->战力扩充计划 演习·易</option><option value="kakuju-normal"><!--pnid:dQtP0d031WqOsk4tjOMZCk-->战力扩充计划 演习·普</option><option value="kakuju-hard"><!--pnid:vhIRqzv5KSqztkWmHQgq1N-->战力扩充计划 演习·难</option><option value="kakuju-expert"><!--pnid:ZSFvwIrVCSwo3D6i7VUx8J-->战力扩充计划 演习·超难</option></optgroup></select><p class="map-note"><!--pnid:YVaTab2L86xrRpSThdu6z9-->选定地图后，战场、时段、天气、等级补正，以及相对于部队平均的敌人强度都会自动匹配。也可以保持手动计算。</p></div></div><details class="cond-fold" id="cond-fold" open><summary class="cond-fold-sum"><span class="cond-fold-txt">手动配置条件</span><span class="cond-fold-act">收起</span></summary><div class="cond-fold-body"><div class="grid2"><div><div class="seg-label"><!--pnid:MeJiPrbUayLrSi0W9y6cD9-->战场</div><div aria-label="战场" class="seg" role="group"><button aria-pressed="true" data-seg="field" data-value="field" type="button"><!--pnid:iDoAYR17JqmNOiscw8Ajzj-->野战</button><button aria-pressed="false" data-seg="field" data-value="city" type="button"><!--pnid:Pp0GPZJ8Gn6Uscs91pJ7G1-->市街战</button><button aria-pressed="false" data-seg="field" data-value="indoor" type="button"><!--pnid:PMl1emJXPfXn5QZyFw0yxM-->屋内战</button></div></div><div><div class="seg-label"><!--pnid:2gOFfmE1tekBttriB6Nb5X-->时段</div><div aria-label="时段" class="seg" role="group"><button aria-pressed="true" data-seg="time" data-value="day" type="button"><!--pnid:1uxDOpqszqAJd3RHYOTkdh-->白天</button><button aria-pressed="false" data-seg="time" data-value="night" type="button"><!--pnid:AG4p76sQ7WrMHCfCc66Lc9-->夜晚</button><button aria-pressed="false" data-seg="time" data-value="morning" type="button"><!--pnid:HZuU2w74BkanBeUWshL26g-->清晨</button></div></div><div><div class="seg-label"><!--pnid:fUykGwN4tyYdCtnt6ETasl-->天气</div><div aria-label="天气" class="seg" role="group"><button aria-pressed="true" data-seg="weather" data-value="clear" type="button"><!--pnid:LmIocqOOVEuhpNXVUOjMxT-->晴天</button><button aria-pressed="false" data-seg="weather" data-value="rain" type="button"><!--pnid:2XimP0qJbCH94fHJy8NHzi-->雨</button><button aria-pressed="false" data-seg="weather" data-value="drizzle" type="button"><!--pnid:ZJLfeYS63tQdcVyNF5anGY-->细雨</button></div></div><div><div class="seg-label"><!--pnid:41J9gMSJ2xE2krDbLzjniD-->远战刀装方针</div><div aria-label="远战刀装方针" class="seg" role="group"><button aria-pressed="false" data-seg="ranged" data-value="none" type="button"><!--pnid:PIuqNlSsvm0uoVD0GVUnMc-->无远战</button><button aria-pressed="true" data-seg="ranged" data-value="balanced" type="button"><!--pnid:YjcNaGYhXDhx2ZWNreZOso-->均衡</button><button aria-pressed="false" data-seg="ranged" data-value="active" type="button"><!--pnid:27ug5eb0YGM9ISYGjqYyfG-->远战偏多</button></div></div><div><div class="seg-label"><!--pnid:RcagpgX6N2lzesAU9gCcjA-->敌人强度（周回战场的参考）</div><div aria-label="敌人强度（周回战场的参考）" class="seg" role="group"><button aria-pressed="false" data-seg="enemy" data-value="weak" type="button"><!--pnid:YlrXiGjcS1515TFRIe1adx-->偏弱·周回</button><button aria-pressed="true" data-seg="enemy" data-value="normal" type="button"><!--pnid:zOQzMPd6JooV0uXfDGEvAW-->通常</button><button aria-pressed="false" data-seg="enemy" data-value="strong" type="button"><!--pnid:BT59zM1gDLxgz6eXVRQTX1-->偏强</button></div></div></div><div class="checks"><label><input checked id="opt-captain" type="checkbox"><!--pnid:pXqSjCJC1n57oAKFnqt7cu--> 队长的誉要压低（因为胜利可恢复气力）</label><label><input id="opt-half" type="checkbox"><!--pnid:KiUhuPw4YMVHtMgfU7g6Vo--> 延享·青野原（7、8 面）等等级补正减半的战场</label></div><div class="touso-pri"><h3><!--pnid:KzMbGjitLVbZ9ihjiGMfy8-->刀装优先级</h3><p class="touso-pri-note"><!--pnid:d0oI7Cy8j26Du7ylRq2AzM-->可以逐项决定每种刀装是否进入候选。轻步兵、重步兵所有刀种都能装备，但对于可装备上位互换的轻骑兵、精锐兵、重骑兵的刀种（如太刀），通常不列入候选。若设为「优先」，或把上位互换设为「不使用」，就会重新回到候选。</p><ul class="pri-list"><li><div class="pri-info"><span class="pri-name"><!--pnid:fON4uTLokOofQzFLFNp4G3-->轻步兵</span><span class="pri-types"><!--pnid:MY3pcre4H86fjhfs8YbF5M-->可装备：全刀种</span></div><div aria-label="轻步兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="轻步兵" data-value="priority" type="button"><!--pnid:GymHt57Mjg9zCWj7U7eTXD-->优先</button><button aria-pressed="true" data-pri="轻步兵" data-value="normal" type="button"><!--pnid:UEUrFmiSHWx5pgCruzouro-->通常</button><button aria-pressed="false" data-pri="轻步兵" data-value="avoid" type="button"><!--pnid:EfhrhUqRVPQxRDUVocs1j1-->避开</button><button aria-pressed="false" data-pri="轻步兵" data-value="ban" type="button"><!--pnid:iK0DvAlPsFBPrDGGi3k63Y-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:1lKJdWEM5VYKIwHcGRpKmN-->重步兵</span><span class="pri-types"><!--pnid:9WFOdk12DMMwrigyoPzUIk-->可装备：全刀种</span></div><div aria-label="重步兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="重步兵" data-value="priority" type="button"><!--pnid:bOkSX3LsXzRWbIm2m2STt7-->优先</button><button aria-pressed="true" data-pri="重步兵" data-value="normal" type="button"><!--pnid:sYKPEUPEJJJG5mHlxB179K-->通常</button><button aria-pressed="false" data-pri="重步兵" data-value="avoid" type="button"><!--pnid:WN5etrXevOwqQbOIqukQn8-->避开</button><button aria-pressed="false" data-pri="重步兵" data-value="ban" type="button"><!--pnid:rtZbVJcceQzLpIUwyDvTyx-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:4xXmK6CxSQ0XT2hjDpW5ko-->精锐兵</span><span class="pri-types"><!--pnid:ZsDnFDi8fRJj15LzJ08FHJ-->可装备：大太刀·剑</span></div><div aria-label="精锐兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="精锐兵" data-value="priority" type="button"><!--pnid:4DsGcunDmVRrkW95vInVxY-->优先</button><button aria-pressed="true" data-pri="精锐兵" data-value="normal" type="button"><!--pnid:tPSrpAKbziPYdR5NTySxyA-->通常</button><button aria-pressed="false" data-pri="精锐兵" data-value="avoid" type="button"><!--pnid:FFYZALOY3iplzOrXCCNRVa-->避开</button><button aria-pressed="false" data-pri="精锐兵" data-value="ban" type="button"><!--pnid:lA2CqLSFlVPz3E5Q16xNrf-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:e9tPPDcDwFGs75O4eVnRu9-->轻骑兵</span><span class="pri-types"><!--pnid:MtCY5PekCCZDV8qcBP8l02-->可装备：打刀·太刀·大太刀</span></div><div aria-label="轻骑兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="轻骑兵" data-value="priority" type="button"><!--pnid:RPfrKRGUbMUEoi2Protyyu-->优先</button><button aria-pressed="true" data-pri="轻骑兵" data-value="normal" type="button"><!--pnid:Mv8wKlQfxmwtWRA0vue4kP-->通常</button><button aria-pressed="false" data-pri="轻骑兵" data-value="avoid" type="button"><!--pnid:xZ6myH2m34AkDWspJC3Gm5-->避开</button><button aria-pressed="false" data-pri="轻骑兵" data-value="ban" type="button"><!--pnid:SnSWOMfzBhrjgDqu2w3zhr-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:qgaMABELChWsPPlFStqVZ2-->重骑兵</span><span class="pri-types"><!--pnid:hkohWGnafr5iseY5BitPf9-->可装备：太刀·大太刀</span></div><div aria-label="重骑兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="重骑兵" data-value="priority" type="button"><!--pnid:D6ScpmB4GL36diF9Lcrg1n-->优先</button><button aria-pressed="true" data-pri="重骑兵" data-value="normal" type="button"><!--pnid:2Y2Cr30OK1wUcvyznCYkNj-->通常</button><button aria-pressed="false" data-pri="重骑兵" data-value="avoid" type="button"><!--pnid:bXdn4fmqCFPZehf3mZ28iD-->避开</button><button aria-pressed="false" data-pri="重骑兵" data-value="ban" type="button"><!--pnid:p8Oxlgl8TONrWhuoo8ma8U-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:4NfeQcg7CKOiphBsueBH6b-->盾兵</span><span class="pri-types"><!--pnid:55g40vf0Ito2G1QH11SPzp-->可装备：胁差·打刀·太刀·大太刀·剑</span></div><div aria-label="盾兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="盾兵" data-value="priority" type="button"><!--pnid:mhDo4iFfSbJ3IvR5gBQXhY-->优先</button><button aria-pressed="true" data-pri="盾兵" data-value="normal" type="button"><!--pnid:RddboRcz0j26G5IL4M4ayX-->通常</button><button aria-pressed="false" data-pri="盾兵" data-value="avoid" type="button"><!--pnid:8CDdwpBg0YDKH7rBEm6Yji-->避开</button><button aria-pressed="false" data-pri="盾兵" data-value="ban" type="button"><!--pnid:Po2Q6yNaWdW8gcNwwOME7K-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:PS7dNhDKEMPN3GnivtKcM3-->枪兵</span><span class="pri-types"><!--pnid:csjuo5UZP0HMUrD8MzKhCJ-->可装备：枪·薙刀</span></div><div aria-label="枪兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="枪兵" data-value="priority" type="button"><!--pnid:6Ew5YBERqvufJQ8CKfOvfn-->优先</button><button aria-pressed="true" data-pri="枪兵" data-value="normal" type="button"><!--pnid:CFLTXrsozFFtnQ1RiWlUr2-->通常</button><button aria-pressed="false" data-pri="枪兵" data-value="avoid" type="button"><!--pnid:ZimT2WB8HMRfPiDPlv618n-->避开</button><button aria-pressed="false" data-pri="枪兵" data-value="ban" type="button"><!--pnid:l38LYpluZrWtYzvfqznqWY-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:z9FBAmwaLlbtRCoUBCfnmP-->投石兵</span><span class="pri-types"><!--pnid:5m8KY58DCceplK0TDPypnz-->可装备：短刀·胁差·打刀</span></div><div aria-label="投石兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="投石兵" data-value="priority" type="button"><!--pnid:MMrdQ5B4REBxVjDVoJlMKo-->优先</button><button aria-pressed="true" data-pri="投石兵" data-value="normal" type="button"><!--pnid:COFpq19t4Sno4ECjJmRd2d-->通常</button><button aria-pressed="false" data-pri="投石兵" data-value="avoid" type="button"><!--pnid:THntcPdd4wt37A2rnXKP57-->避开</button><button aria-pressed="false" data-pri="投石兵" data-value="ban" type="button"><!--pnid:Km1b7CjFdV4b9NbLuDnFdw-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:ovwBeu9lHROSOrbdyLO1Cw-->弓兵</span><span class="pri-types"><!--pnid:rVU4yVfUajxmFZy7cJ76aE-->可装备：短刀·胁差·剑</span></div><div aria-label="弓兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="弓兵" data-value="priority" type="button"><!--pnid:6nGnXb2yMKo4kClknV5ySe-->优先</button><button aria-pressed="true" data-pri="弓兵" data-value="normal" type="button"><!--pnid:XEU2DzxPhQugfmOrHQ01AP-->通常</button><button aria-pressed="false" data-pri="弓兵" data-value="avoid" type="button"><!--pnid:1OSpbUkDcwYCOrFHWWcFS3-->避开</button><button aria-pressed="false" data-pri="弓兵" data-value="ban" type="button"><!--pnid:bK9RQhoQ7AthKUHctgDFHC-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:IumfdR6P5Cf3XsEReXz8qw-->铳兵</span><span class="pri-types"><!--pnid:tEdWlTTzo8eEm13fowh9IL-->可装备：短刀·剑</span></div><div aria-label="铳兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="铳兵" data-value="priority" type="button"><!--pnid:wa0SdEMyp4PUyR0vVNUYHv-->优先</button><button aria-pressed="true" data-pri="铳兵" data-value="normal" type="button"><!--pnid:d4BB2SCGLv2mIQ5IxBQAKQ-->通常</button><button aria-pressed="false" data-pri="铳兵" data-value="avoid" type="button"><!--pnid:HSpWZpmh0LUfSrIzKjNWbI-->避开</button><button aria-pressed="false" data-pri="铳兵" data-value="ban" type="button"><!--pnid:GETVqcaUObctws0CnH9c5P-->不使用</button></div></li></ul><button class="pri-reset" id="pri-reset" type="button"><!--pnid:ofGmgeolCAngUM5J0ezGfS-->将刀装优先级恢复默认</button></div></div></details></section><section aria-label="部队" class="party-sec"><div class="party-head"><h2><!--pnid:6orQvDRMIWM0a2xXUEIdym-->部队 <span class="sub"><!--pnid:f3tqsR7t1fRmhMxzyu0XGO-->1 / 6振</span></h2></div><div class="member-list"><div class="member" data-index="0"><div class="member-top"><span class="type-chip"><!--pnid:igsq03Wikx0Z5vANosyIjQ-->太刀</span><button aria-label="古今伝授の太刀：更换" class="member-name" data-act="pick" type="button"><!--pnid:3olMqMnVWpUvg8zYCx8YUz-->古今伝授の太刀</button><span class="slots-note"><!--pnid:vTtvqnCFpBu8vv7TFPkZVb-->刀装3格</span><button aria-label="古今伝授の太刀：移除" class="icon-btn" data-act="remove" type="button"><!--pnid:35lpe0Ipy69XmB0LT8eGN3-->×</button></div><div class="member-ctrl"><div aria-label="古今伝授の太刀的稀有度" class="rank-seg" role="group"><button aria-pressed="false" data-act="rank" data-rank="toku" type="button"><!--pnid:KLJecpmAbh1MnsBlLMCjEz-->特</button><button aria-pressed="true" data-act="rank" data-rank="kiwame" type="button"><!--pnid:eVjGTYhl7Ok3dod0PxmViE-->极</button></div><label class="lv-label"><!--pnid:qpfdPjO5nuR5tjwuKP7bgw-->Lv<input aria-label="古今伝授の太刀的等级" autocomplete="off" class="num-input" data-num="level" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" type="text" value="50"></label><span class="base-stats"><!--pnid:CDti9dzq78jMywIqKozsEQ-->打击126·统率132·机动65</span></div><details class="adjust" data-adjust="0"><summary><!--pnid:FLYoOZzE7MvvfBzM5U8vPl-->用实际数值调整（练结未满时）</summary><div class="adjust-row"><label><!--pnid:3eYyTIAmnnATAuLld0jrSv-->实际机动<input aria-label="古今伝授の太刀的实际机动" autocomplete="off" class="num-input" data-num="mobOverride" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" placeholder="65" type="text" value></label><label><!--pnid:ygH9V0y2DUcnOnulgq06m3-->实际打击<input aria-label="古今伝授の太刀的实际打击" autocomplete="off" class="num-input" data-num="atkOverride" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" placeholder="126" type="text" value></label></div></details></div><button class="add-btn" id="add-btn" type="button"><!--pnid:SjMFfQUZ76cEW4p8pBjb3R-->＋ 选择刀剑男士（全 132 振）</button></div><p class="one-warn"><!--pnid:cGsUfKHqBlnbjQpp6tSoQJ-->计算誉分散至少需要 2 振。</p></section><section aria-label="已保存的编成" class="card"><h2><!--pnid:X3SK1mKGLMzvhpGEMKSl9i-->编成保存</h2><div class="save-row"><input aria-label="编成名" id="party-name" placeholder="编成名（例：大阪城周回）" value><button class="save-btn" disabled id="save-btn" type="button"><!--pnid:ggUajuzLNwNAi9WXFp4gkA-->保存</button></div><p class="save-scope"><!--pnid:Bsb2lN1PNNN980zSvyzTBV-->保存的编成仅在本页面打开期间保留。需要留存请复制结果另行记录。</p></section><details class="card" id="premise"><summary><!--pnid:jootpNZcT3k3PU7ou2xhyi-->计算前提与出处</summary><ul><li><!--pnid:Hpd2IgoATvI0FjzRwcTMsG-->数值以练结 MAX、无乱舞补正的最大值为基准，刀装以「特上」为基准。若实际数值不同，可在各男士的「用实际数值调整」中覆写机动与打击。</li><li><!--pnid:e4mMOX89jQiOtCbFF9IBBD-->指定地图时，会针对通常合战场 1-1～8-4，以及大阪城、连队战、战力扩充计划各周回分区，自动匹配战场（野战·市街战·屋内战）、时段（白天·夜晚·清晨）、天气（晴天·雨·细雨）、等级补正减半（7、8 面）与高速枪的有无。「敌人强度」由地图难度对应的参考等级与部队平均（极按初换算 +55）自动推定，也可手动改动。每次战斗战场会变化的连队战、6-4 的 Boss 点、8-4 终盘等按代表条件计算。大阪城虽然背景是室内，但不受合战场限制，因此按野战处理，并从 89 层起区分出会出现高速枪的分区。</li><li><!--pnid:sD8MlKZpmBgJNaYlL5RTly-->行动顺按实质机动力「机动值 ×（1＋等级×0.04)」推定（Lv101 以后成长降为 1/10，延享·青野原 7、8 面系数为 0.02）。该内部值约为画面机动的数倍，因此结果中换算成以 Lv100 为基准的「行动顺换算」显示；特 Lv99 时与画面机动大致同量级。不含阵形补正。关于机动差：以前为了避免气力补正档位导致行动顺反转，要求相邻两振之间留出约一成的间隔，但在 5～6 振时最快与最慢差距过大，实测出现只有最慢那一振一直拿不到誉、气力持续下滑的情况。因此现在反过来，避免用马和刀装把先天机动差拉大的方案，优先采取「收紧机动」的做法。刀种本身带来的差距不罚，只针对先天势均力敌的男士（如同刀种）靠装备被拉开的部分扣分，敌人越弱扣分越重。机动收拢后，即便气力掉了一档、行动顺发生互换，也更容易把誉夺回来。同时，对「只用青毛（机动+0）之类的马压住先天快的男士，而把白毛·王庭等加机动的马分给慢的男士、导致顺序颠倒」的调整，敌人越弱也罚得越重。在 5-3 周回 33 周的实测中，短刀里先天最快的博多藤四郎·极用铳兵＋轻步兵、配青毛，太閤左文字·愛染国俊配白毛，後藤藤四郎配王庭，结果只有博多气力掉到 46，其余维持在 80～100。先天最慢的太鼓鐘貞宗也是青毛，却维持在气力 82，因此判断问题不在青毛本身，而是「压制快男士」的配法叠加了刀装与开局气力参差（开局气力全员 70 以上且参差不齐，不能把掉的全部归咎于编成）。青毛的打击 +5 补不回来的部分，作为「马本身机动差的不利」单独计罚，与「给慢男士配青毛补打击」区分开。反向的不利同样重要：在按 5-3 设想周回 88 周的实测（开局气力全员 100）中，古今伝授の太刀 Lv115→116、经验值 417,276、气力 100 的前提下，5 振短刀（极 Lv147～148）经验差仅 310,440～355,400、约 14.5%，但先天机动最低的太鼓鐘貞宗（极 141，铳兵＋轻步兵）配了候选中机动补正最小的王庭（+7，其余为後藤藤四郎·高楯黑 +13、博多藤四郎·三国黑 +10、愛染国俊·松风 +13、太閤左文字·青海波 +13），被固定在短刀最末位，结果只有太鼓钟无伤、气力从 100 崩到 11（其余 84～100）。因此对于先天势均力敌的男士，「越慢的男士配的马机动补正也越小」这类组合，以及「除队长外行动顺末位誉余量不足」的编成，敌人越弱就罚得越重。马应优先给慢的男士配加机动的，或全员统一；对拿誉过多的男士（该实测中的太閤左文字等）则优先用投石兵或不加机动的马加以压制。</li><li><!--pnid:1jnE5daqWUzABJGGbRutPl-->结果中的「气力预期」是全员气力 100（绝好调）状态下模拟 320 战的结果；「若开局 70」是指仅该男士以气力 70（好调）起步、其余全员绝好调起步时的最坏情况。实际开局气力会有参差，5-3 周回 33 周的实测中也是全员 70 以上但不整齐。因无法得知准确起始值，故把 70 作为「已知 ≥70」的下限；若实际起点更高，结果应落在基准与最坏情况之间。被马压制或被削弱远战的男士，有时基准下看似均衡，但只要开局低一档就可能夺不回誉而崩盘，因此候选评价也纳入这一最坏情况（属于不确定范围，权重低于基准）。模拟每 4 战按当时气力补正（绝好调 1.3 倍·好调 1.2 倍·普通 1.0 倍·疲劳 0.8 倍·重疲劳 0.5 倍）重新作用于机动与打击，重算誉的分配，并据「誉 +10、队长胜利 +3、出阵时按战数分摊的减少量（敌人越弱每战负担越重，弱敌时誉占比约低于 15% 就会开始下降）」以及神技消耗（七星剣·丙子椒林剣为条件触发，近似按一半计）更新气力。模型包含「漏掉誉→气力降一档→机动补正下降→更后手→分到更少誉」的恶性循环，所以即便初期看似均匀的方案，周回中会崩的也会被降分回避。显示上气力上限为 100，但内部按可蓄积到 120 计算。320 战是按「按 5-3 设想周回 88 周、最末位短刀气力掉到 11」的实测规模（每周数战、约 80 周）设定的参考值；把该实测编成原样输入，太鼓鐘貞宗在 320 战后的气力预期约为 13，其余 93～100，与实测的 11 和 84～100 接近，会判为不合格。实际气力会随胜负判定、战斗场数、被弹等变化。周回前把全员气力统一到 81 以上（绝好调），可减小这种不确定性的影响。</li><li><!--pnid:voXu93ux65chIsMaIZJDQr-->誉归于对敌方刀装·生存削得最多的男士，溢出伤害不计；同值则编成靠前者优先。因此面对弱敌时，范围攻击·远战·多段打击（短刀 3 次、胁差·打刀 2 次）更有利，「敌人强度」会改变这一封顶效应的强弱。进一步，敌方总量有限，远战与白刃都按行动顺「先削多少、剩余就少多少」的逐次分配计算。远战主要能削的敌方刀装总量小于生存量，因此越晚出手的远战越是分剩下的；白刃则在远战削减后的剩余量里按行动顺争夺。各战敌人数量与硬度的差异，按「总量小的战斗」与「总量大的战斗（Boss 等）」的分布取平均。地图越弱，「后手还没动手战斗就结束」的影响越强；拿到誉的男士气力上升、变得更快更强，拿不到的气力下降、机动补正也降、进一步后手，这一恶性循环在逐次分配与 320 战气力模拟中均有体现。均匀度评分同样不看平均，而以「最差的一振」设上限：若 320 战后有男士气力跌破好调，或有男士分到的誉不到目标的 75%，即使经验差看着很小也不判合格。因此在弱敌场景下，往往倾向于把远战往慢的男士身上挪、同时用马与刀装避免拉开机动差的编成。另外，若队内混有「有远战」与「无远战」的男士，无远战者即便行动顺最快也几乎拿不到誉、气力持续下滑，因此对「无远战」在弱敌时施加更重的不利，并回避让可装远战的男士全部为 0 个的编成。比起「一人 2 个远战、另一人 0 个」，更优先全员各 1 个的整齐配置，不做「拆掉快男士的远战来均摊」的调整。队长即使分不到誉也能靠胜利恢复气力，因此评价时对队长誉不足从轻处理。</li><li><!--pnid:TcjCNIBDPckplAj6DPzBlf-->伤害中反映了刀种补正（例如薙刀为打击 0.4 倍 × 伤害 0.35 倍，对单体较小）。远战强度为铳＞弓＞投石，同伤害时誉优先度为弓＞铳＞投石。极太刀的先制攻击按稀有发生、影响较小处理。</li><li><!--pnid:7qTzX7FozopVNgQ5x2wdpB-->2026 年 10 月 21 日刀种平衡调整中，「胁差会心率上升」「极枪三连击」「极打刀防护（防护）发动率上升」三项因官方未公布发动率数值，未纳入计算（枪仍按通常单次攻击处理）。在这些效果生效的编成中，实际誉的偏差可能与计算结果不符。</li><li><!--pnid:s4HDdBZB7LVbbpfLcQuS6e-->屋内战马匹无效，弓兵·投石兵的远战不会触发（仅铳兵有效），大太刀变为单体攻击、薙刀最多 2 体。市街战马匹补正减半。像 7-4 江户城内这类城内格连铳兵也无法使用的场合，按铳兵效果减半近似。</li><li><!--pnid:DBOn6NBqPE8mmWyHCNLrMW-->夜战中短刀打击大幅强化（验证值约 3 倍），胁差·打刀也增强，太刀·大太刀·枪·薙刀相对不利；远战也可能被回避，故对远战效果略作折扣。清晨战（8-3 青野原）补正变化较小。雨天铳兵远战不触发，细雨天铳兵远战伤害减半。时段补正不影响机动与行动顺。</li><li><!--pnid:9sy3HgSORxnQk7nbOQdpOK-->队长靠胜利恢复气力，因此应压低其誉，并优先不配远战。七星剣·丙子椒林剣神技耗气力较多，故多分配一些誉。站位基本为「从慢到快自上而下」，仅自动尝试「把丙子椒林剣放在第二位」这类例外。</li><li><!--pnid:9R73pjOrCvYcDSVwkd1bMk-->刀装格数按 2026 年起的规格，打刀·极按 3 格计算。刀装共 10 种，只分配给可装备的刀种：轻步兵·重步兵＝全刀种，精锐兵＝大太刀·剑，轻骑兵＝打刀·太刀·大太刀，重骑兵＝太刀·大太刀，盾兵＝胁差·打刀·太刀·大太刀·剑，枪兵＝枪·薙刀，投石兵＝短刀·胁差·打刀，弓兵＝短刀·胁差·剑，铳兵＝短刀·剑。对可装备上位互换（轻骑兵·精锐兵·重骑兵）的刀种，通常不派轻步兵·重步兵；在刀装优先级设为「优先」即可回到候选。</li><li><!--pnid:ROGg1pgc67b5QjQwi4vsU4-->名马各限 1 头，白毛·鹿毛·青毛按可拥有多头分配。若方案中出现了你没有的马，请尝试「换一个方案」。</li><li><!--pnid:TKoPG3BEA5hMigcASTUbsm-->刀剑男士数据截至 2026 年 12 月 26 日（全 132 振·极 93 振）。最终请以实际出阵数回、观察真实行动顺与誉的偏差后再微调。</li></ul><p class="sources"><!--pnid:GiNho2hqB3QH8ySvkXNClU-->出处：<a href="https://wikiwiki.jp/toulove/%E6%88%A6%E9%97%98%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6" rel="noreferrer" target="_blank"><!--pnid:cS6SD4t7Nq3NoWZKWHD0qm-->战斗相关（Wiki*）</a><!--pnid:NbjpSVInz16mgl9vABbvFN-->／<a href="https://wikiwiki.jp/toulove/%E7%96%B2%E5%8A%B4%E5%BA%A6" rel="noreferrer" target="_blank"><!--pnid:jVj3K9WhIGzJBc03IhpF8c-->气力（Wiki*）</a><!--pnid:U1csJ83lQbw4QxLAf7KXGf-->／<a href="https://note.com/makoto19520329/n/n65e2c1bbc268" rel="noreferrer" target="_blank"><!--pnid:XfiqbXqEtTkJqwA9bQB9m8-->气力管理技巧（note）</a><!--pnid:emN5hl2POZNq8IZdr7BJJs-->／<a href="https://note.com/uduki_a/n/na4be5bb29af3" rel="noreferrer" target="_blank"><!--pnid:ywMtKQTKG70YS2m3bMNV0F-->刀乱周回备忘录（note）</a><!--pnid:4FyJ7QIj4VPEzKOy8wAyss-->／<a href="https://gametohkenranbu.com/article/senryoku-kakujukeikaku-naginata.html" rel="noreferrer" target="_blank"><!--pnid:DxwjaeIphgo0QivA0BUoSn-->战力扩充计划中薙刀的运用方法</a><!--pnid:P51wO9ZabOdFNoRzLEQULm-->／<a href="https://gametohkenranbu.com/article/182087308.html" rel="noreferrer" target="_blank"><!--pnid:Tkd9wcY6oyciqN8SKqjK9c-->特·最大值排行</a><!--pnid:X43K6V9ijYjwhqZgwyQTjV-->／<a href="https://gametohkenranbu.com/article/176019180.html" rel="noreferrer" target="_blank"><!--pnid:cNJZeQunTySh5JRr0djp4G-->极属性最大值</a><!--pnid:Nfvr7CiAwi2VqVHN0YQyuX-->／<a href="https://wikiwiki.jp/toulove/%E5%88%80%E5%89%A3%E7%94%B7%E5%A3%AB%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:at9fz2BG35e1k8sGxIwP9O-->刀剑男士一览（Wiki*）</a><!--pnid:G5j7yi493CkMfzE98WLSj8-->／<a href="https://wikiwiki.jp/toulove/%E8%A3%85%E5%82%99%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:0oHkWQhr0kCnfVNXkpPKNI-->装备一览（Wiki*）</a><!--pnid:Qtig1g27EHghmWQgyCzabU-->／<a href="https://wikiwiki.jp/toulove/%E5%90%88%E6%88%A6%E5%A0%B4%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:0n17eowevEvEkkJM5D0vmx-->合战场一览（Wiki*）</a></p></details></main>
 <div class="bottom-bar"><div class="bottom-inner">
   <span class="bottom-count" id="bottom-count"><!--pnid:oEwvqPLeQB5ZdYGdTrXu2E-->1 / 6振</span>
   <button class="calc-btn" disabled id="calc-btn" type="button"><!--pnid:hQBYmbfbUHyjg3UTqPJkTP-->计算誉分散</button>
@@ -221,136 +228,136 @@ input:focus,select:focus,textarea:focus{border-color:var(--line-strong);outline:
    レア度は刀剑乱舞ONLINE Wiki* 刀剑男士一览。ステータスは练结MAX·乱舞补正なし的最大値。 */
 var SWORDS = [
   {"name": "博多藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 30, "def": 38, "mob": 64}, "kiwame": {"atk": 85, "def": 74, "mob": 145}},
-  {"name": "朝仓藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 29, "def": 38, "mob": 64}, "kiwame": null},
-  {"name": "爱染国俊", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 38, "mob": 61}, "kiwame": {"atk": 84, "def": 76, "mob": 143}},
-  {"name": "太阁左文字", "type": "短刀", "rare": 1, "toku": {"atk": 29, "def": 40, "mob": 60}, "kiwame": {"atk": 83, "def": 77, "mob": 144}},
-  {"name": "京极正宗", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 41, "mob": 59}, "kiwame": null},
-  {"name": "太鼓钟贞宗", "type": "短刀", "rare": 1, "toku": {"atk": 31, "def": 44, "mob": 58}, "kiwame": {"atk": 92, "def": 80, "mob": 141}},
+  {"name": "朝倉藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 29, "def": 38, "mob": 64}, "kiwame": null},
+  {"name": "愛染国俊", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 38, "mob": 61}, "kiwame": {"atk": 84, "def": 76, "mob": 143}},
+  {"name": "太閤左文字", "type": "短刀", "rare": 1, "toku": {"atk": 29, "def": 40, "mob": 60}, "kiwame": {"atk": 83, "def": 77, "mob": 144}},
+  {"name": "京極正宗", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 41, "mob": 59}, "kiwame": null},
+  {"name": "太鼓鐘貞宗", "type": "短刀", "rare": 1, "toku": {"atk": 31, "def": 44, "mob": 58}, "kiwame": {"atk": 92, "def": 80, "mob": 141}},
   {"name": "九鬼正宗", "type": "短刀", "rare": 1, "toku": {"atk": 30, "def": 43, "mob": 58}, "kiwame": null},
-  {"name": "今剑", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 38, "mob": 58}, "kiwame": {"atk": 80, "def": 82, "mob": 142}},
+  {"name": "今剣", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 38, "mob": 58}, "kiwame": {"atk": 80, "def": 82, "mob": 142}},
   {"name": "厚藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 32, "def": 42, "mob": 58}, "kiwame": {"atk": 87, "def": 84, "mob": 125}},
   {"name": "五虎退", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 39, "mob": 58}, "kiwame": {"atk": 86, "def": 75, "mob": 142}},
   {"name": "日向正宗", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 44, "mob": 57}, "kiwame": {"atk": 82, "def": 84, "mob": 139}},
   {"name": "平野藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 32, "def": 45, "mob": 56}, "kiwame": {"atk": 90, "def": 78, "mob": 138}},
-  {"name": "谦信景光", "type": "短刀", "rare": 1, "toku": {"atk": 33, "def": 42, "mob": 56}, "kiwame": {"atk": 86, "def": 81, "mob": 134}},
-  {"name": "不动行光", "type": "短刀", "rare": 1, "toku": {"atk": 34, "def": 40, "mob": 55}, "kiwame": {"atk": 87, "def": 79, "mob": 138}},
+  {"name": "謙信景光", "type": "短刀", "rare": 1, "toku": {"atk": 33, "def": 42, "mob": 56}, "kiwame": {"atk": 86, "def": 81, "mob": 134}},
+  {"name": "不動行光", "type": "短刀", "rare": 1, "toku": {"atk": 34, "def": 40, "mob": 55}, "kiwame": {"atk": 87, "def": 79, "mob": 138}},
   {"name": "乱藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 31, "def": 40, "mob": 55}, "kiwame": {"atk": 86, "def": 76, "mob": 138}},
-  {"name": "俱利伽罗江", "type": "短刀", "rare": 1, "toku": {"atk": 32, "def": 41, "mob": 53}, "kiwame": null},
-  {"name": "药研藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 28, "def": 42, "mob": 53}, "kiwame": {"atk": 89, "def": 79, "mob": 135}},
+  {"name": "倶利伽羅江", "type": "短刀", "rare": 1, "toku": {"atk": 32, "def": 41, "mob": 53}, "kiwame": null},
+  {"name": "薬研藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 28, "def": 42, "mob": 53}, "kiwame": {"atk": 89, "def": 79, "mob": 135}},
   {"name": "前田藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 31, "def": 41, "mob": 52}, "kiwame": {"atk": 81, "def": 83, "mob": 130}},
   {"name": "秋田藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 30, "def": 42, "mob": 52}, "kiwame": {"atk": 82, "def": 83, "mob": 140}},
-  {"name": "信浓藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 44, "mob": 51}, "kiwame": {"atk": 81, "def": 80, "mob": 138}},
+  {"name": "信濃藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 44, "mob": 51}, "kiwame": {"atk": 81, "def": 80, "mob": 138}},
   {"name": "北谷菜切", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 42, "mob": 51}, "kiwame": {"atk": 80, "def": 79, "mob": 133}},
-  {"name": "后藤藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 35, "def": 44, "mob": 49}, "kiwame": {"atk": 84, "def": 82, "mob": 143}},
+  {"name": "後藤藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 35, "def": 44, "mob": 49}, "kiwame": {"atk": 84, "def": 82, "mob": 143}},
   {"name": "小夜左文字", "type": "短刀", "rare": 1, "toku": {"atk": 33, "def": 44, "mob": 49}, "kiwame": {"atk": 92, "def": 80, "mob": 126}},
   {"name": "包丁藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 34, "def": 40, "mob": 48}, "kiwame": {"atk": 91, "def": 76, "mob": 127}},
   {"name": "毛利藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 40, "mob": 48}, "kiwame": {"atk": 85, "def": 78, "mob": 125}},
   {"name": "治金丸", "type": "胁差", "rare": 2, "toku": {"atk": 47, "def": 41, "mob": 56}, "kiwame": {"atk": 101, "def": 86, "mob": 78}},
-  {"name": "火车切", "type": "胁差", "rare": 2, "toku": {"atk": 46, "def": 51, "mob": 55}, "kiwame": null},
+  {"name": "火車切", "type": "胁差", "rare": 2, "toku": {"atk": 46, "def": 51, "mob": 55}, "kiwame": null},
   {"name": "骨喰藤四郎", "type": "胁差", "rare": 2, "toku": {"atk": 47, "def": 48, "mob": 54}, "kiwame": {"atk": 99, "def": 90, "mob": 79}},
-  {"name": "物吉贞宗", "type": "胁差", "rare": 2, "toku": {"atk": 41, "def": 60, "mob": 53}, "kiwame": {"atk": 86, "def": 105, "mob": 77}},
-  {"name": "泛尘", "type": "胁差", "rare": 2, "toku": {"atk": 45, "def": 45, "mob": 53}, "kiwame": {"atk": 96, "def": 94, "mob": 74}},
-  {"name": "肥前忠广", "type": "胁差", "rare": 2, "toku": {"atk": 48, "def": 40, "mob": 52}, "kiwame": {"atk": 100, "def": 85, "mob": 74}},
-  {"name": "笼手切江", "type": "胁差", "rare": 2, "toku": {"atk": 41, "def": 44, "mob": 52}, "kiwame": {"atk": 90, "def": 98, "mob": 67}},
-  {"name": "黏青江", "type": "胁差", "rare": 2, "toku": {"atk": 44, "def": 46, "mob": 52}, "kiwame": {"atk": 92, "def": 88, "mob": 76}},
-  {"name": "堀川国广", "type": "胁差", "rare": 2, "toku": {"atk": 47, "def": 43, "mob": 50}, "kiwame": {"atk": 99, "def": 85, "mob": 73}},
-  {"name": "鲶尾藤四郎", "type": "胁差", "rare": 2, "toku": {"atk": 45, "def": 45, "mob": 48}, "kiwame": {"atk": 95, "def": 87, "mob": 70}},
-  {"name": "浦岛虎彻", "type": "胁差", "rare": 2, "toku": {"atk": 44, "def": 50, "mob": 42}, "kiwame": {"atk": 92, "def": 95, "mob": 61}},
-  {"name": "压切长谷部", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 57}, "kiwame": {"atk": 109, "def": 99, "mob": 70}},
-  {"name": "孙六兼元", "type": "打刀", "rare": 3, "toku": {"atk": 62, "def": 51, "mob": 55}, "kiwame": null},
+  {"name": "物吉貞宗", "type": "胁差", "rare": 2, "toku": {"atk": 41, "def": 60, "mob": 53}, "kiwame": {"atk": 86, "def": 105, "mob": 77}},
+  {"name": "泛塵", "type": "胁差", "rare": 2, "toku": {"atk": 45, "def": 45, "mob": 53}, "kiwame": {"atk": 96, "def": 94, "mob": 74}},
+  {"name": "肥前忠広", "type": "胁差", "rare": 2, "toku": {"atk": 48, "def": 40, "mob": 52}, "kiwame": {"atk": 100, "def": 85, "mob": 74}},
+  {"name": "籠手切江", "type": "胁差", "rare": 2, "toku": {"atk": 41, "def": 44, "mob": 52}, "kiwame": {"atk": 90, "def": 98, "mob": 67}},
+  {"name": "にっかり青江", "type": "胁差", "rare": 2, "toku": {"atk": 44, "def": 46, "mob": 52}, "kiwame": {"atk": 92, "def": 88, "mob": 76}},
+  {"name": "堀川国広", "type": "胁差", "rare": 2, "toku": {"atk": 47, "def": 43, "mob": 50}, "kiwame": {"atk": 99, "def": 85, "mob": 73}},
+  {"name": "鯰尾藤四郎", "type": "胁差", "rare": 2, "toku": {"atk": 45, "def": 45, "mob": 48}, "kiwame": {"atk": 95, "def": 87, "mob": 70}},
+  {"name": "浦島虎徹", "type": "胁差", "rare": 2, "toku": {"atk": 44, "def": 50, "mob": 42}, "kiwame": {"atk": 92, "def": 95, "mob": 61}},
+  {"name": "へし切長谷部", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 57}, "kiwame": {"atk": 109, "def": 99, "mob": 70}},
+  {"name": "孫六兼元", "type": "打刀", "rare": 3, "toku": {"atk": 62, "def": 51, "mob": 55}, "kiwame": null},
   {"name": "南泉一文字", "type": "打刀", "rare": 2, "toku": {"atk": 57, "def": 45, "mob": 54}, "kiwame": {"atk": 100, "def": 95, "mob": 67}},
-  {"name": "丰前江", "type": "打刀", "rare": 2, "toku": {"atk": 59, "def": 50, "mob": 53}, "kiwame": {"atk": 107, "def": 103, "mob": 69}},
-  {"name": "山姥切长义", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 47, "mob": 53}, "kiwame": {"atk": 103, "def": 94, "mob": 65}},
-  {"name": "蜂须贺虎彻", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 53, "mob": 52}, "kiwame": {"atk": 105, "def": 97, "mob": 60}},
+  {"name": "豊前江", "type": "打刀", "rare": 2, "toku": {"atk": 59, "def": 50, "mob": 53}, "kiwame": {"atk": 107, "def": 103, "mob": 69}},
+  {"name": "山姥切長義", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 47, "mob": 53}, "kiwame": {"atk": 103, "def": 94, "mob": 65}},
+  {"name": "蜂須賀虎徹", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 53, "mob": 52}, "kiwame": {"atk": 105, "def": 97, "mob": 60}},
   {"name": "安宅切", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 55, "mob": 52}, "kiwame": null},
   {"name": "五月雨江", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 49, "mob": 52}, "kiwame": {"atk": 108, "def": 95, "mob": 66}},
-  {"name": "山姥切国广", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 49, "mob": 52}, "kiwame": {"atk": 103, "def": 96, "mob": 62}},
-  {"name": "二筋樋贞宗", "type": "打刀", "rare": 2, "toku": {"atk": 63, "def": 54, "mob": 51}, "kiwame": null},
+  {"name": "山姥切国広", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 49, "mob": 52}, "kiwame": {"atk": 103, "def": 96, "mob": 62}},
+  {"name": "二筋樋貞宗", "type": "打刀", "rare": 2, "toku": {"atk": 63, "def": 54, "mob": 51}, "kiwame": null},
   {"name": "松井江", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 53, "mob": 51}, "kiwame": {"atk": 110, "def": 98, "mob": 64}},
-  {"name": "鸣狐", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 50, "mob": 51}, "kiwame": {"atk": 103, "def": 98, "mob": 66}},
+  {"name": "鳴狐", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 50, "mob": 51}, "kiwame": {"atk": 103, "def": 98, "mob": 66}},
   {"name": "加州清光", "type": "打刀", "rare": 2, "toku": {"atk": 55, "def": 50, "mob": 51}, "kiwame": {"atk": 102, "def": 96, "mob": 63}},
-  {"name": "源清磨", "type": "打刀", "rare": 2, "toku": {"atk": 62, "def": 47, "mob": 50}, "kiwame": {"atk": 110, "def": 93, "mob": 61}},
+  {"name": "源清麿", "type": "打刀", "rare": 2, "toku": {"atk": 62, "def": 47, "mob": 50}, "kiwame": {"atk": 110, "def": 93, "mob": 61}},
   {"name": "歌仙兼定", "type": "打刀", "rare": 2, "toku": {"atk": 59, "def": 50, "mob": 50}, "kiwame": {"atk": 112, "def": 90, "mob": 58}},
   {"name": "富田江", "type": "打刀", "rare": 3, "toku": {"atk": 61, "def": 70, "mob": 49}, "kiwame": null},
-  {"name": "稻叶江", "type": "打刀", "rare": 3, "toku": {"atk": 65, "def": 58, "mob": 49}, "kiwame": null},
-  {"name": "村云江", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 49}, "kiwame": null},
-  {"name": "大庆直胤", "type": "打刀", "rare": 2, "toku": {"atk": 56, "def": 48, "mob": 49}, "kiwame": null},
+  {"name": "稲葉江", "type": "打刀", "rare": 3, "toku": {"atk": 65, "def": 58, "mob": 49}, "kiwame": null},
+  {"name": "村雲江", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 49}, "kiwame": null},
+  {"name": "大慶直胤", "type": "打刀", "rare": 2, "toku": {"atk": 56, "def": 48, "mob": 49}, "kiwame": null},
   {"name": "大和守安定", "type": "打刀", "rare": 2, "toku": {"atk": 56, "def": 50, "mob": 49}, "kiwame": {"atk": 97, "def": 96, "mob": 57}},
   {"name": "石田正宗", "type": "打刀", "rare": 3, "toku": {"atk": 58, "def": 61, "mob": 48}, "kiwame": null},
   {"name": "水心子正秀", "type": "打刀", "rare": 2, "toku": {"atk": 56, "def": 49, "mob": 48}, "kiwame": {"atk": 101, "def": 102, "mob": 58}},
-  {"name": "地藏行平", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 50, "mob": 47}, "kiwame": {"atk": 111, "def": 98, "mob": 61}},
-  {"name": "龟甲贞宗", "type": "打刀", "rare": 2, "toku": {"atk": 54, "def": 55, "mob": 47}, "kiwame": {"atk": 102, "def": 97, "mob": 58}},
-  {"name": "云重", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 47}, "kiwame": null},
-  {"name": "陆奥守吉行", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 47, "mob": 47}, "kiwame": {"atk": 106, "def": 100, "mob": 59}},
+  {"name": "地蔵行平", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 50, "mob": 47}, "kiwame": {"atk": 111, "def": 98, "mob": 61}},
+  {"name": "亀甲貞宗", "type": "打刀", "rare": 2, "toku": {"atk": 54, "def": 55, "mob": 47}, "kiwame": {"atk": 102, "def": 97, "mob": 58}},
+  {"name": "雲重", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 47}, "kiwame": null},
+  {"name": "陸奥守吉行", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 47, "mob": 47}, "kiwame": {"atk": 106, "def": 100, "mob": 59}},
   {"name": "南海太郎朝尊", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 51, "mob": 46}, "kiwame": {"atk": 108, "def": 103, "mob": 60}},
   {"name": "宗三左文字", "type": "打刀", "rare": 2, "toku": {"atk": 53, "def": 47, "mob": 46}, "kiwame": {"atk": 97, "def": 97, "mob": 58}},
   {"name": "桑名江", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 54, "mob": 43}, "kiwame": {"atk": 111, "def": 109, "mob": 57}},
-  {"name": "长曾祢虎彻", "type": "打刀", "rare": 2, "toku": {"atk": 68, "def": 53, "mob": 42}, "kiwame": {"atk": 113, "def": 104, "mob": 57}},
-  {"name": "后家兼光", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 56, "mob": 41}, "kiwame": null},
+  {"name": "長曽祢虎徹", "type": "打刀", "rare": 2, "toku": {"atk": 68, "def": 53, "mob": 42}, "kiwame": {"atk": 113, "def": 104, "mob": 57}},
+  {"name": "後家兼光", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 56, "mob": 41}, "kiwame": null},
   {"name": "和泉守兼定", "type": "打刀", "rare": 3, "toku": {"atk": 70, "def": 69, "mob": 36}, "kiwame": {"atk": 125, "def": 114, "mob": 60}},
-  {"name": "大俱利伽罗", "type": "打刀", "rare": 3, "toku": {"atk": 69, "def": 69, "mob": 33}, "kiwame": {"atk": 120, "def": 108, "mob": 52}},
-  {"name": "同田贯正国", "type": "打刀", "rare": 3, "toku": {"atk": 69, "def": 65, "mob": 33}, "kiwame": {"atk": 116, "def": 101, "mob": 56}},
+  {"name": "大倶利伽羅", "type": "打刀", "rare": 3, "toku": {"atk": 69, "def": 69, "mob": 33}, "kiwame": {"atk": 120, "def": 108, "mob": 52}},
+  {"name": "同田貫正国", "type": "打刀", "rare": 3, "toku": {"atk": 69, "def": 65, "mob": 33}, "kiwame": {"atk": 116, "def": 101, "mob": 56}},
   {"name": "千子村正", "type": "打刀", "rare": 3, "toku": {"atk": 73, "def": 66, "mob": 31}, "kiwame": {"atk": 122, "def": 105, "mob": 57}},
-  {"name": "小乌丸", "type": "太刀", "rare": 5, "toku": {"atk": 65, "def": 65, "mob": 53}, "kiwame": {"atk": 124, "def": 122, "mob": 79}},
-  {"name": "小豆长光", "type": "太刀", "rare": 3, "toku": {"atk": 73, "def": 73, "mob": 52}, "kiwame": {"atk": 129, "def": 138, "mob": 69}},
+  {"name": "小烏丸", "type": "太刀", "rare": 5, "toku": {"atk": 65, "def": 65, "mob": 53}, "kiwame": {"atk": 124, "def": 122, "mob": 79}},
+  {"name": "小豆長光", "type": "太刀", "rare": 3, "toku": {"atk": 73, "def": 73, "mob": 52}, "kiwame": {"atk": 129, "def": 138, "mob": 69}},
   {"name": "膝丸", "type": "太刀", "rare": 2, "toku": {"atk": 69, "def": 69, "mob": 51}, "kiwame": {"atk": 126, "def": 128, "mob": 78}},
-  {"name": "童子切安纲·剥落", "type": "太刀", "rare": 5, "toku": {"atk": 74, "def": 70, "mob": 50}, "kiwame": null},
-  {"name": "小龙景光", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 74, "mob": 49}, "kiwame": {"atk": 128, "def": 133, "mob": 70}},
+  {"name": "童子切安綱", "type": "太刀", "rare": 5, "toku": {"atk": 74, "def": 70, "mob": 50}, "kiwame": null},
+  {"name": "小竜景光", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 74, "mob": 49}, "kiwame": {"atk": 128, "def": 133, "mob": 70}},
   {"name": "日光一文字", "type": "太刀", "rare": 4, "toku": {"atk": 74, "def": 71, "mob": 49}, "kiwame": null},
   {"name": "波平行安", "type": "太刀", "rare": 3, "toku": {"atk": 73, "def": 62, "mob": 49}, "kiwame": null},
-  {"name": "笹贯", "type": "太刀", "rare": 3, "toku": {"atk": 69, "def": 66, "mob": 49}, "kiwame": null},
+  {"name": "笹貫", "type": "太刀", "rare": 3, "toku": {"atk": 69, "def": 66, "mob": 49}, "kiwame": null},
   {"name": "明石国行", "type": "太刀", "rare": 3, "toku": {"atk": 63, "def": 67, "mob": 49}, "kiwame": {"atk": 120, "def": 127, "mob": 72}},
-  {"name": "索哈亚之剑", "type": "太刀", "rare": 3, "toku": {"atk": 70, "def": 72, "mob": 48}, "kiwame": {"atk": 127, "def": 129, "mob": 68}},
-  {"name": "拔丸", "type": "太刀", "rare": 4, "toku": {"atk": 69, "def": 68, "mob": 47}, "kiwame": null},
-  {"name": "云生", "type": "太刀", "rare": 3, "toku": {"atk": 64, "def": 73, "mob": 46}, "kiwame": null},
-  {"name": "云次", "type": "太刀", "rare": 3, "toku": {"atk": 62, "def": 72, "mob": 46}, "kiwame": null},
+  {"name": "騒速剣", "type": "太刀", "rare": 3, "toku": {"atk": 70, "def": 72, "mob": 48}, "kiwame": {"atk": 127, "def": 129, "mob": 68}},
+  {"name": "抜丸", "type": "太刀", "rare": 4, "toku": {"atk": 69, "def": 68, "mob": 47}, "kiwame": null},
+  {"name": "雲生", "type": "太刀", "rare": 3, "toku": {"atk": 64, "def": 73, "mob": 46}, "kiwame": null},
+  {"name": "雲次", "type": "太刀", "rare": 3, "toku": {"atk": 62, "def": 72, "mob": 46}, "kiwame": null},
   {"name": "八八王国吉", "type": "太刀", "rare": 3, "toku": {"atk": 70, "def": 67, "mob": 45}, "kiwame": null},
-  {"name": "鬼丸国纲", "type": "太刀", "rare": 5, "toku": {"atk": 77, "def": 67, "mob": 44}, "kiwame": {"atk": 140, "def": 120, "mob": 70}},
-  {"name": "八丁念佛", "type": "太刀", "rare": 3, "toku": {"atk": 69, "def": 71, "mob": 42}, "kiwame": null},
-  {"name": "一文字则宗", "type": "太刀", "rare": 5, "toku": {"atk": 71, "def": 72, "mob": 41}, "kiwame": null},
-  {"name": "福岛光忠", "type": "太刀", "rare": 4, "toku": {"atk": 73, "def": 68, "mob": 41}, "kiwame": null},
+  {"name": "鬼丸国綱", "type": "太刀", "rare": 5, "toku": {"atk": 77, "def": 67, "mob": 44}, "kiwame": {"atk": 140, "def": 120, "mob": 70}},
+  {"name": "八丁念仏", "type": "太刀", "rare": 3, "toku": {"atk": 69, "def": 71, "mob": 42}, "kiwame": null},
+  {"name": "一文字則宗", "type": "太刀", "rare": 5, "toku": {"atk": 71, "def": 72, "mob": 41}, "kiwame": null},
+  {"name": "福島光忠", "type": "太刀", "rare": 4, "toku": {"atk": 73, "def": 68, "mob": 41}, "kiwame": null},
   {"name": "小狐丸", "type": "太刀", "rare": 3, "toku": {"atk": 68, "def": 69, "mob": 41}, "kiwame": {"atk": 125, "def": 120, "mob": 69}},
-  {"name": "古备前信房", "type": "太刀", "rare": 4, "toku": {"atk": 72, "def": 70, "mob": 40}, "kiwame": null},
+  {"name": "古備前信房", "type": "太刀", "rare": 4, "toku": {"atk": 72, "def": 70, "mob": 40}, "kiwame": null},
   {"name": "道誉一文字", "type": "太刀", "rare": 5, "toku": {"atk": 73, "def": 67, "mob": 39}, "kiwame": null},
-  {"name": "姬鹤一文字", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 74, "mob": 39}, "kiwame": null},
-  {"name": "狐崎为次", "type": "太刀", "rare": 4, "toku": {"atk": 63, "def": 76, "mob": 39}, "kiwame": null},
+  {"name": "姫鶴一文字", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 74, "mob": 39}, "kiwame": null},
+  {"name": "狐崎為次", "type": "太刀", "rare": 4, "toku": {"atk": 63, "def": 76, "mob": 39}, "kiwame": null},
   {"name": "大包平", "type": "太刀", "rare": 5, "toku": {"atk": 75, "def": 70, "mob": 38}, "kiwame": {"atk": 133, "def": 125, "mob": 64}},
   {"name": "三郎国宗", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 75, "mob": 38}, "kiwame": null},
-  {"name": "古今传授的太刀", "type": "太刀", "rare": 4, "toku": {"atk": 71, "def": 71, "mob": 38}, "kiwame": {"atk": 126, "def": 132, "mob": 65}},
+  {"name": "古今伝授の太刀", "type": "太刀", "rare": 4, "toku": {"atk": 71, "def": 71, "mob": 38}, "kiwame": {"atk": 126, "def": 132, "mob": 65}},
   {"name": "髭切", "type": "太刀", "rare": 2, "toku": {"atk": 70, "def": 70, "mob": 38}, "kiwame": {"atk": 130, "def": 128, "mob": 63}},
   {"name": "数珠丸恒次", "type": "太刀", "rare": 5, "toku": {"atk": 62, "def": 78, "mob": 38}, "kiwame": {"atk": 123, "def": 144, "mob": 60}},
-  {"name": "大般若长光", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 72, "mob": 38}, "kiwame": {"atk": 126, "def": 135, "mob": 63}},
+  {"name": "大般若長光", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 72, "mob": 38}, "kiwame": {"atk": 126, "def": 135, "mob": 63}},
   {"name": "面影", "type": "太刀", "rare": 3, "toku": {"atk": 71, "def": 67, "mob": 38}, "kiwame": null},
-  {"name": "严岛之友成", "type": "太刀", "rare": 4, "toku": {"atk": 67, "def": 69, "mob": 38}, "kiwame": null},
+  {"name": "严岛友成", "type": "太刀", "rare": 4, "toku": {"atk": 67, "def": 69, "mob": 38}, "kiwame": null},
   {"name": "三日月宗近", "type": "太刀", "rare": 5, "toku": {"atk": 72, "def": 72, "mob": 37}, "kiwame": {"atk": 129, "def": 130, "mob": 67}},
   {"name": "江雪左文字", "type": "太刀", "rare": 4, "toku": {"atk": 72, "def": 70, "mob": 37}, "kiwame": {"atk": 132, "def": 123, "mob": 59}},
-  {"name": "莺丸", "type": "太刀", "rare": 4, "toku": {"atk": 71, "def": 69, "mob": 37}, "kiwame": {"atk": 125, "def": 127, "mob": 60}},
-  {"name": "山伏国广", "type": "太刀", "rare": 3, "toku": {"atk": 72, "def": 66, "mob": 37}, "kiwame": {"atk": 129, "def": 121, "mob": 60}},
-  {"name": "狮子王", "type": "太刀", "rare": 3, "toku": {"atk": 66, "def": 72, "mob": 37}, "kiwame": {"atk": 119, "def": 128, "mob": 63}},
-  {"name": "山鸟毛", "type": "太刀", "rare": 5, "toku": {"atk": 73, "def": 80, "mob": 36}, "kiwame": {"atk": 132, "def": 145, "mob": 59}},
-  {"name": "实休光忠", "type": "太刀", "rare": 4, "toku": {"atk": 74, "def": 71, "mob": 36}, "kiwame": null},
+  {"name": "鶯丸", "type": "太刀", "rare": 4, "toku": {"atk": 71, "def": 69, "mob": 37}, "kiwame": {"atk": 125, "def": 127, "mob": 60}},
+  {"name": "山伏国広", "type": "太刀", "rare": 3, "toku": {"atk": 72, "def": 66, "mob": 37}, "kiwame": {"atk": 129, "def": 121, "mob": 60}},
+  {"name": "獅子王", "type": "太刀", "rare": 3, "toku": {"atk": 66, "def": 72, "mob": 37}, "kiwame": {"atk": 119, "def": 128, "mob": 63}},
+  {"name": "山鳥毛", "type": "太刀", "rare": 5, "toku": {"atk": 73, "def": 80, "mob": 36}, "kiwame": {"atk": 132, "def": 145, "mob": 59}},
+  {"name": "実休光忠", "type": "太刀", "rare": 4, "toku": {"atk": 74, "def": 71, "mob": 36}, "kiwame": null},
   {"name": "一期一振", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 72, "mob": 36}, "kiwame": {"atk": 129, "def": 128, "mob": 57}},
   {"name": "千代金丸", "type": "太刀", "rare": 3, "toku": {"atk": 65, "def": 69, "mob": 36}, "kiwame": {"atk": 122, "def": 132, "mob": 59}},
   {"name": "大典太光世", "type": "太刀", "rare": 5, "toku": {"atk": 76, "def": 70, "mob": 35}, "kiwame": {"atk": 138, "def": 131, "mob": 61}},
-  {"name": "烛台切光忠", "type": "太刀", "rare": 3, "toku": {"atk": 73, "def": 72, "mob": 34}, "kiwame": {"atk": 135, "def": 133, "mob": 55}},
-  {"name": "鹤丸国永", "type": "太刀", "rare": 4, "toku": {"atk": 69, "def": 69, "mob": 34}, "kiwame": {"atk": 130, "def": 124, "mob": 70}},
+  {"name": "燭台切光忠", "type": "太刀", "rare": 3, "toku": {"atk": 73, "def": 72, "mob": 34}, "kiwame": {"atk": 135, "def": 133, "mob": 55}},
+  {"name": "鶴丸国永", "type": "太刀", "rare": 4, "toku": {"atk": 69, "def": 69, "mob": 34}, "kiwame": {"atk": 130, "def": 124, "mob": 70}},
   {"name": "柏太刀", "type": "大太刀", "rare": 3, "toku": {"atk": 81, "def": 62, "mob": 30}, "kiwame": null},
   {"name": "桃太郎祐定", "type": "大太刀", "rare": 3, "toku": {"atk": 84, "def": 81, "mob": 28}, "kiwame": null},
-  {"name": "祢祢切丸", "type": "大太刀", "rare": 3, "toku": {"atk": 90, "def": 62, "mob": 27}, "kiwame": {"atk": 150, "def": 115, "mob": 45}},
-  {"name": "萤丸", "type": "大太刀", "rare": 4, "toku": {"atk": 81, "def": 74, "mob": 18}, "kiwame": {"atk": 139, "def": 123, "mob": 37}},
+  {"name": "祢々切丸", "type": "大太刀", "rare": 3, "toku": {"atk": 90, "def": 62, "mob": 27}, "kiwame": {"atk": 150, "def": 115, "mob": 45}},
+  {"name": "蛍丸", "type": "大太刀", "rare": 4, "toku": {"atk": 81, "def": 74, "mob": 18}, "kiwame": {"atk": 139, "def": 123, "mob": 37}},
   {"name": "太郎太刀", "type": "大太刀", "rare": 3, "toku": {"atk": 82, "def": 77, "mob": 17}, "kiwame": {"atk": 140, "def": 125, "mob": 35}},
   {"name": "次郎太刀", "type": "大太刀", "rare": 3, "toku": {"atk": 84, "def": 80, "mob": 16}, "kiwame": {"atk": 144, "def": 130, "mob": 30}},
   {"name": "石切丸", "type": "大太刀", "rare": 3, "toku": {"atk": 85, "def": 68, "mob": 13}, "kiwame": {"atk": 145, "def": 112, "mob": 26}},
   {"name": "日本号", "type": "枪", "rare": 4, "toku": {"atk": 72, "def": 50, "mob": 51}, "kiwame": {"atk": 120, "def": 84, "mob": 70}},
-  {"name": "人间无骨", "type": "枪", "rare": 3, "toku": {"atk": 71, "def": 50, "mob": 47}, "kiwame": null},
-  {"name": "大千鸟十文字枪", "type": "枪", "rare": 3, "toku": {"atk": 74, "def": 52, "mob": 43}, "kiwame": {"atk": 124, "def": 86, "mob": 65}},
+  {"name": "人間無骨", "type": "枪", "rare": 3, "toku": {"atk": 71, "def": 50, "mob": 47}, "kiwame": null},
+  {"name": "大千鳥十文字槍", "type": "枪", "rare": 3, "toku": {"atk": 74, "def": 52, "mob": 43}, "kiwame": {"atk": 124, "def": 86, "mob": 65}},
   {"name": "御手杵", "type": "枪", "rare": 3, "toku": {"atk": 69, "def": 51, "mob": 42}, "kiwame": {"atk": 122, "def": 94, "mob": 62}},
   {"name": "蜻蛉切", "type": "枪", "rare": 3, "toku": {"atk": 76, "def": 63, "mob": 27}, "kiwame": {"atk": 126, "def": 87, "mob": 60}},
   {"name": "巴形薙刀", "type": "薙刀", "rare": 3, "toku": {"atk": 65, "def": 50, "mob": 45}, "kiwame": {"atk": 119, "def": 100, "mob": 61}},
   {"name": "静形薙刀", "type": "薙刀", "rare": 3, "toku": {"atk": 67, "def": 50, "mob": 44}, "kiwame": {"atk": 123, "def": 95, "mob": 59}},
   {"name": "岩融", "type": "薙刀", "rare": 3, "toku": {"atk": 68, "def": 51, "mob": 42}, "kiwame": {"atk": 125, "def": 98, "mob": 57}},
-  {"name": "七星剑", "type": "剑", "rare": 5, "toku": {"atk": 45, "def": 77, "mob": 42}, "kiwame": null},
-  {"name": "丙子椒林剑", "type": "剑", "rare": 5, "toku": {"atk": 70, "def": 69, "mob": 40}, "kiwame": null},
+  {"name": "七星剣", "type": "剑", "rare": 5, "toku": {"atk": 45, "def": 77, "mob": 42}, "kiwame": null},
+  {"name": "丙子椒林剣", "type": "剑", "rare": 5, "toku": {"atk": 70, "def": 69, "mob": 40}, "kiwame": null},
   {"name": "白山吉光", "type": "剑", "rare": 4, "toku": {"atk": 40, "def": 75, "mob": 22}, "kiwame": {"atk": 101, "def": 144, "mob": 50}},
 ];
 </script>
@@ -1748,12 +1755,12 @@ var TYPE_COLORS = { "短刀":"#7a9e43","胁差":"#4d8f7b","打刀":"#3e7cb1","�
   "大太刀":"#8e44ad","枪":"#b7791f","薙刀":"#c0392b","剑":"#a97c2f" };
 var POSITION_LABELS = ["队长","第二位","第三位","第四位","第五位","第六位"];
 var EXAMPLE = [
-  { swordName:"古今传授的太刀", rank:"kiwame", level:60, mobOverride:null, atkOverride:null },
-  { swordName:"药研藤四郎", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
-  { swordName:"压切长谷部", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
-  { swordName:"今剑", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
+  { swordName:"古今伝授の太刀", rank:"kiwame", level:60, mobOverride:null, atkOverride:null },
+  { swordName:"薬研藤四郎", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
+  { swordName:"へし切長谷部", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
+  { swordName:"今剣", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
   { swordName:"石切丸", rank:"kiwame", level:60, mobOverride:null, atkOverride:null },
-  { swordName:"鹤丸国永", rank:"toku", level:99, mobOverride:null, atkOverride:null }
+  { swordName:"鶴丸国永", rank:"toku", level:99, mobOverride:null, atkOverride:null }
 ];
 function cloneMembers(list){
   return list.map(function(m){
@@ -1843,14 +1850,14 @@ function tousoTypesLabel(touso){
 var plan = null, seed = 1, notice = "";
 var partyName = "", loadedPartyId = null, deleteConfirmId = null;
 var savedParties = [], nextPartyId = 1; /* こ的画面を开いている间保持 */
-var pickerTarget = null, pickerQuery = "", pickerType = null;
+var pickerTarget = null, pickerQuery = "", pickerType = null, pickerTeamOnly = false;
 var detailsOpen = false, adjustOpen = {};
 
 function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function el(id){ return document.getElementById(id); }
 function typeChip(type){
-  return '<span class="type-chip" style="background-color:'+TYPE_COLORS[type]+'">'+esc(type)+'</span>';
+  return '<span class="type-chip">'+esc(type)+'</span>';
 }
 function segHtml(label, value, opts, group){
   var h = '<div><div class="seg-label">'+esc(label)+'</div>' +
@@ -1860,6 +1867,16 @@ function segHtml(label, value, opts, group){
       (value===o.value)+'">'+esc(o.label)+'</button>';
   });
   return h+'</div></div>';
+}
+function hmTeamMatch(list){
+  if (!list || !list.length) return "";
+  var sig = members.map(function(m){ return m.swordName+'|'+m.rank+'|'+m.level; }).join(',');
+  for (var i=0;i<list.length;i++){
+    var t = list[i];
+    var s = t.members.map(function(m){ return m.swordName+'|'+m.rank+'|'+m.level; }).join(',');
+    if (s===sig) return t.id;
+  }
+  return "";
 }
 function memberCardHtml(member, index){
   var sword = swordByName(member.swordName);
@@ -1959,7 +1976,22 @@ function render(){
     '<h2>部队 <span class="sub">'+members.length+' / 6振</span></h2>';
   if (members.length===0)
     h += '<button type="button" class="example-btn" id="example-btn">填入示例编成</button>';
-  h += '</div><div class="member-list">';
+  h += '</div>';
+  if (window.HM_FORMATION){
+    var hmTeams = window.HM_FORMATION.teams();
+    if (hmTeams.length){
+      var hmPicked = hmTeamMatch(hmTeams);
+      h += '<div class="hm-team-row"><label for="hm-team-sel">从编队进度选择队伍</label>' +
+        '<select id="hm-team-sel" aria-label="从编队进度选择队伍">' +
+        '<option value="">不套用（手动选刀）</option>';
+      hmTeams.forEach(function(t){
+        h += '<option value="'+esc(t.id)+'"'+(hmPicked===t.id?' selected':'')+'>'+
+          esc(t.name)+'（'+t.members.length+'振）</option>';
+      });
+      h += '</select></div>';
+    }
+  }
+  h += '<div class="member-list">';
   members.forEach(function(m,i){ h += memberCardHtml(m,i); });
   if (members.length<6)
     h += '<button type="button" class="add-btn" id="add-btn">＋ 选择刀剑男士（全 '+SWORDS.length+' 振）</button>';
@@ -2120,14 +2152,18 @@ function calculate(nextSeed){
   }
 }
 function pickSword(sword){
-  var rank = sword.kiwame ? "kiwame" : "toku";
+  var hm = window.HM_FORMATION ? window.HM_FORMATION.ownedInfo() : null;
+  var own = hm ? hm[sword.name] : null;
+  var rank = own ? own.rank : (sword.kiwame ? "kiwame" : "toku");
   if (pickerTarget==="new"){
     members.push({ swordName:sword.name, rank:rank,
-      level:rank==="kiwame"?50:99, mobOverride:null, atkOverride:null });
+      level:own ? own.level : (rank==="kiwame"?50:99), mobOverride:null, atkOverride:null });
   } else if (typeof pickerTarget==="number"){
     var current = members[pickerTarget];
-    var nextRank = (current && current.rank==="kiwame" && sword.kiwame) ? "kiwame" : rank;
-    members[pickerTarget] = { swordName:sword.name, rank:nextRank, level:current.level,
+    var nextRank = own ? own.rank
+      : ((current && current.rank==="kiwame" && sword.kiwame) ? "kiwame" : rank);
+    var nextLevel = own ? own.level : current.level;
+    members[pickerTarget] = { swordName:sword.name, rank:nextRank, level:nextLevel,
       mobOverride:null, atkOverride:null };
   }
   pickerTarget = null;
@@ -2138,17 +2174,30 @@ function renderPickerList(){
   var taken = members.map(function(m,i){ return i===pickerTarget ? null : m.swordName; })
     .filter(Boolean);
   var q = pickerQuery.trim();
+  var hm = window.HM_FORMATION ? window.HM_FORMATION.ownedInfo() : null;
   var filtered = SWORDS.filter(function(s){
+    var info = hm && hm[s.name];
+    if (pickerTeamOnly && !(info && info.teams.length)) return false;
     return (pickerType===null || s.type===pickerType) && (q==="" || s.name.indexOf(q)>=0);
   });
   var h = "";
   filtered.forEach(function(sword){
     var isTaken = taken.indexOf(sword.name)>=0;
+    var info = hm && hm[sword.name];
+    var tag = '';
+    if (info && info.teams.length){
+      var tn = info.teams[0], more = info.teams.length>1 ? ' +'+(info.teams.length-1) : '';
+      var tip = '编队进度：'+info.teams.join('、')+' · 刀账 '+
+        (info.rank==='kiwame'?'极':'特')+' Lv.'+info.level;
+      var label = tn==='当前编队' ? '当前编队' : ('编队·'+tn);
+      tag = '<span class="hm-tag" title="'+esc(tip)+'">'+esc(label)+more+'</span>';
+    }
+    var meta = '特 机动'+sword.toku.mob+
+      (sword.kiwame ? "／极 机动"+sword.kiwame.mob : "／无极");
     h += '<li><button type="button" class="char-item" data-sword="'+esc(sword.name)+'"'+
       (isTaken?" disabled":"")+'>'+typeChip(sword.type)+
       '<span class="nm">'+esc(sword.name)+'</span>' +
-      '<span class="meta">特 机动'+sword.toku.mob+
-      (sword.kiwame ? "／极 机动"+sword.kiwame.mob : "／无极")+'</span>' +
+      (tag || ('<span class="meta">'+meta+'</span>')) +
       (isTaken ? '<span class="taken">编成中</span>' : '') + '</button></li>';
   });
   if (filtered.length===0) h = '<li class="char-empty">没有符合条件的刀剑男士。</li>';
@@ -2161,7 +2210,7 @@ function renderPickerList(){
   });
 }
 function openPicker(target){
-  pickerTarget = target; pickerQuery = ""; pickerType = null;
+  pickerTarget = target; pickerQuery = ""; pickerType = null; pickerTeamOnly = false;
   var h = '<div class="modal-back" id="modal-back" role="dialog" aria-label="选择刀剑男士">' +
     '<div class="modal"><div class="modal-head"><h2>选择刀剑男士</h2>' +
     '<button type="button" class="icon-btn" id="modal-close" aria-label="关闭">×</button></div>' +
@@ -2172,6 +2221,8 @@ function openPicker(target){
   TYPES.forEach(function(t){
     h += '<button type="button" data-type="'+t+'" aria-pressed="false">'+t+'</button>';
   });
+  if (window.HM_FORMATION && window.HM_FORMATION.teams().length)
+    h += '<button type="button" class="hm-team-chip" data-team-only="1" aria-pressed="false">编队进度中</button>';
   h += '</div></div><ul class="char-list" id="char-list"></ul></div></div>';
   el("modal-root").innerHTML = h;
   el("modal-close").addEventListener("click", closePicker);
@@ -2182,10 +2233,18 @@ function openPicker(target){
     pickerQuery = e.target.value; renderPickerList();
   });
   el("type-chips").addEventListener("click", function(e){
-    var b = e.target.closest("button[data-type]"); if (!b) return;
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.teamOnly){
+      pickerTeamOnly = !pickerTeamOnly;
+      b.setAttribute("aria-pressed", String(pickerTeamOnly));
+      renderPickerList();
+      return;
+    }
+    if (b.dataset.type === undefined) return;
     var t = b.dataset.type || null;
     pickerType = (pickerType===t) ? null : t;
     Array.prototype.forEach.call(el("type-chips").children, function(c){
+      if (c.dataset.teamOnly) return;
       c.setAttribute("aria-pressed", String((c.dataset.type||null)===pickerType));
     });
     renderPickerList();
@@ -2254,6 +2313,18 @@ function bind(){
   var exampleBtn = el("example-btn");
   if (exampleBtn) exampleBtn.addEventListener("click", function(){
     members = cloneMembers(EXAMPLE); render();
+  });
+  var hmSel = el("hm-team-sel");
+  if (hmSel) hmSel.addEventListener("change", function(e){
+    var fm = window.HM_FORMATION; if (!fm) return;
+    var id = e.target.value || "";
+    var t = fm.teams().filter(function(x){ return x.id===id; })[0];
+    if (!t) return;
+    members = t.members.map(function(m){
+      return { swordName:m.swordName, rank:m.rank, level:m.level, mobOverride:null, atkOverride:null };
+    }).slice(0,6);
+    adjustOpen = {}; plan = null;
+    render();
   });
   var addBtn = el("add-btn");
   if (addBtn) addBtn.addEventListener("click", function(){ openPicker("new"); });
@@ -2718,40 +2789,97 @@ loadCustomData();
 bindCustomDraft();
 render();
 
-/* 本丸管家内嵌模式：自动读取本丸刀账（当前编队优先，不足补已拥有刀） */
+/* 本丸管家内嵌模式：读取刀账与编队进度，供选刀参考与直接选队 */
+window.HM_FORMATION = (function(){
+  try{
+    if(window.parent === window) return null;
+    var P = window.parent, d = P.curData && P.curData();
+    if(!d || !Array.isArray(d.tw)) return null;
+    var MAP = {"22":"博多藤四郎","130":"朝倉藤四郎","31":"愛染国俊","93":"太閤左文字","109":"京極正宗","35":"太鼓鐘貞宗","115":"九鬼正宗","6":"今剣","17":"厚藤四郎","24":"五虎退","73":"日向正宗","16":"平野藤四郎","71":"謙信景光","58":"不動行光","23":"乱藤四郎","121":"倶利伽羅江","25":"薬研藤四郎","20":"前田藤四郎","21":"秋田藤四郎","19":"信濃藤四郎","83":"北谷菜切","18":"後藤藤四郎","42":"小夜左文字","26":"包丁藤四郎","69":"毛利藤四郎","91":"治金丸","112":"火車切","15":"骨喰藤四郎","34":"物吉貞宗","96":"泛塵","82":"肥前忠広","70":"籠手切江","10":"にっかり青江","50":"堀川国広","14":"鯰尾藤四郎","52":"浦島虎徹","57":"へし切長谷部","110":"孫六兼元","75":"南泉一文字","78":"豊前江","77":"山姥切長義","51":"蜂須賀虎徹","123":"安宅切","94":"五月雨江","48":"山姥切国広","124":"二筋樋貞宗","87":"松井江","12":"鳴狐","43":"加州清光","86":"源清麿","45":"歌仙兼定","113":"富田江","103":"稲葉江","98":"村雲江","114":"大慶直胤","44":"大和守安定","107":"石田正宗","85":"水心子正秀","90":"地蔵行平","36":"亀甲貞宗","125":"雲重","47":"陸奥守吉行","81":"南海太郎朝尊","41":"宗三左文字","84":"桑名江","53":"長曽祢虎徹","111":"後家兼光","46":"和泉守兼定","56":"大倶利伽羅","62":"同田貫正国","32":"千子村正","60":"小烏丸","72":"小豆長光","55":"膝丸","1":"童子切安綱","39":"小竜景光","92":"日光一文字","127":"波平行安","104":"笹貫","29":"明石国行","8":"騒速剣","61":"抜丸","116":"雲生","118":"雲次","131":"八八王国吉","11":"鬼丸国綱","106":"八丁念仏","97":"一文字則宗","100":"福島光忠","3":"小狐丸","120":"古備前信房","117":"道誉一文字","99":"姫鶴一文字","128":"狐崎為次","27":"大包平","122":"三郎国宗","89":"古今伝授の太刀","54":"髭切","9":"数珠丸恒次","38":"大般若長光","119":"面影","132":"严岛友成","2":"三日月宗近","40":"江雪左文字","28":"鶯丸","49":"山伏国広","59":"獅子王","88":"山鳥毛","108":"実休光忠","13":"一期一振","76":"千代金丸","7":"大典太光世","37":"燭台切光忠","63":"鶴丸国永","126":"柏太刀","129":"桃太郎祐定","79":"祢々切丸","30":"蛍丸","64":"太郎太刀","65":"次郎太刀","4":"石切丸","66":"日本号","105":"人間無骨","95":"大千鳥十文字槍","67":"御手杵","33":"蜻蛉切","68":"巴形薙刀","74":"静形薙刀","5":"岩融","101":"七星剣","102":"丙子椒林剣","80":"白山吉光"};
+    function baseOf(v){ var n = String(v==null?'':v).split('-')[0], x = Number(n); return x>0?x:0; }
+    function ownedMap(){
+      var out = {};
+      d.tw.forEach(function(r){ var no = baseOf(r.no); if(no && Number(r.own)===1 && !out[no]) out[no]=r; });
+      return out;
+    }
+    function ownedRankLevel(src, sword){
+      if(!src) return null;
+      var pol = Number(src.k)===1;
+      var rank = (pol && sword.kiwame) ? 'kiwame' : 'toku';
+      var lv = Number(src.lv)||1;
+      if(pol){ try{ if(P.polarLvOf) lv = P.polarLvOf(src); }catch(e){} }
+      return { rank:rank, level:Math.max(1, Math.min(250, Number(lv)||1)) };
+    }
+    function rowMember(row, owned, byName){
+      if(!row || !row.no) return null;
+      var no = baseOf(row.no), name = MAP[no], sw = name && swordByName(name);
+      if(!sw) return null;
+      var src = owned[no] || null, info = null;
+      try{ info = P.fmRowInfo ? P.fmRowInfo(row) : null; }catch(e){}
+      var own = ownedRankLevel(src, sw);
+      var pol = info ? !!info.pol : (src ? Number(src.k)===1 : false);
+      var rank = (pol && sw.kiwame) ? 'kiwame' : (own ? own.rank : 'toku');
+      var lv = info && (info.rawLv || info.level) ? (info.rawLv || info.level) : (own ? own.level : (rank==='kiwame'?50:99));
+      return { swordName:name, rank:rank,
+        level:Math.max(1, Math.min(250, Number(lv)||1)), mobOverride:null, atkOverride:null };
+    }
+    function teams(){
+      var owned = ownedMap(), form = d.form || {}, out = [];
+      function add(id, name, current, rows, ts){
+        var ms = [];
+        (Array.isArray(rows)?rows:[]).forEach(function(r){
+          var mem = rowMember(r, owned);
+          if(!mem || ms.some(function(x){ return x.swordName===mem.swordName; })) return;
+          ms.push(mem);
+        });
+        if(ms.length) out.push({ id:id, name:name, current:!!current, ts:Number(ts)||0, members:ms });
+      }
+      add('cur', '当前编队', true, form.rows, 0);
+      (Array.isArray(form.saved)?form.saved:[]).forEach(function(t, i){
+        if(!t) return;
+        add('saved:'+String(t.id || i), String(t.name || ('编队'+(i+1))), false, t.rows, t.ts);
+      });
+      return out;
+    }
+    function ownedList(){
+      var owned = ownedMap(), out = [];
+      Object.keys(owned).forEach(function(no){
+        var name = MAP[no], sw = name && swordByName(name);
+        if(!sw) return;
+        var rl = ownedRankLevel(owned[no], sw);
+        if(rl) out.push({ swordName:name, rank:rl.rank, level:rl.level });
+      });
+      return out;
+    }
+    function ownedInfo(){
+      var out = {};
+      ownedList().forEach(function(x){ out[x.swordName] = { rank:x.rank, level:x.level, teams:[] }; });
+      teams().forEach(function(t){
+        t.members.forEach(function(mem){
+          var o = out[mem.swordName];
+          if(o && o.teams.indexOf(t.name)<0) o.teams.push(t.name);
+        });
+      });
+      return out;
+    }
+    return { map:MAP, baseOf:baseOf, teams:teams, ownedList:ownedList, ownedInfo:ownedInfo };
+  }catch(e){ return null; }
+})();
 (function(){
   try{
-    if(window.parent === window) return;
-    var P = window.parent, d = P.curData && P.curData();
-    if(!d || !Array.isArray(d.tw)) return;
-    var MAP = {"22":"博多藤四郎","130":"朝仓藤四郎","31":"爱染国俊","93":"太阁左文字","109":"京极正宗","35":"太鼓钟贞宗","115":"九鬼正宗","6":"今剑","17":"厚藤四郎","24":"五虎退","73":"日向正宗","16":"平野藤四郎","71":"谦信景光","58":"不动行光","23":"乱藤四郎","121":"俱利伽罗江","25":"药研藤四郎","20":"前田藤四郎","21":"秋田藤四郎","19":"信浓藤四郎","83":"北谷菜切","18":"后藤藤四郎","42":"小夜左文字","26":"包丁藤四郎","69":"毛利藤四郎","91":"治金丸","112":"火车切","15":"骨喰藤四郎","34":"物吉贞宗","96":"泛尘","82":"肥前忠广","70":"笼手切江","10":"黏青江","50":"堀川国广","14":"鲶尾藤四郎","52":"浦岛虎彻","57":"压切长谷部","110":"孙六兼元","75":"南泉一文字","78":"丰前江","77":"山姥切长义","51":"蜂须贺虎彻","123":"安宅切","94":"五月雨江","48":"山姥切国广","124":"二筋樋贞宗","87":"松井江","12":"鸣狐","43":"加州清光","86":"源清磨","45":"歌仙兼定","113":"富田江","103":"稻叶江","98":"村云江","114":"大庆直胤","44":"大和守安定","107":"石田正宗","85":"水心子正秀","90":"地藏行平","36":"龟甲贞宗","125":"云重","47":"陆奥守吉行","81":"南海太郎朝尊","41":"宗三左文字","84":"桑名江","53":"长曾祢虎彻","111":"后家兼光","46":"和泉守兼定","56":"大俱利伽罗","62":"同田贯正国","32":"千子村正","60":"小乌丸","72":"小豆长光","55":"膝丸","1":"童子切安纲·剥落","39":"小龙景光","92":"日光一文字","127":"波平行安","104":"笹贯","29":"明石国行","8":"索哈亚之剑","61":"拔丸","116":"云生","118":"云次","131":"八八王国吉","11":"鬼丸国纲","106":"八丁念佛","97":"一文字则宗","100":"福岛光忠","3":"小狐丸","120":"古备前信房","117":"道誉一文字","99":"姬鹤一文字","128":"狐崎为次","27":"大包平","122":"三郎国宗","89":"古今传授的太刀","54":"髭切","9":"数珠丸恒次","38":"大般若长光","119":"面影","132":"严岛之友成","2":"三日月宗近","40":"江雪左文字","28":"莺丸","49":"山伏国广","59":"狮子王","88":"山鸟毛","108":"实休光忠","13":"一期一振","76":"千代金丸","7":"大典太光世","37":"烛台切光忠","63":"鹤丸国永","126":"柏太刀","129":"桃太郎祐定","79":"祢祢切丸","30":"萤丸","64":"太郎太刀","65":"次郎太刀","4":"石切丸","66":"日本号","105":"人间无骨","95":"大千鸟十文字枪","67":"御手杵","33":"蜻蛉切","68":"巴形薙刀","74":"静形薙刀","5":"岩融","101":"七星剑","102":"丙子椒林剑","80":"白山吉光"};
-    function baseOf(v){ var n = String(v==null?'':v).split('-')[0], x = Number(n); return x>0?x:0; }
-    var byNo = {};
-    d.tw.forEach(function(r){ var no = baseOf(r.no); if(no && Number(r.own)===1 && !byNo[no]) byNo[no]=r; });
-    var src = [];
-    var rows = d.form && Array.isArray(d.form.rows) ? d.form.rows : [];
-    rows.forEach(function(r){
-      if(!r || !r.no) return;
-      var no = baseOf(r.no), sub = Number(String(r.no).split('-')[1]) || 0;
-      if(byNo[no]) src.push({no:no, row:byNo[no], pol:sub>0 || Number(byNo[no].k)===1});
-    });
-    if(src.length < 2){
-      Object.keys(byNo).forEach(function(no){
-        if(src.some(function(x){ return String(x.no)===String(no); })) return;
-        src.push({no:Number(no), row:byNo[no], pol:Number(byNo[no].k)===1});
+    var fm = window.HM_FORMATION; if(!fm) return;
+    var cur = fm.teams().filter(function(t){ return t.current; })[0];
+    var out = cur ? cur.members.slice(0, 6) : [];
+    if(out.length < 2){
+      fm.ownedList().forEach(function(x){
+        if(out.length >= 6) return;
+        if(out.some(function(y){ return y.swordName===x.swordName; })) return;
+        out.push({ swordName:x.swordName, rank:x.rank, level:x.level, mobOverride:null, atkOverride:null });
       });
     }
-    var out = [];
-    src.forEach(function(x){
-      var name = MAP[x.no], sw = name && swordByName(name);
-      if(!sw) return;
-      out.push({ swordName:name, rank:(x.pol && sw.kiwame) ? 'kiwame' : 'toku',
-        level:Math.max(1, Math.min(250, Number(x.row.lv)||1)), mobOverride:null, atkOverride:null });
-    });
     if(out.length >= 2){ members = out.slice(0,6); render(); }
   }catch(e){}
-})();
-</script>
+})();</script>
 
 
 <script>(() => {
