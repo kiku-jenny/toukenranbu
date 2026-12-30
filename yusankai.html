@@ -1,0 +1,2747 @@
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
+<meta content="light dark" name="color-scheme">
+<link href="data:," rel="icon">
+<title>刀剑乱舞·誉分散编成工具</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&display=swap');
+:root{
+  color-scheme: light dark;
+  --bg:#eef1f4; --surface:#ffffff; --surface-alt:#f4f6f8; --text:#1d2733;
+  --dim:#5d6b7a; --border:#d5dde5; --accent:#22354a; --on-accent:#ffffff;
+  --vermillion:#c73e2e; --gold:#a97c2f; --radius:12px;
+  --font-mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#10161e; --surface:#1a232f; --surface-alt:#212d3c; --text:#e8edf2;
+    --dim:#9fb0c0; --border:#314154; --accent:#7fa6c9; --on-accent:#10161e;
+    --vermillion:#e0685a; --gold:#c9a45c;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;line-height:1.5}
+button,input,select,summary{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:disabled{cursor:default}
+main{max-width:768px;margin:0 auto;padding:0 16px 128px}
+.intro{padding-top:20px;font-size:14px;line-height:1.625;color:var(--dim);margin:0}
+.intro strong{color:var(--text)}
+section.card,details.card{margin-top:16px;border-radius:var(--radius);background:var(--surface);padding:16px}
+h2{font-family:var(--font-mincho);font-size:18px;font-weight:600;margin:0}
+h2 .sub{font-size:14px;color:var(--dim);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:400}
+.map-select{width:100%;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface-alt);padding:8px 12px;font-size:16px;min-height:44px}
+.map-summary{margin-top:8px;border-radius:8px;background:var(--surface-alt);padding:10px 12px}
+.map-chips{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.map-chips span{border-radius:4px;background:var(--surface);padding:3px 8px}
+.map-note{margin:6px 0 0;font-size:13px;line-height:1.625;color:var(--dim)}
+.map-note button{color:var(--vermillion);font-weight:600;text-decoration:underline;
+  text-underline-offset:2px;min-height:36px;padding:0 2px}
+.grid2{margin-top:12px;display:grid;gap:12px}
+@media (min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+.seg-label{margin-bottom:4px;font-size:12px;font-weight:600;color:var(--dim)}
+.seg{display:flex;overflow:hidden;border-radius:8px;border:1px solid var(--border)}
+.seg button{flex:1;padding:8px;font-size:14px;min-height:36px;background:var(--surface);color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--accent);font-weight:600;color:var(--on-accent)}
+.seg button:disabled{opacity:.35}
+.checks{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.checks label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:#22354a;margin:0;flex:none}
+.touso-pri{margin-top:16px;border-top:1px solid var(--border);padding-top:12px}
+.touso-pri h3{margin:0;font-size:14px;font-weight:600}
+.touso-pri-note{margin:4px 0 0;font-size:12px;line-height:1.625;color:var(--dim)}
+.pri-list{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column}
+.pri-list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)}
+.pri-list li:first-child{border-top:0}
+.pri-info{flex:1;min-width:0}
+.pri-name{font-size:14px;font-weight:600}
+.pri-types{display:block;font-size:12px;color:var(--dim)}
+.pri-seg{display:flex;flex:none;overflow:hidden;border-radius:8px;border:1px solid var(--border)}
+.pri-seg button{padding:6px 8px;font-size:12px;min-height:36px;background:var(--surface);color:var(--dim)}
+.pri-seg button[aria-pressed="true"]{background:var(--accent);font-weight:600;color:var(--on-accent)}
+.pri-reset{margin-top:4px;font-size:12px;color:var(--dim);text-decoration:underline;text-underline-offset:2px;min-height:36px}
+.party-sec{margin-top:16px}
+.party-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.example-btn{font-size:14px;font-weight:600;color:var(--vermillion);text-decoration:underline;text-underline-offset:2px;min-height:36px}
+.member-list{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.member{border-radius:var(--radius);background:var(--surface);padding:12px}
+.member-top{display:flex;align-items:center;gap:8px}
+.type-chip{display:inline-flex;flex:none;align-items:center;border-radius:4px;padding:2px 6px;font-size:12px;font-weight:600;color:#fff}
+.member-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;
+  font-family:var(--font-mincho);font-size:16px;font-weight:600;
+  text-decoration:underline dotted;text-underline-offset:4px;min-height:36px}
+.slots-note{flex:none;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.icon-btn{display:flex;width:36px;height:36px;flex:none;align-items:center;justify-content:center;
+  border-radius:8px;border:1px solid var(--border);color:var(--dim);background:var(--surface)}
+.member-ctrl{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rank-seg{display:flex;overflow:hidden;border-radius:8px;border:1px solid var(--border)}
+.rank-seg button{padding:6px 12px;font-size:14px;min-height:36px;background:var(--surface)}
+.rank-seg button[aria-pressed="true"]{background:var(--accent);font-weight:600;color:var(--on-accent)}
+.rank-seg button:disabled{opacity:.35}
+.lv-label{display:flex;align-items:center;gap:4px;font-size:14px}
+.num-input{width:80px;border-radius:8px;border:1px solid var(--border);background:var(--surface-alt);
+  padding:6px 8px;text-align:center;font-variant-numeric:tabular-nums;font-size:16px;min-height:36px}
+.base-stats{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+details.adjust{margin-top:4px}
+details.adjust summary{cursor:pointer;padding:4px 0;font-size:12px;color:var(--dim);min-height:36px;display:flex;align-items:center}
+.adjust-row{display:flex;flex-wrap:wrap;gap:12px;padding:4px 0}
+.adjust-row label{display:flex;align-items:center;gap:4px;font-size:14px}
+.add-btn{border-radius:var(--radius);border:2px dashed var(--border);background:var(--surface);
+  padding:16px 0;font-size:14px;font-weight:600;color:var(--dim);width:100%}
+.one-warn{margin-top:8px;font-size:14px;color:var(--vermillion)}
+.save-row{margin-top:8px;display:flex;gap:8px}
+.save-row input{flex:1;min-width:0;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface-alt);padding:8px 12px;font-size:16px;min-height:36px}
+.save-btn{flex:none;border-radius:8px;background:var(--accent);padding:8px 16px;font-size:14px;
+  font-weight:600;color:var(--on-accent);min-height:36px}
+.save-btn:disabled{opacity:.4}
+.save-scope{margin-top:6px;font-size:12px;color:var(--dim)}
+.new-save-btn{margin-top:4px;font-size:12px;color:var(--dim);text-decoration:underline;text-underline-offset:2px;min-height:36px}
+.saved-list{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column}
+.saved-list li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+.saved-list li:first-child{border-top:0}
+.saved-info{flex:1;min-width:0}
+.saved-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
+.saved-members{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dim)}
+.small-btn{flex:none;border-radius:8px;border:1px solid var(--border);background:var(--surface);
+  padding:6px 12px;font-size:14px;min-height:36px}
+.small-btn.danger{background:var(--vermillion);border-color:var(--vermillion);color:#fff;font-weight:600}
+.small-btn.dim{color:var(--dim)}
+.result-sec{margin-top:16px;scroll-margin-top:16px}
+.result-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.result-btns{display:flex;gap:8px}
+.result-note{margin-top:4px;font-size:12px;color:var(--dim)}
+.plan-list{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.plan-member{border-radius:var(--radius);background:var(--surface);padding:12px}
+.plan-top{display:flex;align-items:center;gap:8px}
+.pos-label{display:flex;height:36px;width:56px;flex:none;align-items:center;justify-content:center;
+  border-radius:4px;font-size:14px;font-weight:700;background:var(--surface-alt);color:var(--text)}
+.pos-label.captain{background:var(--vermillion);color:#fff}
+.plan-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:var(--font-mincho);font-size:16px;font-weight:600}
+.plan-lv{flex:none;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.plan-chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.plan-chips span{border-radius:4px;background:var(--surface-alt);padding:4px 8px}
+.plan-stats{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.mvp-row{margin-top:6px;display:flex;align-items:center;gap:8px}
+.mvp-row .mvp-label{width:64px;flex:none;font-size:12px;color:var(--dim)}
+.mvp-bar{height:10px;flex:1;overflow:hidden;border-radius:999px;background:var(--surface-alt)}
+.mvp-bar i{display:block;height:100%;border-radius:999px;background:var(--gold)}
+.mvp-pct{width:48px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.morale-bar i{background:#7a9e43}
+.morale-bar i.mid{background:var(--gold)}
+.morale-bar i.low{background:var(--vermillion)}
+.morale-pct{width:76px}
+.sim-summary{margin-top:8px;border-radius:8px;background:var(--surface);padding:10px 12px;
+  font-size:13px;line-height:1.625}
+.sim-summary strong{font-variant-numeric:tabular-nums}
+.plan-notes{margin-top:6px;font-size:12px;color:var(--dim)}
+.warnings{margin-top:12px;border-radius:var(--radius);border:1px solid var(--gold);background:var(--surface);padding:12px}
+.warnings h3{margin:0;font-size:14px;font-weight:600}
+.warnings ul{margin:4px 0 0;padding-left:20px;font-size:14px;line-height:1.625}
+details.card{margin-top:20px;font-size:14px;line-height:1.625}
+details.card summary{cursor:pointer;font-weight:600;min-height:36px}
+details.card ul{margin:8px 0 0;padding-left:20px}
+.sources{margin-top:8px;font-size:12px;color:var(--dim)}
+.sources a{color:inherit;text-decoration:underline}
+.notice{margin-top:12px;text-align:center;font-size:14px;color:var(--dim)}
+.bottom-bar{position:fixed;left:0;right:0;bottom:0;border-top:1px solid var(--border);background:var(--surface);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.bottom-inner{max-width:768px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px}
+.bottom-count{flex:none;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.calc-btn{flex:1;border-radius:8px;background:var(--vermillion);padding:12px 0;font-size:16px;font-weight:700;color:#fff;min-height:48px}
+.calc-btn:disabled{opacity:.4}
+.modal-back{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5)}
+@media (min-width:640px){.modal-back{align-items:center}}
+.modal{display:flex;max-height:88dvh;width:100%;max-width:672px;flex-direction:column;
+  border-radius:16px 16px 0 0;background:var(--surface);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+@media (min-width:640px){.modal{border-radius:16px}}
+.modal-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px}
+.modal-head h2{flex:1}
+.modal-search{padding:0 12px}
+.modal-search input{width:100%;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface-alt);padding:8px 12px;font-size:16px;min-height:36px}
+.type-chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.type-chips button{border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px;
+  border:1px solid var(--border);background:var(--surface)}
+.type-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
+  font-weight:600;color:var(--on-accent)}
+.char-list{margin:8px 0 0;padding:0 12px 12px;list-style:none;flex:1;overflow-y:auto}
+.char-item{display:flex;width:100%;align-items:center;gap:8px;border-radius:8px;padding:10px 8px;text-align:left;min-height:44px}
+.char-item:hover{background:var(--surface-alt)}
+.char-item:disabled{opacity:.35}
+.char-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.char-item .meta{flex:none;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.char-item .taken{flex:none;font-size:12px}
+.char-empty{padding:24px 0;text-align:center;font-size:14px;color:var(--dim)}
+.custom-sub{font-size:12px;color:var(--dim);font-weight:400;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+.custom-form{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.custom-form .row{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+@media (min-width:640px){.custom-form .row.two{grid-template-columns:repeat(2,1fr)}}
+.custom-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.custom-form label.inline{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--text);min-height:36px;cursor:pointer}
+.custom-form input,.custom-form select,.custom-form textarea{width:100%;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface-alt);padding:8px 10px;font-size:15px;min-height:40px}
+.custom-form input[type="checkbox"]{width:20px;height:20px;min-height:0;accent-color:#22354a;flex:none;margin:0}
+.custom-form textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px}
+.custom-msg{margin:10px 0 0;font-size:13px;color:var(--dim)}
+.custom-msg.err{color:var(--vermillion)}
+.custom-note{margin:8px 0 0;font-size:12px;line-height:1.625;color:var(--dim)}
+.custom-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.custom-list{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column}
+.custom-list li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:14px}
+.custom-list li:first-child{border-top:0}
+.custom-list .label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.custom-list .meta{flex:none;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main id="app"><p class="intro"><!--pnid:DC0Mh0JcHAoJ8GoDcLD3QB-->选择刀剑男士与等级组成部队后，本工具会自动决定不易让「誉」集中的<strong><!--pnid:W0lOX6aU1whwtBrlRzsbma-->站位顺序·马匹·刀装</strong><!--pnid:KNYps4oNjFwizvgAZNld5n-->。基本原则是：慢的男士排上面、快的排下面，既不把机动差拉得太大，也不用过快的马过度压制快的男士，同时不给先天较慢的男士配太小的马将其固定在末位；在此基础上收紧机动，并用远战与打击取得平衡。评判标准不是「平均值是否均匀」，而是「最差那一振的誉与气力走势」。结果中也会给出反复周回时的<strong><!--pnid:oRTqE4zIGGvhRLubYpghg9-->气力预期</strong><!--pnid:vsu7fN1Z3iYffZiD0Fy8j4-->。指定周回的<strong><!--pnid:5ffxr4gHjDCQm38VFoxP8K-->地图</strong><!--pnid:GYNvWZ7surCgfx2o6TL5Gz-->后，会按该战场的条件进行计算。</p><section aria-label="条件" class="card"><h2><!--pnid:Mi9xzeIqffu7Rj1lyA6u2X-->出阵条件</h2><div style="margin-top:12px"><div><div class="seg-label"><!--pnid:jkXKL9bkuIZpT3510yowWS-->地图（选定后条件会自动匹配）</div><select aria-label="选择地图" class="map-select" id="map-select"><option selected value><!--pnid:1mU8TQ9xffKy55O0kIRrqM-->不指定（手动选择条件）</option><optgroup label="通常合战场 1 面·维新之记忆"><option value="1-1"><!--pnid:63Ay8toHJDEmT942beBswB-->1-1 函馆</option><option value="1-2"><!--pnid:fF0CBEEVzc5Vxapa70vdyb-->1-2 会津</option><option value="1-3"><!--pnid:eoQQuGAX4VPzFOBLkjLLLc-->1-3 宇都宫</option><option value="1-4"><!--pnid:ljn62NnbSV5ImzL3EQB6md-->1-4 鸟羽</option></optgroup><optgroup label="通常合战场 2 面·江户之记忆"><option value="2-1"><!--pnid:n6pfHiFA1uYX0225YJmD4J-->2-1 鸟羽</option><option value="2-2"><!--pnid:2iwWF6pFQFQZhk9gM26Yvo-->2-2 江户</option><option value="2-3"><!--pnid:ZNm2RZD0Jz3NHOkRrM7Y9S-->2-3 江户（元禄）</option><option value="2-4"><!--pnid:Kafv3XN2cv3Bdf28hrXJ1A-->2-4 大阪（大阪冬之阵）</option></optgroup><optgroup label="通常合战场 3 面·织丰之记忆"><option value="3-1"><!--pnid:HEOoYEwl1UYLV6cWmDxjRv-->3-1 关原</option><option value="3-2"><!--pnid:qjabp59xBKdS9YKhc8Dl20-->3-2 本能寺</option><option value="3-3"><!--pnid:dla5UvKnVQkuLVF58Syi30-->3-3 越前</option><option value="3-4"><!--pnid:H9UzGTXACTQeizFqDKRtML-->3-4 安土</option></optgroup><optgroup label="通常合战场 4 面·战国之记忆"><option value="4-1"><!--pnid:42XD8PUDmoapiwesrA9MVc-->4-1 长筱</option><option value="4-2"><!--pnid:XZ8dKeEhDAhsyHag4Oy3ki-->4-2 三方原</option><option value="4-3"><!--pnid:kyzpMx8ZOQYdgFKisc53zq-->4-3 桶狭间</option><option value="4-4"><!--pnid:4n6N32VwQO41kmAeZkpDoC-->4-4 京都（西阵）</option></optgroup><optgroup label="通常合战场 5 面·武家之记忆"><option value="5-1"><!--pnid:Tf2HZKZpD2oxyAIXCpsNoC-->5-1 镰仓（元弘之乱）</option><option value="5-2"><!--pnid:q7JSD0mnDyfRtUOLIRvf9I-->5-2 博多湾（元寇）</option><option value="5-3"><!--pnid:YhusGkWUpxlESN78yiFxm6-->5-3 墨俣（承久之乱）</option><option value="5-4"><!--pnid:CXR5rZ2V2Zc3Q4YJgGQ6Ai-->5-4 厚樫山（阿津贺志山之战）</option></optgroup><optgroup label="通常合战场 6 面·池田屋之记忆"><option value="6-1"><!--pnid:8fREHgLaViAtHs9KbLjp4x-->6-1 京都（市中）</option><option value="6-2"><!--pnid:j3uE9mWycM1fzi8N7E2rss-->6-2 京都（三条大桥）</option><option value="6-3"><!--pnid:Dy5EUO29eGwYrVuZBM9zqa-->6-3 京都（池田屋二楼）</option><option value="6-4"><!--pnid:laP6av5zzPD3sHpPjCPlR9-->6-4 京都（池田屋一楼）</option></optgroup><optgroup label="通常合战场 7 面·延享之记忆"><option value="7-1"><!--pnid:8gePQxRkSVmcsFT8ubXmHQ-->7-1 江户（新桥）</option><option value="7-2"><!--pnid:Pv4PUnAC32ascaOUYhdwNX-->7-2 江户（白金台）</option><option value="7-3"><!--pnid:upciWc97WUeJFk89VjPCGy-->7-3 江户（江户城下）</option><option value="7-4"><!--pnid:MSHEAynggA7dFPCLmMGYov-->7-4 江户（江户城内）</option></optgroup><optgroup label="通常合战场 8 面·青野原之记忆"><option value="8-1"><!--pnid:8RZL6lrFIGjK1VByng7VhK-->8-1 京都（阿弥陀峰）</option><option value="8-2"><!--pnid:FV5P3EiwfAsf3bYp3jV0ja-->8-2 信浓（上田城）</option><option value="8-3"><!--pnid:58I0Gp5uUfHS8rMyefeaiu-->8-3 美浓（青野原）</option><option value="8-4"><!--pnid:ZJSGQTT2ccyWD7bSKoBmnU-->8-4 京都（五条）</option></optgroup><optgroup label="活动·沉睡于地下的千两箱（大阪城）"><option value="osaka-51"><!--pnid:YMEkOx6iUEzfzGCfm3Zr1S-->大阪城 51～70 层</option><option value="osaka-71"><!--pnid:gqwFOFDBHSaRbC5WW38I0m-->大阪城 71～88 层</option><option value="osaka-89"><!--pnid:Ls51Fc4ryBmS1uLOWStvA1-->大阪城 89～98 层</option><option value="osaka-99"><!--pnid:6JvBGHrMTERx6QDveLoPh2-->大阪城 99 层</option></optgroup><optgroup label="活动·连队战"><option value="rentai-easy"><!--pnid:jxpZ9UMADph4iavFPoAapQ-->连队战 易</option><option value="rentai-normal"><!--pnid:tL2VNOpRh2KX9Y3SIFUVrg-->连队战 普</option><option value="rentai-hard"><!--pnid:CUHox4EI6vujVXD966ibUK-->连队战 难</option><option value="rentai-expert"><!--pnid:DKqiDwgnpzKfKh5TnEd1go-->连队战 超难</option><option value="rentai-ran"><!--pnid:zPrHNHSfNYsQiQfo9SlMUE-->连队战 乱（昼夜之乱）</option></optgroup><optgroup label="活动·战力扩充计划"><option value="kakuju-easy"><!--pnid:ls8TrDOiNG62Iz7yo2EuLI-->战力扩充计划 演习·易</option><option value="kakuju-normal"><!--pnid:dQtP0d031WqOsk4tjOMZCk-->战力扩充计划 演习·普</option><option value="kakuju-hard"><!--pnid:vhIRqzv5KSqztkWmHQgq1N-->战力扩充计划 演习·难</option><option value="kakuju-expert"><!--pnid:ZSFvwIrVCSwo3D6i7VUx8J-->战力扩充计划 演习·超难</option></optgroup></select><p class="map-note"><!--pnid:YVaTab2L86xrRpSThdu6z9-->选定地图后，战场、时段、天气、等级补正，以及相对于部队平均的敌人强度都会自动匹配。也可以保持手动计算。</p></div></div><div class="grid2"><div><div class="seg-label"><!--pnid:MeJiPrbUayLrSi0W9y6cD9-->战场</div><div aria-label="战场" class="seg" role="group"><button aria-pressed="true" data-seg="field" data-value="field" type="button"><!--pnid:iDoAYR17JqmNOiscw8Ajzj-->野战</button><button aria-pressed="false" data-seg="field" data-value="city" type="button"><!--pnid:Pp0GPZJ8Gn6Uscs91pJ7G1-->市街战</button><button aria-pressed="false" data-seg="field" data-value="indoor" type="button"><!--pnid:PMl1emJXPfXn5QZyFw0yxM-->屋内战</button></div></div><div><div class="seg-label"><!--pnid:2gOFfmE1tekBttriB6Nb5X-->时段</div><div aria-label="时段" class="seg" role="group"><button aria-pressed="true" data-seg="time" data-value="day" type="button"><!--pnid:1uxDOpqszqAJd3RHYOTkdh-->白天</button><button aria-pressed="false" data-seg="time" data-value="night" type="button"><!--pnid:AG4p76sQ7WrMHCfCc66Lc9-->夜晚</button><button aria-pressed="false" data-seg="time" data-value="morning" type="button"><!--pnid:HZuU2w74BkanBeUWshL26g-->清晨</button></div></div><div><div class="seg-label"><!--pnid:fUykGwN4tyYdCtnt6ETasl-->天气</div><div aria-label="天气" class="seg" role="group"><button aria-pressed="true" data-seg="weather" data-value="clear" type="button"><!--pnid:LmIocqOOVEuhpNXVUOjMxT-->晴天</button><button aria-pressed="false" data-seg="weather" data-value="rain" type="button"><!--pnid:2XimP0qJbCH94fHJy8NHzi-->雨</button><button aria-pressed="false" data-seg="weather" data-value="drizzle" type="button"><!--pnid:ZJLfeYS63tQdcVyNF5anGY-->细雨</button></div></div><div><div class="seg-label"><!--pnid:41J9gMSJ2xE2krDbLzjniD-->远战刀装方针</div><div aria-label="远战刀装方针" class="seg" role="group"><button aria-pressed="false" data-seg="ranged" data-value="none" type="button"><!--pnid:PIuqNlSsvm0uoVD0GVUnMc-->无远战</button><button aria-pressed="true" data-seg="ranged" data-value="balanced" type="button"><!--pnid:YjcNaGYhXDhx2ZWNreZOso-->均衡</button><button aria-pressed="false" data-seg="ranged" data-value="active" type="button"><!--pnid:27ug5eb0YGM9ISYGjqYyfG-->远战偏多</button></div></div><div><div class="seg-label"><!--pnid:RcagpgX6N2lzesAU9gCcjA-->敌人强度（周回战场的参考）</div><div aria-label="敌人强度（周回战场的参考）" class="seg" role="group"><button aria-pressed="false" data-seg="enemy" data-value="weak" type="button"><!--pnid:YlrXiGjcS1515TFRIe1adx-->偏弱·周回</button><button aria-pressed="true" data-seg="enemy" data-value="normal" type="button"><!--pnid:zOQzMPd6JooV0uXfDGEvAW-->通常</button><button aria-pressed="false" data-seg="enemy" data-value="strong" type="button"><!--pnid:BT59zM1gDLxgz6eXVRQTX1-->偏强</button></div></div></div><div class="checks"><label><input checked id="opt-captain" type="checkbox"><!--pnid:pXqSjCJC1n57oAKFnqt7cu--> 队长的誉要压低（因为胜利可恢复气力）</label><label><input id="opt-half" type="checkbox"><!--pnid:KiUhuPw4YMVHtMgfU7g6Vo--> 延享·青野原（7、8 面）等等级补正减半的战场</label></div><div class="touso-pri"><h3><!--pnid:KzMbGjitLVbZ9ihjiGMfy8-->刀装优先级</h3><p class="touso-pri-note"><!--pnid:d0oI7Cy8j26Du7ylRq2AzM-->可以逐项决定每种刀装是否进入候选。轻步兵、重步兵所有刀种都能装备，但对于可装备上位互换的轻骑兵、精锐兵、重骑兵的刀种（如太刀），通常不列入候选。若设为「优先」，或把上位互换设为「不使用」，就会重新回到候选。</p><ul class="pri-list"><li><div class="pri-info"><span class="pri-name"><!--pnid:fON4uTLokOofQzFLFNp4G3-->轻步兵</span><span class="pri-types"><!--pnid:MY3pcre4H86fjhfs8YbF5M-->可装备：全刀种</span></div><div aria-label="轻步兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="轻步兵" data-value="priority" type="button"><!--pnid:GymHt57Mjg9zCWj7U7eTXD-->优先</button><button aria-pressed="true" data-pri="轻步兵" data-value="normal" type="button"><!--pnid:UEUrFmiSHWx5pgCruzouro-->通常</button><button aria-pressed="false" data-pri="轻步兵" data-value="avoid" type="button"><!--pnid:EfhrhUqRVPQxRDUVocs1j1-->避开</button><button aria-pressed="false" data-pri="轻步兵" data-value="ban" type="button"><!--pnid:iK0DvAlPsFBPrDGGi3k63Y-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:1lKJdWEM5VYKIwHcGRpKmN-->重步兵</span><span class="pri-types"><!--pnid:9WFOdk12DMMwrigyoPzUIk-->可装备：全刀种</span></div><div aria-label="重步兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="重步兵" data-value="priority" type="button"><!--pnid:bOkSX3LsXzRWbIm2m2STt7-->优先</button><button aria-pressed="true" data-pri="重步兵" data-value="normal" type="button"><!--pnid:sYKPEUPEJJJG5mHlxB179K-->通常</button><button aria-pressed="false" data-pri="重步兵" data-value="avoid" type="button"><!--pnid:WN5etrXevOwqQbOIqukQn8-->避开</button><button aria-pressed="false" data-pri="重步兵" data-value="ban" type="button"><!--pnid:rtZbVJcceQzLpIUwyDvTyx-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:4xXmK6CxSQ0XT2hjDpW5ko-->精锐兵</span><span class="pri-types"><!--pnid:ZsDnFDi8fRJj15LzJ08FHJ-->可装备：大太刀·剑</span></div><div aria-label="精锐兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="精锐兵" data-value="priority" type="button"><!--pnid:4DsGcunDmVRrkW95vInVxY-->优先</button><button aria-pressed="true" data-pri="精锐兵" data-value="normal" type="button"><!--pnid:tPSrpAKbziPYdR5NTySxyA-->通常</button><button aria-pressed="false" data-pri="精锐兵" data-value="avoid" type="button"><!--pnid:FFYZALOY3iplzOrXCCNRVa-->避开</button><button aria-pressed="false" data-pri="精锐兵" data-value="ban" type="button"><!--pnid:lA2CqLSFlVPz3E5Q16xNrf-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:e9tPPDcDwFGs75O4eVnRu9-->轻骑兵</span><span class="pri-types"><!--pnid:MtCY5PekCCZDV8qcBP8l02-->可装备：打刀·太刀·大太刀</span></div><div aria-label="轻骑兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="轻骑兵" data-value="priority" type="button"><!--pnid:RPfrKRGUbMUEoi2Protyyu-->优先</button><button aria-pressed="true" data-pri="轻骑兵" data-value="normal" type="button"><!--pnid:Mv8wKlQfxmwtWRA0vue4kP-->通常</button><button aria-pressed="false" data-pri="轻骑兵" data-value="avoid" type="button"><!--pnid:xZ6myH2m34AkDWspJC3Gm5-->避开</button><button aria-pressed="false" data-pri="轻骑兵" data-value="ban" type="button"><!--pnid:SnSWOMfzBhrjgDqu2w3zhr-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:qgaMABELChWsPPlFStqVZ2-->重骑兵</span><span class="pri-types"><!--pnid:hkohWGnafr5iseY5BitPf9-->可装备：太刀·大太刀</span></div><div aria-label="重骑兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="重骑兵" data-value="priority" type="button"><!--pnid:D6ScpmB4GL36diF9Lcrg1n-->优先</button><button aria-pressed="true" data-pri="重骑兵" data-value="normal" type="button"><!--pnid:2Y2Cr30OK1wUcvyznCYkNj-->通常</button><button aria-pressed="false" data-pri="重骑兵" data-value="avoid" type="button"><!--pnid:bXdn4fmqCFPZehf3mZ28iD-->避开</button><button aria-pressed="false" data-pri="重骑兵" data-value="ban" type="button"><!--pnid:p8Oxlgl8TONrWhuoo8ma8U-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:4NfeQcg7CKOiphBsueBH6b-->盾兵</span><span class="pri-types"><!--pnid:55g40vf0Ito2G1QH11SPzp-->可装备：胁差·打刀·太刀·大太刀·剑</span></div><div aria-label="盾兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="盾兵" data-value="priority" type="button"><!--pnid:mhDo4iFfSbJ3IvR5gBQXhY-->优先</button><button aria-pressed="true" data-pri="盾兵" data-value="normal" type="button"><!--pnid:RddboRcz0j26G5IL4M4ayX-->通常</button><button aria-pressed="false" data-pri="盾兵" data-value="avoid" type="button"><!--pnid:8CDdwpBg0YDKH7rBEm6Yji-->避开</button><button aria-pressed="false" data-pri="盾兵" data-value="ban" type="button"><!--pnid:Po2Q6yNaWdW8gcNwwOME7K-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:PS7dNhDKEMPN3GnivtKcM3-->枪兵</span><span class="pri-types"><!--pnid:csjuo5UZP0HMUrD8MzKhCJ-->可装备：枪·薙刀</span></div><div aria-label="枪兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="枪兵" data-value="priority" type="button"><!--pnid:6Ew5YBERqvufJQ8CKfOvfn-->优先</button><button aria-pressed="true" data-pri="枪兵" data-value="normal" type="button"><!--pnid:CFLTXrsozFFtnQ1RiWlUr2-->通常</button><button aria-pressed="false" data-pri="枪兵" data-value="avoid" type="button"><!--pnid:ZimT2WB8HMRfPiDPlv618n-->避开</button><button aria-pressed="false" data-pri="枪兵" data-value="ban" type="button"><!--pnid:l38LYpluZrWtYzvfqznqWY-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:z9FBAmwaLlbtRCoUBCfnmP-->投石兵</span><span class="pri-types"><!--pnid:5m8KY58DCceplK0TDPypnz-->可装备：短刀·胁差·打刀</span></div><div aria-label="投石兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="投石兵" data-value="priority" type="button"><!--pnid:MMrdQ5B4REBxVjDVoJlMKo-->优先</button><button aria-pressed="true" data-pri="投石兵" data-value="normal" type="button"><!--pnid:COFpq19t4Sno4ECjJmRd2d-->通常</button><button aria-pressed="false" data-pri="投石兵" data-value="avoid" type="button"><!--pnid:THntcPdd4wt37A2rnXKP57-->避开</button><button aria-pressed="false" data-pri="投石兵" data-value="ban" type="button"><!--pnid:Km1b7CjFdV4b9NbLuDnFdw-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:ovwBeu9lHROSOrbdyLO1Cw-->弓兵</span><span class="pri-types"><!--pnid:rVU4yVfUajxmFZy7cJ76aE-->可装备：短刀·胁差·剑</span></div><div aria-label="弓兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="弓兵" data-value="priority" type="button"><!--pnid:6nGnXb2yMKo4kClknV5ySe-->优先</button><button aria-pressed="true" data-pri="弓兵" data-value="normal" type="button"><!--pnid:XEU2DzxPhQugfmOrHQ01AP-->通常</button><button aria-pressed="false" data-pri="弓兵" data-value="avoid" type="button"><!--pnid:1OSpbUkDcwYCOrFHWWcFS3-->避开</button><button aria-pressed="false" data-pri="弓兵" data-value="ban" type="button"><!--pnid:bK9RQhoQ7AthKUHctgDFHC-->不使用</button></div></li><li><div class="pri-info"><span class="pri-name"><!--pnid:IumfdR6P5Cf3XsEReXz8qw-->铳兵</span><span class="pri-types"><!--pnid:tEdWlTTzo8eEm13fowh9IL-->可装备：短刀·剑</span></div><div aria-label="铳兵的优先度" class="pri-seg" role="group"><button aria-pressed="false" data-pri="铳兵" data-value="priority" type="button"><!--pnid:wa0SdEMyp4PUyR0vVNUYHv-->优先</button><button aria-pressed="true" data-pri="铳兵" data-value="normal" type="button"><!--pnid:d4BB2SCGLv2mIQ5IxBQAKQ-->通常</button><button aria-pressed="false" data-pri="铳兵" data-value="avoid" type="button"><!--pnid:HSpWZpmh0LUfSrIzKjNWbI-->避开</button><button aria-pressed="false" data-pri="铳兵" data-value="ban" type="button"><!--pnid:GETVqcaUObctws0CnH9c5P-->不使用</button></div></li></ul><button class="pri-reset" id="pri-reset" type="button"><!--pnid:ofGmgeolCAngUM5J0ezGfS-->将刀装优先级恢复默认</button></div></section><section aria-label="部队" class="party-sec"><div class="party-head"><h2><!--pnid:6orQvDRMIWM0a2xXUEIdym-->部队 <span class="sub"><!--pnid:f3tqsR7t1fRmhMxzyu0XGO-->1 / 6振</span></h2></div><div class="member-list"><div class="member" data-index="0"><div class="member-top"><span class="type-chip" style="background-color:#5b5ea6"><!--pnid:igsq03Wikx0Z5vANosyIjQ-->太刀</span><button aria-label="古今传授的太刀：更换" class="member-name" data-act="pick" type="button"><!--pnid:3olMqMnVWpUvg8zYCx8YUz-->古今传授的太刀</button><span class="slots-note"><!--pnid:vTtvqnCFpBu8vv7TFPkZVb-->刀装3格</span><button aria-label="古今传授的太刀：移除" class="icon-btn" data-act="remove" type="button"><!--pnid:35lpe0Ipy69XmB0LT8eGN3-->×</button></div><div class="member-ctrl"><div aria-label="古今传授的太刀的稀有度" class="rank-seg" role="group"><button aria-pressed="false" data-act="rank" data-rank="toku" type="button"><!--pnid:KLJecpmAbh1MnsBlLMCjEz-->特</button><button aria-pressed="true" data-act="rank" data-rank="kiwame" type="button"><!--pnid:eVjGTYhl7Ok3dod0PxmViE-->极</button></div><label class="lv-label"><!--pnid:qpfdPjO5nuR5tjwuKP7bgw-->Lv<input aria-label="古今传授的太刀的等级" autocomplete="off" class="num-input" data-num="level" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" type="text" value="50"></label><span class="base-stats"><!--pnid:CDti9dzq78jMywIqKozsEQ-->打击126·统率132·机动65</span></div><details class="adjust" data-adjust="0"><summary><!--pnid:FLYoOZzE7MvvfBzM5U8vPl-->用实际数值调整（练结未满时）</summary><div class="adjust-row"><label><!--pnid:3eYyTIAmnnATAuLld0jrSv-->实际机动<input aria-label="古今传授的太刀的实际机动" autocomplete="off" class="num-input" data-num="mobOverride" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" placeholder="65" type="text" value></label><label><!--pnid:ygH9V0y2DUcnOnulgq06m3-->实际打击<input aria-label="古今传授的太刀的实际打击" autocomplete="off" class="num-input" data-num="atkOverride" enterkeyhint="done" inputmode="numeric" maxlength="3" pattern="[0-9]*" placeholder="126" type="text" value></label></div></details></div><button class="add-btn" id="add-btn" type="button"><!--pnid:SjMFfQUZ76cEW4p8pBjb3R-->＋ 选择刀剑男士（全 132 振）</button></div><p class="one-warn"><!--pnid:cGsUfKHqBlnbjQpp6tSoQJ-->计算誉分散至少需要 2 振。</p></section><section aria-label="已保存的编成" class="card"><h2><!--pnid:X3SK1mKGLMzvhpGEMKSl9i-->编成保存</h2><div class="save-row"><input aria-label="编成名" id="party-name" placeholder="编成名（例：大阪城周回）" value><button class="save-btn" disabled id="save-btn" type="button"><!--pnid:ggUajuzLNwNAi9WXFp4gkA-->保存</button></div><p class="save-scope"><!--pnid:Bsb2lN1PNNN980zSvyzTBV-->保存的编成仅在本页面打开期间保留。需要留存请复制结果另行记录。</p></section><details class="card" id="premise"><summary><!--pnid:jootpNZcT3k3PU7ou2xhyi-->计算前提与出处</summary><ul><li><!--pnid:Hpd2IgoATvI0FjzRwcTMsG-->数值以练结 MAX、无乱舞补正的最大值为基准，刀装以「特上」为基准。若实际数值不同，可在各男士的「用实际数值调整」中覆写机动与打击。</li><li><!--pnid:e4mMOX89jQiOtCbFF9IBBD-->指定地图时，会针对通常合战场 1-1～8-4，以及大阪城、连队战、战力扩充计划各周回分区，自动匹配战场（野战·市街战·屋内战）、时段（白天·夜晚·清晨）、天气（晴天·雨·细雨）、等级补正减半（7、8 面）与高速枪的有无。「敌人强度」由地图难度对应的参考等级与部队平均（极按初换算 +55）自动推定，也可手动改动。每次战斗战场会变化的连队战、6-4 的 Boss 点、8-4 终盘等按代表条件计算。大阪城虽然背景是室内，但不受合战场限制，因此按野战处理，并从 89 层起区分出会出现高速枪的分区。</li><li><!--pnid:sD8MlKZpmBgJNaYlL5RTly-->行动顺按实质机动力「机动值 ×（1＋等级×0.04)」推定（Lv101 以后成长降为 1/10，延享·青野原 7、8 面系数为 0.02）。该内部值约为画面机动的数倍，因此结果中换算成以 Lv100 为基准的「行动顺换算」显示；特 Lv99 时与画面机动大致同量级。不含阵形补正。关于机动差：以前为了避免气力补正档位导致行动顺反转，要求相邻两振之间留出约一成的间隔，但在 5～6 振时最快与最慢差距过大，实测出现只有最慢那一振一直拿不到誉、气力持续下滑的情况。因此现在反过来，避免用马和刀装把先天机动差拉大的方案，优先采取「收紧机动」的做法。刀种本身带来的差距不罚，只针对先天势均力敌的男士（如同刀种）靠装备被拉开的部分扣分，敌人越弱扣分越重。机动收拢后，即便气力掉了一档、行动顺发生互换，也更容易把誉夺回来。同时，对「只用青毛（机动+0）之类的马压住先天快的男士，而把白毛·王庭等加机动的马分给慢的男士、导致顺序颠倒」的调整，敌人越弱也罚得越重。在 5-3 周回 33 周的实测中，短刀里先天最快的博多藤四郎·极用铳兵＋轻步兵、配青毛，太阁左文字·爱染国俊配白毛，后藤藤四郎配王庭，结果只有博多气力掉到 46，其余维持在 80～100。先天最慢的太鼓钟贞宗也是青毛，却维持在气力 82，因此判断问题不在青毛本身，而是「压制快男士」的配法叠加了刀装与开局气力参差（开局气力全员 70 以上且参差不齐，不能把掉的全部归咎于编成）。青毛的打击 +5 补不回来的部分，作为「马本身机动差的不利」单独计罚，与「给慢男士配青毛补打击」区分开。反向的不利同样重要：在按 5-3 设想周回 88 周的实测（开局气力全员 100）中，古今传授的太刀 Lv115→116、经验值 417,276、气力 100 的前提下，5 振短刀（极 Lv147～148）经验差仅 310,440～355,400、约 14.5%，但先天机动最低的太鼓钟贞宗（极 141，铳兵＋轻步兵）配了候选中机动补正最小的王庭（+7，其余为后藤藤四郎·高楯黑 +13、博多藤四郎·三国黑 +10、爱染国俊·松风 +13、太阁左文字·青海波 +13），被固定在短刀最末位，结果只有太鼓钟无伤、气力从 100 崩到 11（其余 84～100）。因此对于先天势均力敌的男士，「越慢的男士配的马机动补正也越小」这类组合，以及「除队长外行动顺末位誉余量不足」的编成，敌人越弱就罚得越重。马应优先给慢的男士配加机动的，或全员统一；对拿誉过多的男士（该实测中的太阁左文字等）则优先用投石兵或不加机动的马加以压制。</li><li><!--pnid:1jnE5daqWUzABJGGbRutPl-->结果中的「气力预期」是全员气力 100（绝好调）状态下模拟 320 战的结果；「若开局 70」是指仅该男士以气力 70（好调）起步、其余全员绝好调起步时的最坏情况。实际开局气力会有参差，5-3 周回 33 周的实测中也是全员 70 以上但不整齐。因无法得知准确起始值，故把 70 作为「已知 ≥70」的下限；若实际起点更高，结果应落在基准与最坏情况之间。被马压制或被削弱远战的男士，有时基准下看似均衡，但只要开局低一档就可能夺不回誉而崩盘，因此候选评价也纳入这一最坏情况（属于不确定范围，权重低于基准）。模拟每 4 战按当时气力补正（绝好调 1.3 倍·好调 1.2 倍·普通 1.0 倍·疲劳 0.8 倍·重疲劳 0.5 倍）重新作用于机动与打击，重算誉的分配，并据「誉 +10、队长胜利 +3、出阵时按战数分摊的减少量（敌人越弱每战负担越重，弱敌时誉占比约低于 15% 就会开始下降）」以及神技消耗（七星剑·丙子椒林剑为条件触发，近似按一半计）更新气力。模型包含「漏掉誉→气力降一档→机动补正下降→更后手→分到更少誉」的恶性循环，所以即便初期看似均匀的方案，周回中会崩的也会被降分回避。显示上气力上限为 100，但内部按可蓄积到 120 计算。320 战是按「按 5-3 设想周回 88 周、最末位短刀气力掉到 11」的实测规模（每周数战、约 80 周）设定的参考值；把该实测编成原样输入，太鼓钟贞宗在 320 战后的气力预期约为 13，其余 93～100，与实测的 11 和 84～100 接近，会判为不合格。实际气力会随胜负判定、战斗场数、被弹等变化。周回前把全员气力统一到 81 以上（绝好调），可减小这种不确定性的影响。</li><li><!--pnid:voXu93ux65chIsMaIZJDQr-->誉归于对敌方刀装·生存削得最多的男士，溢出伤害不计；同值则编成靠前者优先。因此面对弱敌时，范围攻击·远战·多段打击（短刀 3 次、胁差·打刀 2 次）更有利，「敌人强度」会改变这一封顶效应的强弱。进一步，敌方总量有限，远战与白刃都按行动顺「先削多少、剩余就少多少」的逐次分配计算。远战主要能削的敌方刀装总量小于生存量，因此越晚出手的远战越是分剩下的；白刃则在远战削减后的剩余量里按行动顺争夺。各战敌人数量与硬度的差异，按「总量小的战斗」与「总量大的战斗（Boss 等）」的分布取平均。地图越弱，「后手还没动手战斗就结束」的影响越强；拿到誉的男士气力上升、变得更快更强，拿不到的气力下降、机动补正也降、进一步后手，这一恶性循环在逐次分配与 320 战气力模拟中均有体现。均匀度评分同样不看平均，而以「最差的一振」设上限：若 320 战后有男士气力跌破好调，或有男士分到的誉不到目标的 75%，即使经验差看着很小也不判合格。因此在弱敌场景下，往往倾向于把远战往慢的男士身上挪、同时用马与刀装避免拉开机动差的编成。另外，若队内混有「有远战」与「无远战」的男士，无远战者即便行动顺最快也几乎拿不到誉、气力持续下滑，因此对「无远战」在弱敌时施加更重的不利，并回避让可装远战的男士全部为 0 个的编成。比起「一人 2 个远战、另一人 0 个」，更优先全员各 1 个的整齐配置，不做「拆掉快男士的远战来均摊」的调整。队长即使分不到誉也能靠胜利恢复气力，因此评价时对队长誉不足从轻处理。</li><li><!--pnid:TcjCNIBDPckplAj6DPzBlf-->伤害中反映了刀种补正（例如薙刀为打击 0.4 倍 × 伤害 0.35 倍，对单体较小）。远战强度为铳＞弓＞投石，同伤害时誉优先度为弓＞铳＞投石。极太刀的先制攻击按稀有发生、影响较小处理。</li><li><!--pnid:7qTzX7FozopVNgQ5x2wdpB-->2026 年 10 月 21 日刀种平衡调整中，「胁差会心率上升」「极枪三连击」「极打刀防护（防护）发动率上升」三项因官方未公布发动率数值，未纳入计算（枪仍按通常单次攻击处理）。在这些效果生效的编成中，实际誉的偏差可能与计算结果不符。</li><li><!--pnid:s4HDdBZB7LVbbpfLcQuS6e-->屋内战马匹无效，弓兵·投石兵的远战不会触发（仅铳兵有效），大太刀变为单体攻击、薙刀最多 2 体。市街战马匹补正减半。像 7-4 江户城内这类城内格连铳兵也无法使用的场合，按铳兵效果减半近似。</li><li><!--pnid:DBOn6NBqPE8mmWyHCNLrMW-->夜战中短刀打击大幅强化（验证值约 3 倍），胁差·打刀也增强，太刀·大太刀·枪·薙刀相对不利；远战也可能被回避，故对远战效果略作折扣。清晨战（8-3 青野原）补正变化较小。雨天铳兵远战不触发，细雨天铳兵远战伤害减半。时段补正不影响机动与行动顺。</li><li><!--pnid:9sy3HgSORxnQk7nbOQdpOK-->队长靠胜利恢复气力，因此应压低其誉，并优先不配远战。七星剑·丙子椒林剑神技耗气力较多，故多分配一些誉。站位基本为「从慢到快自上而下」，仅自动尝试「把丙子椒林剑放在第二位」这类例外。</li><li><!--pnid:9R73pjOrCvYcDSVwkd1bMk-->刀装格数按 2026 年起的规格，打刀·极按 3 格计算。刀装共 10 种，只分配给可装备的刀种：轻步兵·重步兵＝全刀种，精锐兵＝大太刀·剑，轻骑兵＝打刀·太刀·大太刀，重骑兵＝太刀·大太刀，盾兵＝胁差·打刀·太刀·大太刀·剑，枪兵＝枪·薙刀，投石兵＝短刀·胁差·打刀，弓兵＝短刀·胁差·剑，铳兵＝短刀·剑。对可装备上位互换（轻骑兵·精锐兵·重骑兵）的刀种，通常不派轻步兵·重步兵；在刀装优先级设为「优先」即可回到候选。</li><li><!--pnid:ROGg1pgc67b5QjQwi4vsU4-->名马各限 1 头，白毛·鹿毛·青毛按可拥有多头分配。若方案中出现了你没有的马，请尝试「换一个方案」。</li><li><!--pnid:TKoPG3BEA5hMigcASTUbsm-->刀剑男士数据截至 2026 年 12 月 26 日（全 132 振·极 93 振）。最终请以实际出阵数回、观察真实行动顺与誉的偏差后再微调。</li></ul><p class="sources"><!--pnid:GiNho2hqB3QH8ySvkXNClU-->出处：<a href="https://wikiwiki.jp/toulove/%E6%88%A6%E9%97%98%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6" rel="noreferrer" target="_blank"><!--pnid:cS6SD4t7Nq3NoWZKWHD0qm-->战斗相关（Wiki*）</a><!--pnid:NbjpSVInz16mgl9vABbvFN-->／<a href="https://wikiwiki.jp/toulove/%E7%96%B2%E5%8A%B4%E5%BA%A6" rel="noreferrer" target="_blank"><!--pnid:jVj3K9WhIGzJBc03IhpF8c-->气力（Wiki*）</a><!--pnid:U1csJ83lQbw4QxLAf7KXGf-->／<a href="https://note.com/makoto19520329/n/n65e2c1bbc268" rel="noreferrer" target="_blank"><!--pnid:XfiqbXqEtTkJqwA9bQB9m8-->气力管理技巧（note）</a><!--pnid:emN5hl2POZNq8IZdr7BJJs-->／<a href="https://note.com/uduki_a/n/na4be5bb29af3" rel="noreferrer" target="_blank"><!--pnid:ywMtKQTKG70YS2m3bMNV0F-->刀乱周回备忘录（note）</a><!--pnid:4FyJ7QIj4VPEzKOy8wAyss-->／<a href="https://gametohkenranbu.com/article/senryoku-kakujukeikaku-naginata.html" rel="noreferrer" target="_blank"><!--pnid:DxwjaeIphgo0QivA0BUoSn-->战力扩充计划中薙刀的运用方法</a><!--pnid:P51wO9ZabOdFNoRzLEQULm-->／<a href="https://gametohkenranbu.com/article/182087308.html" rel="noreferrer" target="_blank"><!--pnid:Tkd9wcY6oyciqN8SKqjK9c-->特·最大值排行</a><!--pnid:X43K6V9ijYjwhqZgwyQTjV-->／<a href="https://gametohkenranbu.com/article/176019180.html" rel="noreferrer" target="_blank"><!--pnid:cNJZeQunTySh5JRr0djp4G-->极属性最大值</a><!--pnid:Nfvr7CiAwi2VqVHN0YQyuX-->／<a href="https://wikiwiki.jp/toulove/%E5%88%80%E5%89%A3%E7%94%B7%E5%A3%AB%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:at9fz2BG35e1k8sGxIwP9O-->刀剑男士一览（Wiki*）</a><!--pnid:G5j7yi493CkMfzE98WLSj8-->／<a href="https://wikiwiki.jp/toulove/%E8%A3%85%E5%82%99%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:0oHkWQhr0kCnfVNXkpPKNI-->装备一览（Wiki*）</a><!--pnid:Qtig1g27EHghmWQgyCzabU-->／<a href="https://wikiwiki.jp/toulove/%E5%90%88%E6%88%A6%E5%A0%B4%E4%B8%80%E8%A6%A7" rel="noreferrer" target="_blank"><!--pnid:0n17eowevEvEkkJM5D0vmx-->合战场一览（Wiki*）</a></p></details></main>
+<div class="bottom-bar"><div class="bottom-inner">
+  <span class="bottom-count" id="bottom-count"><!--pnid:oEwvqPLeQB5ZdYGdTrXu2E-->1 / 6振</span>
+  <button class="calc-btn" disabled id="calc-btn" type="button"><!--pnid:hQBYmbfbUHyjg3UTqPJkTP-->计算誉分散</button>
+</div></div>
+<div id="modal-root"></div>
+
+<script>
+"use strict";
+/* 刀剑男士データ（2026-12-26时点、全132振·极93振）
+   出典: 刀剑乱舞（とうらぶ）最速攻略まとめ！！！！ 特·最大值排行 / 极属性最大值全キャラ比较、
+   レア度は刀剑乱舞ONLINE Wiki* 刀剑男士一览。ステータスは练结MAX·乱舞补正なし的最大値。 */
+var SWORDS = [
+  {"name": "博多藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 30, "def": 38, "mob": 64}, "kiwame": {"atk": 85, "def": 74, "mob": 145}},
+  {"name": "朝仓藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 29, "def": 38, "mob": 64}, "kiwame": null},
+  {"name": "爱染国俊", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 38, "mob": 61}, "kiwame": {"atk": 84, "def": 76, "mob": 143}},
+  {"name": "太阁左文字", "type": "短刀", "rare": 1, "toku": {"atk": 29, "def": 40, "mob": 60}, "kiwame": {"atk": 83, "def": 77, "mob": 144}},
+  {"name": "京极正宗", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 41, "mob": 59}, "kiwame": null},
+  {"name": "太鼓钟贞宗", "type": "短刀", "rare": 1, "toku": {"atk": 31, "def": 44, "mob": 58}, "kiwame": {"atk": 92, "def": 80, "mob": 141}},
+  {"name": "九鬼正宗", "type": "短刀", "rare": 1, "toku": {"atk": 30, "def": 43, "mob": 58}, "kiwame": null},
+  {"name": "今剑", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 38, "mob": 58}, "kiwame": {"atk": 80, "def": 82, "mob": 142}},
+  {"name": "厚藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 32, "def": 42, "mob": 58}, "kiwame": {"atk": 87, "def": 84, "mob": 125}},
+  {"name": "五虎退", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 39, "mob": 58}, "kiwame": {"atk": 86, "def": 75, "mob": 142}},
+  {"name": "日向正宗", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 44, "mob": 57}, "kiwame": {"atk": 82, "def": 84, "mob": 139}},
+  {"name": "平野藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 32, "def": 45, "mob": 56}, "kiwame": {"atk": 90, "def": 78, "mob": 138}},
+  {"name": "谦信景光", "type": "短刀", "rare": 1, "toku": {"atk": 33, "def": 42, "mob": 56}, "kiwame": {"atk": 86, "def": 81, "mob": 134}},
+  {"name": "不动行光", "type": "短刀", "rare": 1, "toku": {"atk": 34, "def": 40, "mob": 55}, "kiwame": {"atk": 87, "def": 79, "mob": 138}},
+  {"name": "乱藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 31, "def": 40, "mob": 55}, "kiwame": {"atk": 86, "def": 76, "mob": 138}},
+  {"name": "俱利伽罗江", "type": "短刀", "rare": 1, "toku": {"atk": 32, "def": 41, "mob": 53}, "kiwame": null},
+  {"name": "药研藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 28, "def": 42, "mob": 53}, "kiwame": {"atk": 89, "def": 79, "mob": 135}},
+  {"name": "前田藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 31, "def": 41, "mob": 52}, "kiwame": {"atk": 81, "def": 83, "mob": 130}},
+  {"name": "秋田藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 30, "def": 42, "mob": 52}, "kiwame": {"atk": 82, "def": 83, "mob": 140}},
+  {"name": "信浓藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 27, "def": 44, "mob": 51}, "kiwame": {"atk": 81, "def": 80, "mob": 138}},
+  {"name": "北谷菜切", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 42, "mob": 51}, "kiwame": {"atk": 80, "def": 79, "mob": 133}},
+  {"name": "后藤藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 35, "def": 44, "mob": 49}, "kiwame": {"atk": 84, "def": 82, "mob": 143}},
+  {"name": "小夜左文字", "type": "短刀", "rare": 1, "toku": {"atk": 33, "def": 44, "mob": 49}, "kiwame": {"atk": 92, "def": 80, "mob": 126}},
+  {"name": "包丁藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 34, "def": 40, "mob": 48}, "kiwame": {"atk": 91, "def": 76, "mob": 127}},
+  {"name": "毛利藤四郎", "type": "短刀", "rare": 1, "toku": {"atk": 26, "def": 40, "mob": 48}, "kiwame": {"atk": 85, "def": 78, "mob": 125}},
+  {"name": "治金丸", "type": "胁差", "rare": 2, "toku": {"atk": 47, "def": 41, "mob": 56}, "kiwame": {"atk": 101, "def": 86, "mob": 78}},
+  {"name": "火车切", "type": "胁差", "rare": 2, "toku": {"atk": 46, "def": 51, "mob": 55}, "kiwame": null},
+  {"name": "骨喰藤四郎", "type": "胁差", "rare": 2, "toku": {"atk": 47, "def": 48, "mob": 54}, "kiwame": {"atk": 99, "def": 90, "mob": 79}},
+  {"name": "物吉贞宗", "type": "胁差", "rare": 2, "toku": {"atk": 41, "def": 60, "mob": 53}, "kiwame": {"atk": 86, "def": 105, "mob": 77}},
+  {"name": "泛尘", "type": "胁差", "rare": 2, "toku": {"atk": 45, "def": 45, "mob": 53}, "kiwame": {"atk": 96, "def": 94, "mob": 74}},
+  {"name": "肥前忠广", "type": "胁差", "rare": 2, "toku": {"atk": 48, "def": 40, "mob": 52}, "kiwame": {"atk": 100, "def": 85, "mob": 74}},
+  {"name": "笼手切江", "type": "胁差", "rare": 2, "toku": {"atk": 41, "def": 44, "mob": 52}, "kiwame": {"atk": 90, "def": 98, "mob": 67}},
+  {"name": "黏青江", "type": "胁差", "rare": 2, "toku": {"atk": 44, "def": 46, "mob": 52}, "kiwame": {"atk": 92, "def": 88, "mob": 76}},
+  {"name": "堀川国广", "type": "胁差", "rare": 2, "toku": {"atk": 47, "def": 43, "mob": 50}, "kiwame": {"atk": 99, "def": 85, "mob": 73}},
+  {"name": "鲶尾藤四郎", "type": "胁差", "rare": 2, "toku": {"atk": 45, "def": 45, "mob": 48}, "kiwame": {"atk": 95, "def": 87, "mob": 70}},
+  {"name": "浦岛虎彻", "type": "胁差", "rare": 2, "toku": {"atk": 44, "def": 50, "mob": 42}, "kiwame": {"atk": 92, "def": 95, "mob": 61}},
+  {"name": "压切长谷部", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 57}, "kiwame": {"atk": 109, "def": 99, "mob": 70}},
+  {"name": "孙六兼元", "type": "打刀", "rare": 3, "toku": {"atk": 62, "def": 51, "mob": 55}, "kiwame": null},
+  {"name": "南泉一文字", "type": "打刀", "rare": 2, "toku": {"atk": 57, "def": 45, "mob": 54}, "kiwame": {"atk": 100, "def": 95, "mob": 67}},
+  {"name": "丰前江", "type": "打刀", "rare": 2, "toku": {"atk": 59, "def": 50, "mob": 53}, "kiwame": {"atk": 107, "def": 103, "mob": 69}},
+  {"name": "山姥切长义", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 47, "mob": 53}, "kiwame": {"atk": 103, "def": 94, "mob": 65}},
+  {"name": "蜂须贺虎彻", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 53, "mob": 52}, "kiwame": {"atk": 105, "def": 97, "mob": 60}},
+  {"name": "安宅切", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 55, "mob": 52}, "kiwame": null},
+  {"name": "五月雨江", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 49, "mob": 52}, "kiwame": {"atk": 108, "def": 95, "mob": 66}},
+  {"name": "山姥切国广", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 49, "mob": 52}, "kiwame": {"atk": 103, "def": 96, "mob": 62}},
+  {"name": "二筋樋贞宗", "type": "打刀", "rare": 2, "toku": {"atk": 63, "def": 54, "mob": 51}, "kiwame": null},
+  {"name": "松井江", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 53, "mob": 51}, "kiwame": {"atk": 110, "def": 98, "mob": 64}},
+  {"name": "鸣狐", "type": "打刀", "rare": 2, "toku": {"atk": 58, "def": 50, "mob": 51}, "kiwame": {"atk": 103, "def": 98, "mob": 66}},
+  {"name": "加州清光", "type": "打刀", "rare": 2, "toku": {"atk": 55, "def": 50, "mob": 51}, "kiwame": {"atk": 102, "def": 96, "mob": 63}},
+  {"name": "源清磨", "type": "打刀", "rare": 2, "toku": {"atk": 62, "def": 47, "mob": 50}, "kiwame": {"atk": 110, "def": 93, "mob": 61}},
+  {"name": "歌仙兼定", "type": "打刀", "rare": 2, "toku": {"atk": 59, "def": 50, "mob": 50}, "kiwame": {"atk": 112, "def": 90, "mob": 58}},
+  {"name": "富田江", "type": "打刀", "rare": 3, "toku": {"atk": 61, "def": 70, "mob": 49}, "kiwame": null},
+  {"name": "稻叶江", "type": "打刀", "rare": 3, "toku": {"atk": 65, "def": 58, "mob": 49}, "kiwame": null},
+  {"name": "村云江", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 49}, "kiwame": null},
+  {"name": "大庆直胤", "type": "打刀", "rare": 2, "toku": {"atk": 56, "def": 48, "mob": 49}, "kiwame": null},
+  {"name": "大和守安定", "type": "打刀", "rare": 2, "toku": {"atk": 56, "def": 50, "mob": 49}, "kiwame": {"atk": 97, "def": 96, "mob": 57}},
+  {"name": "石田正宗", "type": "打刀", "rare": 3, "toku": {"atk": 58, "def": 61, "mob": 48}, "kiwame": null},
+  {"name": "水心子正秀", "type": "打刀", "rare": 2, "toku": {"atk": 56, "def": 49, "mob": 48}, "kiwame": {"atk": 101, "def": 102, "mob": 58}},
+  {"name": "地藏行平", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 50, "mob": 47}, "kiwame": {"atk": 111, "def": 98, "mob": 61}},
+  {"name": "龟甲贞宗", "type": "打刀", "rare": 2, "toku": {"atk": 54, "def": 55, "mob": 47}, "kiwame": {"atk": 102, "def": 97, "mob": 58}},
+  {"name": "云重", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 48, "mob": 47}, "kiwame": null},
+  {"name": "陆奥守吉行", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 47, "mob": 47}, "kiwame": {"atk": 106, "def": 100, "mob": 59}},
+  {"name": "南海太郎朝尊", "type": "打刀", "rare": 2, "toku": {"atk": 60, "def": 51, "mob": 46}, "kiwame": {"atk": 108, "def": 103, "mob": 60}},
+  {"name": "宗三左文字", "type": "打刀", "rare": 2, "toku": {"atk": 53, "def": 47, "mob": 46}, "kiwame": {"atk": 97, "def": 97, "mob": 58}},
+  {"name": "桑名江", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 54, "mob": 43}, "kiwame": {"atk": 111, "def": 109, "mob": 57}},
+  {"name": "长曾祢虎彻", "type": "打刀", "rare": 2, "toku": {"atk": 68, "def": 53, "mob": 42}, "kiwame": {"atk": 113, "def": 104, "mob": 57}},
+  {"name": "后家兼光", "type": "打刀", "rare": 2, "toku": {"atk": 61, "def": 56, "mob": 41}, "kiwame": null},
+  {"name": "和泉守兼定", "type": "打刀", "rare": 3, "toku": {"atk": 70, "def": 69, "mob": 36}, "kiwame": {"atk": 125, "def": 114, "mob": 60}},
+  {"name": "大俱利伽罗", "type": "打刀", "rare": 3, "toku": {"atk": 69, "def": 69, "mob": 33}, "kiwame": {"atk": 120, "def": 108, "mob": 52}},
+  {"name": "同田贯正国", "type": "打刀", "rare": 3, "toku": {"atk": 69, "def": 65, "mob": 33}, "kiwame": {"atk": 116, "def": 101, "mob": 56}},
+  {"name": "千子村正", "type": "打刀", "rare": 3, "toku": {"atk": 73, "def": 66, "mob": 31}, "kiwame": {"atk": 122, "def": 105, "mob": 57}},
+  {"name": "小乌丸", "type": "太刀", "rare": 5, "toku": {"atk": 65, "def": 65, "mob": 53}, "kiwame": {"atk": 124, "def": 122, "mob": 79}},
+  {"name": "小豆长光", "type": "太刀", "rare": 3, "toku": {"atk": 73, "def": 73, "mob": 52}, "kiwame": {"atk": 129, "def": 138, "mob": 69}},
+  {"name": "膝丸", "type": "太刀", "rare": 2, "toku": {"atk": 69, "def": 69, "mob": 51}, "kiwame": {"atk": 126, "def": 128, "mob": 78}},
+  {"name": "童子切安纲·剥落", "type": "太刀", "rare": 5, "toku": {"atk": 74, "def": 70, "mob": 50}, "kiwame": null},
+  {"name": "小龙景光", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 74, "mob": 49}, "kiwame": {"atk": 128, "def": 133, "mob": 70}},
+  {"name": "日光一文字", "type": "太刀", "rare": 4, "toku": {"atk": 74, "def": 71, "mob": 49}, "kiwame": null},
+  {"name": "波平行安", "type": "太刀", "rare": 3, "toku": {"atk": 73, "def": 62, "mob": 49}, "kiwame": null},
+  {"name": "笹贯", "type": "太刀", "rare": 3, "toku": {"atk": 69, "def": 66, "mob": 49}, "kiwame": null},
+  {"name": "明石国行", "type": "太刀", "rare": 3, "toku": {"atk": 63, "def": 67, "mob": 49}, "kiwame": {"atk": 120, "def": 127, "mob": 72}},
+  {"name": "索哈亚之剑", "type": "太刀", "rare": 3, "toku": {"atk": 70, "def": 72, "mob": 48}, "kiwame": {"atk": 127, "def": 129, "mob": 68}},
+  {"name": "拔丸", "type": "太刀", "rare": 4, "toku": {"atk": 69, "def": 68, "mob": 47}, "kiwame": null},
+  {"name": "云生", "type": "太刀", "rare": 3, "toku": {"atk": 64, "def": 73, "mob": 46}, "kiwame": null},
+  {"name": "云次", "type": "太刀", "rare": 3, "toku": {"atk": 62, "def": 72, "mob": 46}, "kiwame": null},
+  {"name": "八八王国吉", "type": "太刀", "rare": 3, "toku": {"atk": 70, "def": 67, "mob": 45}, "kiwame": null},
+  {"name": "鬼丸国纲", "type": "太刀", "rare": 5, "toku": {"atk": 77, "def": 67, "mob": 44}, "kiwame": {"atk": 140, "def": 120, "mob": 70}},
+  {"name": "八丁念佛", "type": "太刀", "rare": 3, "toku": {"atk": 69, "def": 71, "mob": 42}, "kiwame": null},
+  {"name": "一文字则宗", "type": "太刀", "rare": 5, "toku": {"atk": 71, "def": 72, "mob": 41}, "kiwame": null},
+  {"name": "福岛光忠", "type": "太刀", "rare": 4, "toku": {"atk": 73, "def": 68, "mob": 41}, "kiwame": null},
+  {"name": "小狐丸", "type": "太刀", "rare": 3, "toku": {"atk": 68, "def": 69, "mob": 41}, "kiwame": {"atk": 125, "def": 120, "mob": 69}},
+  {"name": "古备前信房", "type": "太刀", "rare": 4, "toku": {"atk": 72, "def": 70, "mob": 40}, "kiwame": null},
+  {"name": "道誉一文字", "type": "太刀", "rare": 5, "toku": {"atk": 73, "def": 67, "mob": 39}, "kiwame": null},
+  {"name": "姬鹤一文字", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 74, "mob": 39}, "kiwame": null},
+  {"name": "狐崎为次", "type": "太刀", "rare": 4, "toku": {"atk": 63, "def": 76, "mob": 39}, "kiwame": null},
+  {"name": "大包平", "type": "太刀", "rare": 5, "toku": {"atk": 75, "def": 70, "mob": 38}, "kiwame": {"atk": 133, "def": 125, "mob": 64}},
+  {"name": "三郎国宗", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 75, "mob": 38}, "kiwame": null},
+  {"name": "古今传授的太刀", "type": "太刀", "rare": 4, "toku": {"atk": 71, "def": 71, "mob": 38}, "kiwame": {"atk": 126, "def": 132, "mob": 65}},
+  {"name": "髭切", "type": "太刀", "rare": 2, "toku": {"atk": 70, "def": 70, "mob": 38}, "kiwame": {"atk": 130, "def": 128, "mob": 63}},
+  {"name": "数珠丸恒次", "type": "太刀", "rare": 5, "toku": {"atk": 62, "def": 78, "mob": 38}, "kiwame": {"atk": 123, "def": 144, "mob": 60}},
+  {"name": "大般若长光", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 72, "mob": 38}, "kiwame": {"atk": 126, "def": 135, "mob": 63}},
+  {"name": "面影", "type": "太刀", "rare": 3, "toku": {"atk": 71, "def": 67, "mob": 38}, "kiwame": null},
+  {"name": "严岛之友成", "type": "太刀", "rare": 4, "toku": {"atk": 67, "def": 69, "mob": 38}, "kiwame": null},
+  {"name": "三日月宗近", "type": "太刀", "rare": 5, "toku": {"atk": 72, "def": 72, "mob": 37}, "kiwame": {"atk": 129, "def": 130, "mob": 67}},
+  {"name": "江雪左文字", "type": "太刀", "rare": 4, "toku": {"atk": 72, "def": 70, "mob": 37}, "kiwame": {"atk": 132, "def": 123, "mob": 59}},
+  {"name": "莺丸", "type": "太刀", "rare": 4, "toku": {"atk": 71, "def": 69, "mob": 37}, "kiwame": {"atk": 125, "def": 127, "mob": 60}},
+  {"name": "山伏国广", "type": "太刀", "rare": 3, "toku": {"atk": 72, "def": 66, "mob": 37}, "kiwame": {"atk": 129, "def": 121, "mob": 60}},
+  {"name": "狮子王", "type": "太刀", "rare": 3, "toku": {"atk": 66, "def": 72, "mob": 37}, "kiwame": {"atk": 119, "def": 128, "mob": 63}},
+  {"name": "山鸟毛", "type": "太刀", "rare": 5, "toku": {"atk": 73, "def": 80, "mob": 36}, "kiwame": {"atk": 132, "def": 145, "mob": 59}},
+  {"name": "实休光忠", "type": "太刀", "rare": 4, "toku": {"atk": 74, "def": 71, "mob": 36}, "kiwame": null},
+  {"name": "一期一振", "type": "太刀", "rare": 4, "toku": {"atk": 70, "def": 72, "mob": 36}, "kiwame": {"atk": 129, "def": 128, "mob": 57}},
+  {"name": "千代金丸", "type": "太刀", "rare": 3, "toku": {"atk": 65, "def": 69, "mob": 36}, "kiwame": {"atk": 122, "def": 132, "mob": 59}},
+  {"name": "大典太光世", "type": "太刀", "rare": 5, "toku": {"atk": 76, "def": 70, "mob": 35}, "kiwame": {"atk": 138, "def": 131, "mob": 61}},
+  {"name": "烛台切光忠", "type": "太刀", "rare": 3, "toku": {"atk": 73, "def": 72, "mob": 34}, "kiwame": {"atk": 135, "def": 133, "mob": 55}},
+  {"name": "鹤丸国永", "type": "太刀", "rare": 4, "toku": {"atk": 69, "def": 69, "mob": 34}, "kiwame": {"atk": 130, "def": 124, "mob": 70}},
+  {"name": "柏太刀", "type": "大太刀", "rare": 3, "toku": {"atk": 81, "def": 62, "mob": 30}, "kiwame": null},
+  {"name": "桃太郎祐定", "type": "大太刀", "rare": 3, "toku": {"atk": 84, "def": 81, "mob": 28}, "kiwame": null},
+  {"name": "祢祢切丸", "type": "大太刀", "rare": 3, "toku": {"atk": 90, "def": 62, "mob": 27}, "kiwame": {"atk": 150, "def": 115, "mob": 45}},
+  {"name": "萤丸", "type": "大太刀", "rare": 4, "toku": {"atk": 81, "def": 74, "mob": 18}, "kiwame": {"atk": 139, "def": 123, "mob": 37}},
+  {"name": "太郎太刀", "type": "大太刀", "rare": 3, "toku": {"atk": 82, "def": 77, "mob": 17}, "kiwame": {"atk": 140, "def": 125, "mob": 35}},
+  {"name": "次郎太刀", "type": "大太刀", "rare": 3, "toku": {"atk": 84, "def": 80, "mob": 16}, "kiwame": {"atk": 144, "def": 130, "mob": 30}},
+  {"name": "石切丸", "type": "大太刀", "rare": 3, "toku": {"atk": 85, "def": 68, "mob": 13}, "kiwame": {"atk": 145, "def": 112, "mob": 26}},
+  {"name": "日本号", "type": "枪", "rare": 4, "toku": {"atk": 72, "def": 50, "mob": 51}, "kiwame": {"atk": 120, "def": 84, "mob": 70}},
+  {"name": "人间无骨", "type": "枪", "rare": 3, "toku": {"atk": 71, "def": 50, "mob": 47}, "kiwame": null},
+  {"name": "大千鸟十文字枪", "type": "枪", "rare": 3, "toku": {"atk": 74, "def": 52, "mob": 43}, "kiwame": {"atk": 124, "def": 86, "mob": 65}},
+  {"name": "御手杵", "type": "枪", "rare": 3, "toku": {"atk": 69, "def": 51, "mob": 42}, "kiwame": {"atk": 122, "def": 94, "mob": 62}},
+  {"name": "蜻蛉切", "type": "枪", "rare": 3, "toku": {"atk": 76, "def": 63, "mob": 27}, "kiwame": {"atk": 126, "def": 87, "mob": 60}},
+  {"name": "巴形薙刀", "type": "薙刀", "rare": 3, "toku": {"atk": 65, "def": 50, "mob": 45}, "kiwame": {"atk": 119, "def": 100, "mob": 61}},
+  {"name": "静形薙刀", "type": "薙刀", "rare": 3, "toku": {"atk": 67, "def": 50, "mob": 44}, "kiwame": {"atk": 123, "def": 95, "mob": 59}},
+  {"name": "岩融", "type": "薙刀", "rare": 3, "toku": {"atk": 68, "def": 51, "mob": 42}, "kiwame": {"atk": 125, "def": 98, "mob": 57}},
+  {"name": "七星剑", "type": "剑", "rare": 5, "toku": {"atk": 45, "def": 77, "mob": 42}, "kiwame": null},
+  {"name": "丙子椒林剑", "type": "剑", "rare": 5, "toku": {"atk": 70, "def": 69, "mob": 40}, "kiwame": null},
+  {"name": "白山吉光", "type": "剑", "rare": 4, "toku": {"atk": 40, "def": 75, "mob": 22}, "kiwame": {"atk": 101, "def": 144, "mob": 50}},
+];
+</script>
+<script>
+"use strict";
+/* 誉分散的最适化ロジック
+   参考: 刀剑乱舞ONLINE Wiki*「战斗に个いて」「气力」、まこと氏·Uduki_A氏的
+   气力管理note、最速攻略まとめ「战力扩充计划中薙刀的运用方法」。
+   - 誉は、そ的战斗で敌的刀装·生存を最も削った男士に付く（オーバーキル分は
+     数えない）。同値则编成的上位が优先。
+   - 实质机动力 = 机动値 × (1 + Lv×0.04)（Lv101以降は伸びが1/10、青野原以降は
+     係数0.02）。内部値な的で画面的机动的数倍になる。表示はLv100基準に换算する。
+   - 气力补正は绝好调1.3·好调1.2·普通1.0·疲劳0.8·重疲劳0.5。
+     誉を取ると气力+10で速く強くなる一方、取れない男士は气力が下がって
+     补正的段差でさらに後手になる。实测（5-3·41周）では、全員に投石兵を
+     1个ず个そろえても、马と刀装で一番迟くされた短刀气力6まで落ちた。
+     そ的ため机动差は开くほどよいも的ではなく、装备で素的差を广げすぎる
+     案を避け、320战まわしたとき的气力的推移まで模擬して评价する。
+     实测（5-3想定·88周·若开局气力全員100）では、古今传授的太刀
+     Lv115→116（轻骑兵×2＋重步兵·无马·経验値417,276·气力100）的
+     下で、短刀5振（极Lv147～148）的経验値差は310,440～355,400と
+     約14.5%しかなかった的に、素的机动が最も低い太鼓钟贞宗（极141）に
+     候补中で最も机动补正的小さい王庭（+7、他は+10～+13）が付き、
+     铳兵＋轻步兵を持ちながら行动顺が短刀的最下位に固定された结果、
+     太鼓钟气力100→11に崩壊した（他は84～100、太鼓钟は无傷）。
+     経验値シェア的均匀度では成功に見えるため、判定は最恶的1振的
+     誉取得率と长期的气力見通しで行い、「素が最迟的男士に最小的马」と
+     行动顺最下位付近へ的固定には強い不利を付ける。
+     机动が詰まっていれば、气力が一段下がっても行动顺が大きく崩れず
+     誉を取り返せるが、差が开いていると一段下がった时点で二度と
+     殴れなくなる（恶循环的入口は「一番迟い男士」である）。
+   - 逆に、素で速い男士を青毛（机动+0）的ような马で抑え、迟い男士に
+     机动的上がる马を回して顺序を入れ替える调整も、行き過ぎると
+     そ的男士が誉を逃す。实测（5-3·33周）では、短刀的中で素が
+     最速的博多藤四郎·极が铳兵＋轻步兵で马が青毛、太閤·愛染が
+     白毛、後藤が王庭で、博多气力46まで落ち、他は80～100に
+     保たれた。素が最迟的太鼓钟も青毛だったが气力82に保たれており、
+     青毛そ的も的ではなく、速い男士を抑える形と、刀装や若开局时的
+     气力的ばら个きが重なった分として見る。若开局时的气力は全員
+     70以上でばらばらだったため、落ちた分すべてを编成的せいとは
+     言えない。そこで「速い男士马で抑える」案には弱い敌ほど
+     強い不利を付け、气力模擬も全員100からでなく、1振
+     若开局70（好调）で他が绝好调という不確かさ的最恶ケースまで
+     含めて评价する。抑えた男士に余裕がない案は、若开局时的气力が
+     一段低いで取り返せなくなるためである。
+   - 弱い敌では远战と先手的白刃で战斗が終わり、後手が殴る前に敌が
+     残らなくなる。白刃的効きを行动顺に减らし、誉を取れない男士は
+     气力が下がってさらに後手になる恶循环で、偏りを増幅して見る。
+   - 远战持ちと无远战が混ざると、无远战は行动顺が最速でも誉を
+     ほぼ取れない。远战で削れた敌は残り生存が少なく、白刃的
+     オーバーキル头打ちで远战分的差を取り返せないためである。
+     弱い敌ほど无远战に強い不利を付け、远战を装备できる男士を
+     0個的ままにする编成は避开（速い男士的远战を外して均さない）。
+   - ダメージは刀種补正（打击补正×ダメージ补正）とヒット数、攻击範囲で変わる。
+     屋内では大太刀は单体·薙刀は2体に制限され、弓·投石的远战は发生しない。
+   - 远战的强度は铳 ＞ 弓 ＞ 投石、同ダメージ时的誉优先は弓 ＞ 铳 ＞ 投石。
+     极太刀的先制攻击（马装备时·稀に发生）は远战より前に処理される。
+   - 队长は胜利で气力+3回復する的で誉を抑え、远战を持たせない的が定石。
+     七星剑·丙子椒林剑は神技で气力を多く使うため誉を多めに配分する。 */
+var HORSES = [
+  { name:"无马", atk:0, mob:0, unique:false },
+  { name:"青毛", atk:5, mob:0, unique:false },
+  { name:"鹿毛", atk:3, mob:2, unique:false },
+  { name:"白毛", atk:0, mob:5, unique:false },
+  { name:"王庭", atk:3, mob:7, unique:true },
+  { name:"三国黑", atk:0, mob:10, unique:true },
+  { name:"松风", atk:2, mob:13, unique:true },
+  { name:"高楯黑", atk:0, mob:13, unique:true },
+  { name:"青海波", atk:0, mob:13, unique:true },
+  { name:"花柑子", atk:0, mob:15, unique:true },
+  { name:"小云雀", atk:0, mob:17, unique:true },
+  { name:"望月", atk:3, mob:17, unique:true }
+];
+/* 刀装は全10種类。数値は特上、typesは装备可能刀種（刀剑乱舞ONLINE Wiki* 装备一览で確认）。
+   轻步兵·重步兵は全刀种に装备できるが、轻骑兵／精锐兵（轻步兵的上位互换）や
+   重骑兵（重步兵的上位互换）を装备できる刀種には、通常は候补に出さない。
+   优先度で「优先」にした刀装は、そ的刀種にも候补として回る。 */
+var TOUSO = [
+  { name:"轻步兵", atk:0, def:0, mob:5, types:["短刀","胁差","打刀","太刀","大太刀","枪","薙刀","剑"], ranged:null },
+  { name:"重步兵", atk:3, def:5, mob:0, types:["短刀","胁差","打刀","太刀","大太刀","枪","薙刀","剑"], ranged:null },
+  { name:"精锐兵", atk:0, def:5, mob:5, types:["大太刀","剑"], ranged:null },
+  { name:"轻骑兵", atk:3, def:3, mob:5, types:["打刀","太刀","大太刀"], ranged:null },
+  { name:"重骑兵", atk:3, def:5, mob:3, types:["太刀","大太刀"], ranged:null },
+  { name:"盾兵", atk:0, def:10, mob:0, types:["胁差","打刀","太刀","大太刀","剑"], ranged:null },
+  { name:"枪兵", atk:0, def:0, mob:3, types:["枪","薙刀"], ranged:null },
+  { name:"投石兵", atk:0, def:0, mob:0, types:["短刀","胁差","打刀"], ranged:"stone" },
+  { name:"弓兵", atk:3, def:0, mob:0, types:["短刀","胁差","剑"], ranged:"bow" },
+  { name:"铳兵", atk:3, def:0, mob:0, types:["短刀","剑"], ranged:"gun" }
+];
+function tousoByName(name){
+  for (var i=0;i<TOUSO.length;i++) if (TOUSO[i].name===name) return TOUSO[i];
+  return undefined;
+}
+/* 上位互换を装备できる刀種では下位的刀装を候补から外す（优先指定时は除く） */
+var TOUSO_SUPERIOR = { "轻步兵":["轻骑兵","精锐兵"], "重步兵":["重骑兵"] };
+function tousoUsable(touso, swordType, priority){
+  if (touso.types.indexOf(swordType)<0) return false;
+  if (priority[touso.name]==="ban") return false;
+  var superiors = TOUSO_SUPERIOR[touso.name];
+  if (superiors && priority[touso.name]!=="priority"){
+    for (var i=0;i<superiors.length;i++){
+      var sup = tousoByName(superiors[i]);
+      if (sup && sup.types.indexOf(swordType)>=0 &&
+          priority[sup.name]!=="ban") return false;
+    }
+  }
+  return true;
+}
+function swordByName(name){
+  for (var i=0;i<SWORDS.length;i++) if (SWORDS[i].name===name) return SWORDS[i];
+  return undefined;
+}
+function slotsFor(sword, rank){
+  /* 2026年から打刀·极はレア度によらず刀装3格 */
+  if (sword.type==="打刀" && rank==="kiwame") return 3;
+  var rare = rank==="kiwame" ? sword.rare+1 : sword.rare;
+  if (rare<=1) return 1;
+  if (rare<=3) return 2;
+  return 3;
+}
+function baseStats(member){
+  var sword = swordByName(member.swordName);
+  if (!sword) return null;
+  var stats = member.rank==="kiwame" ? sword.kiwame : sword.toku;
+  if (!stats) return null;
+  return {
+    atk: member.atkOverride!==null && member.atkOverride!==undefined ? member.atkOverride : stats.atk,
+    def: stats.def,
+    mob: member.mobOverride!==null && member.mobOverride!==undefined ? member.mobOverride : stats.mob
+  };
+}
+function effectiveLevel(level){ return level<=100 ? level : 100+(level-100)/10; }
+var FIELD_FACTOR = { field:1, city:0.5, indoor:0 };
+/* マップ指定的プリセット（2026-12-27时点）。
+   通常合战场は刀剑乱舞ONLINE Wiki*「合战场一览」「战斗に个いて」的
+   强度（難易度）·时段·场所·天气に基づく。7·8面はレベル补正係数が
+   0.04→0.02に半减し、刀種补正も変わる（half）。
+   イベントは周回でよく使う区分を置き、战斗ごとに战场が変わる
+   連队战などは代表条件で计算する（noteに明记）。
+   大阪城は背景が屋内でも合战场制限はない。89階から高速枪が出る。 */
+var MAPS = [
+  { id:"1-1", group:"通常合战场 1 面·维新之记忆", label:"1-1 函馆", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"1-2", group:"通常合战场 1 面·维新之记忆", label:"1-2 会津", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"1-3", group:"通常合战场 1 面·维新之记忆", label:"1-3 宇都宫", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"1-4", group:"通常合战场 1 面·维新之记忆", label:"1-4 鸟羽", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"2-1", group:"通常合战场 2 面·江户之记忆", label:"2-1 鸟羽", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"2-2", group:"通常合战场 2 面·江户之记忆", label:"2-2 江户", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"2-3", group:"通常合战场 2 面·江户之记忆", label:"2-3 江户（元禄）", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"2-4", group:"通常合战场 2 面·江户之记忆", label:"2-4 大阪（大阪冬之阵）", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"3-1", group:"通常合战场 3 面·织丰之记忆", label:"3-1 关原", diff:1, field:"field", time:"day", weather:"clear" },
+  { id:"3-2", group:"通常合战场 3 面·织丰之记忆", label:"3-2 本能寺", diff:2, field:"field", time:"day", weather:"clear" },
+  { id:"3-3", group:"通常合战场 3 面·织丰之记忆", label:"3-3 越前", diff:2, field:"field", time:"day", weather:"clear" },
+  { id:"3-4", group:"通常合战场 3 面·织丰之记忆", label:"3-4 安土", diff:2, field:"field", time:"day", weather:"clear" },
+  { id:"4-1", group:"通常合战场 4 面·战国之记忆", label:"4-1 长筱", diff:3, field:"field", time:"day", weather:"clear" },
+  { id:"4-2", group:"通常合战场 4 面·战国之记忆", label:"4-2 三方原", diff:3, field:"field", time:"day", weather:"clear" },
+  { id:"4-3", group:"通常合战场 4 面·战国之记忆", label:"4-3 桶狭间", diff:3, field:"field", time:"day", weather:"clear" },
+  { id:"4-4", group:"通常合战场 4 面·战国之记忆", label:"4-4 京都（西阵）", diff:3, field:"field", time:"day", weather:"clear" },
+  { id:"5-1", group:"通常合战场 5 面·武家之记忆", label:"5-1 镰仓（元弘之乱）", diff:3, field:"field", time:"day", weather:"clear" },
+  { id:"5-2", group:"通常合战场 5 面·武家之记忆", label:"5-2 博多湾（元寇）", diff:3, field:"field", time:"day", weather:"clear" },
+  { id:"5-3", group:"通常合战场 5 面·武家之记忆", label:"5-3 墨俣（承久之乱）", diff:3, field:"field", time:"day", weather:"clear",
+    note:"开局分支可能绕路，战斗格也偏少。高等级部队会靠远战与先手白刃削减敌人，行动顺偏慢的男士较难分到誉。",
+    warn:"5-3 战斗格少，部队较强时远战与先手白刃会让战斗很快结束，行动顺慢的男士拿不到誉、气力持续下降。无远战的男士即便最快也拿不到誉，因此不要拆掉快男士的远战，而应全员各配 1 个远战。同时请避免「给先天机动最低者配候选中机动补正最小的马、将其固定在行动顺末位」以及「只用青毛之类不加机动的马压住先天快的男士」这两种配法。88 周实测中，即便经验差仅约 14.5%，最慢男士配了最小马的编成里，只有他气力从 100 掉到 11。马请给慢的男士配加机动的，或全员统一；拿誉过多者用投石兵或不加机动的马压制。周回前把全员气力统一到 81 以上（绝好调）也很重要。也可考虑减少人数或换到敌人更硬的地图。" },
+  { id:"5-4", group:"通常合战场 5 面·武家之记忆", label:"5-4 厚樫山（阿津贺志山之战）", diff:3, field:"field", time:"day", weather:"clear" },
+  { id:"6-1", group:"通常合战场 6 面·池田屋之记忆", label:"6-1 京都（市中）", diff:3, field:"city", time:"night", weather:"clear", fastSpear:true },
+  { id:"6-2", group:"通常合战场 6 面·池田屋之记忆", label:"6-2 京都（三条大桥）", diff:4, field:"city", time:"night", weather:"clear", fastSpear:true },
+  { id:"6-3", group:"通常合战场 6 面·池田屋之记忆", label:"6-3 京都（池田屋二楼）", diff:4, field:"indoor", time:"night", weather:"clear", fastSpear:true },
+  { id:"6-4", group:"通常合战场 6 面·池田屋之记忆", label:"6-4 京都（池田屋一楼）", diff:4, field:"indoor", time:"night", weather:"clear", fastSpear:true,
+    note:"道中为夜晚·屋内战。第 3 周起只有 Boss 点为白天·市街战，本工具按道中条件计算。" },
+  { id:"7-1", group:"通常合战场 7 面·延享之记忆", label:"7-1 江户（新桥）", diff:5, field:"city", time:"day", weather:"clear", half:true },
+  { id:"7-2", group:"通常合战场 7 面·延享之记忆", label:"7-2 江户（白金台）", diff:6, field:"city", time:"day", weather:"rain", half:true,
+    note:"因下雨，铳兵远战不会触发。弓兵·投石兵有效。" },
+  { id:"7-3", group:"通常合战场 7 面·延享之记忆", label:"7-3 江户（江户城下）", diff:7, field:"city", time:"day", weather:"clear", half:true },
+  { id:"7-4", group:"通常合战场 7 面·延享之记忆", label:"7-4 江户（江户城内）", diff:7, field:"indoor", time:"night", weather:"clear", half:true, gunFactor:0.5, fastSpear:true,
+    note:"夜晚·屋内战。城内格铳兵远战也不会触发，故按铳兵效果减半计算。路线依侦察值分支。",
+    warn:"7-4 在城内格连铳兵也无法使用。靠远战分散誉的设计较难奏效，故倾向于通过白刃战行动顺与打击间隔来分散。" },
+  { id:"8-1", group:"通常合战场 8 面·青野原之记忆", label:"8-1 京都（阿弥陀峰）", diff:6, field:"field", time:"day", weather:"clear", half:true, fastSpear:true },
+  { id:"8-2", group:"通常合战场 8 面·青野原之记忆", label:"8-2 信浓（上田城）", diff:6, field:"field", time:"day", weather:"clear", half:true, fastSpear:true },
+  { id:"8-3", group:"通常合战场 8 面·青野原之记忆", label:"8-3 美浓（青野原）", diff:7, field:"field", time:"morning", weather:"drizzle", half:true, fastSpear:true,
+    note:"清晨战·细雨。短刀·胁差·打刀·剑略微有利，铳兵远战伤害减半。",
+    warn:"8-3 细雨使铳兵远战减半。短刀的远战用弓兵·投石兵更稳定地作用于誉。" },
+  { id:"8-4", group:"通常合战场 8 面·青野原之记忆", label:"8-4 京都（五条）", diff:8, field:"city", time:"day", weather:"clear", half:true, fastSpear:true,
+    note:"前半为市街战，终盘河原为野战。马的效果按较保守的市街战（减半）计算。" },
+  { id:"osaka-51", group:"活动·沉睡于地下的千两箱（大阪城）", label:"大阪城 51～70 层", diff:5, field:"field", time:"day", weather:"clear",
+    note:"背景虽为室内，但没有任何合战场限制。马与远战均正常生效。" },
+  { id:"osaka-71", group:"活动·沉睡于地下的千两箱（大阪城）", label:"大阪城 71～88 层", diff:6, field:"field", time:"day", weather:"clear",
+    note:"背景虽为室内，但没有任何合战场限制。此区间尚未出现高速枪。" },
+  { id:"osaka-89", group:"活动·沉睡于地下的千两箱（大阪城）", label:"大阪城 89～98 层", diff:7, field:"field", time:"day", weather:"clear", fastSpear:true,
+    note:"从 89 层起加入高速枪与薙刀，难度骤升。背景虽为室内但无合战场限制。" },
+  { id:"osaka-99", group:"活动·沉睡于地下的千两箱（大阪城）", label:"大阪城 99 层", diff:8, field:"field", time:"day", weather:"clear", fastSpear:true,
+    note:"最下层。敌人硬且数量多，誉较易分散，但需要应对高速枪。背景虽为室内但无合战场限制。",
+    warn:"大阪城 99 层道中与 Boss 均会出现高速枪。请考虑用远战先削、丙子椒林剑束缚，或用高机动极短刀先制。" },
+  { id:"rentai-easy", group:"活动·连队战", label:"连队战 易", diff:2, field:"field", time:"day", weather:"clear",
+    note:"每场战斗白天·夜晚交替。按代表条件白天·野战计算。" },
+  { id:"rentai-normal", group:"活动·连队战", label:"连队战 普", diff:3, field:"field", time:"day", weather:"clear",
+    note:"部分混有夜战·市街战·屋内战。按代表条件白天·野战计算。" },
+  { id:"rentai-hard", group:"活动·连队战", label:"连队战 难", diff:4, field:"field", time:"day", weather:"clear", rangedFactor:0.9,
+    note:"混有夜晚·屋内战（含不可远战的格）。按代表条件白天·野战，远战效果略保守计算。" },
+  { id:"rentai-expert", group:"活动·连队战", label:"连队战 超难", diff:6, field:"city", time:"day", weather:"clear", rangedFactor:0.85, fastSpear:true,
+    note:"混有屋内战·市街战·夜战。按代表条件白天·市街战，远战效果保守计算。" },
+  { id:"rentai-ran", group:"活动·连队战", label:"连队战 乱（昼夜之乱）", diff:7, field:"city", time:"night", weather:"clear", rangedFactor:0.85, fastSpear:true,
+    note:"白天与夜晚、市街战大致各半。按代表条件夜晚·市街战，远战效果保守计算。" },
+  { id:"kakuju-easy", group:"活动·战力扩充计划", label:"战力扩充计划 演习·易", diff:3, field:"field", time:"day", weather:"clear" },
+  { id:"kakuju-normal", group:"活动·战力扩充计划", label:"战力扩充计划 演习·普", diff:4, field:"city", time:"night", weather:"clear",
+    note:"夜晚·市街战。短刀·胁差·打刀有利。" },
+  { id:"kakuju-hard", group:"活动·战力扩充计划", label:"战力扩充计划 演习·难", diff:5, field:"city", time:"day", weather:"clear" },
+  { id:"kakuju-expert", group:"活动·战力扩充计划", label:"战力扩充计划 演习·超难", diff:6, field:"city", time:"day", weather:"clear",
+    note:"会有与虚拟检非违使的战斗。按市街战计算。" }
+];
+function mapById(id){
+  if (!id) return null;
+  for (var i=0;i<MAPS.length;i++) if (MAPS[i].id===id) return MAPS[i];
+  return null;
+}
+/* 難易度（强度）ごと的目安レベルを、初换算的数値にしたも的。
+   公式目安: 1=初10 / 2=初25 / 3=初50 / 4=初75 / 5=初90·极35 /
+   6=极40 / 7=极50 / 8=极65。极は初换算で+55として比べる。 */
+var DIFF_REC_POWER = { 1:10, 2:25, 3:50, 4:75, 5:90, 6:95, 7:105, 8:120 };
+var DIFF_REC_LABEL = { 1:"特 Lv10", 2:"特 Lv25", 3:"特 Lv50", 4:"特 Lv75",
+  5:"特 Lv90／极 Lv35", 6:"极 Lv40", 7:"极 Lv50", 8:"极 Lv65" };
+function memberPower(member){ return member.level+(member.rank==="kiwame" ? 55 : 0); }
+/* マップ的目安と部队平均から「敌的强度」を推定する。
+   目安はボスを1回倒せる水準な的で、かなり上回って初めて
+   オーバーキルで誉が寄る「弱め」とみなす。 */
+function suggestedEnemy(map, members){
+  if (!map || !members || members.length===0) return "normal";
+  var avg = members.reduce(function(a,m){ return a+memberPower(m); },0)/members.length;
+  var diff = avg-(DIFF_REC_POWER[map.diff] || 75);
+  if (diff>=85) return "weak";
+  if (diff<=0) return "strong";
+  return "normal";
+}
+/* 「敌的弱さ」的度合い（0～1）。弱いほど远战と先手で战斗が終わり、
+   後手が殴る前に敌が残らなくなる。マップ自动判定的ときは、目安レベルを
+   どれ上回っているかで度合いを変える（5-3に极Lv145級的部队则最大）。
+   手动指定的ときは区分ごと的代表値を使う。 */
+function enemyWeakness(options, members){
+  var base = options.enemy==="weak" ? 0.85 :
+    options.enemy==="strong" ? 0.12 : 0.38;
+  var map = mapById(options.mapId);
+  if (!map || !options.enemyAuto || !members || members.length===0) return base;
+  var avg = members.reduce(function(a,m){ return a+memberPower(m); },0)/members.length;
+  var diff = avg-(DIFF_REC_POWER[map.diff] || 75);
+  if (options.enemy==="weak")
+    return Math.min(1, 0.7+Math.max(0,diff-85)/200);
+  if (options.enemy==="strong")
+    return Math.max(0.05, 0.2+diff/400);
+  return 0.25+Math.min(85,Math.max(0,diff))/340;
+}
+/* 刀種补正（打击补正×ダメージ补正）。青野原以降（half）は値が変わる */
+function typeDamageCoef(type, half){
+  if (half){
+    if (type==="打刀") return 1.3;
+    if (type==="太刀") return 1.1*1.2;
+    if (type==="大太刀") return 0.9;
+    if (type==="枪") return 1.2*0.6;
+    if (type==="薙刀") return 0.2;
+    return 1;
+  }
+  if (type==="打刀") return 1.3*0.65;
+  if (type==="太刀") return 1.1*0.85;
+  if (type==="枪") return 1.2*0.6;
+  if (type==="薙刀") return 0.4*0.35;
+  return 1;
+}
+/* 攻击範囲（同时に攻击できる敌的数）。屋内では大太刀单体·薙刀2体に制限 */
+function rangeTargets(type, field){
+  if (type==="薙刀") return field==="indoor" ? 2 : 6;
+  if (type==="大太刀") return field==="indoor" ? 1 : 3;
+  return 1;
+}
+/* 攻击ヒット数。ヒットが多いほど刀装的兵力で头打ちになりにくい */
+function hitCount(type){
+  if (type==="短刀") return 3;
+  if (type==="胁差" || type==="打刀") return 2;
+  return 1;
+}
+/* 範囲攻击は、刀装·生存を複数体分まとめて削るため誉判定では
+   刀種补正的見た目より効く。屋内では範囲制限に合わせて弱める */
+function rangeCalib(type, field){
+  var full = type==="薙刀" ? 2.2 : type==="大太刀" ? 1.35 : 1;
+  if (full===1) return 1;
+  var targets = rangeTargets(type, field);
+  var fullTargets = type==="薙刀" ? 6 : 3;
+  return 1+(full-1)*(targets/fullTargets);
+}
+/* 屋内战的打击补正 */
+function indoorAtkCoef(type, field){
+  if (field!=="indoor") return 1;
+  if (type==="太刀") return 0.9;
+  if (type==="大太刀" || type==="枪" || type==="薙刀") return 0.8;
+  return 1;
+}
+/* 时段补正（打击）。夜战は短刀が大幅に、胁差·打刀が強化され、
+   太刀·大太刀·枪·薙刀は相对的に不利になる（Wiki*的检证値）。
+   清晨战（8-3）は変化が小さい。机动·行动顺には影響しない。 */
+function timeCoef(type, rank, rare, time){
+  if (time==="night"){
+    if (type==="短刀") return 3;
+    if (type==="胁差") return 2;
+    if (type==="打刀") return rare>=3 ? 1.3 : 1.5;
+    if (type==="太刀") return 1.05;
+    return 1;
+  }
+  if (time==="morning"){
+    if (type==="短刀") return rank==="kiwame" ? 1.05 : 1;
+    if (type==="胁差") return rank==="kiwame" ? 1 : 1.02;
+    if (type==="打刀") return rank==="kiwame" ? 1 : 1.03;
+    if (type==="太刀" || type==="大太刀") return 0.97;
+    if (type==="枪") return rank==="kiwame" ? 0.98 : 0.94;
+    if (type==="薙刀") return 0.94;
+    return 1;
+  }
+  return 1;
+}
+/* 远战刀装1个的强度（铳＞弓＞投石）。
+   屋内では弓·投石、雨では铳的远战が发生せず、细雨では铳が半减する。
+   夜战では远战回避が发生するため全体に少し割り引く。
+   gunFactorは7-4城内的ように铳が使えないマスが混ざる场合、
+   rangedFactorは連队战的ように远战不可的战斗が混ざる场合的近似。 */
+function rangedStrength(kind, options){
+  var field = options.field, weather = options.weather || "clear";
+  if (field==="indoor" && kind!=="gun") return 0;
+  if (weather==="rain" && kind==="gun") return 0;
+  var base = kind==="gun" ? 0.34 : kind==="bow" ? 0.30 : kind==="stone" ? 0.24 : 0;
+  if (kind==="gun"){
+    if (weather==="drizzle") base *= 0.5;
+    base *= (options.gunFactor===undefined ? 1 : options.gunFactor);
+  }
+  if (options.time==="night") base *= 0.85;
+  base *= (options.rangedFactor===undefined ? 1 : options.rangedFactor);
+  return base;
+}
+/* そ的刀種が、今的条件で効く远战刀装を装备できるか。
+   优先度で「不使用」「避开」にした远战しかない场合は、
+   无远战を避开ため的追加的罰则は付けない（ユーザー的指定を优先）。 */
+function canEquipEffectiveRanged(swordType, options){
+  if (options.ranged==="none") return false;
+  var priority = options.tousoPriority || {};
+  return TOUSO.some(function(t){
+    return t.ranged && t.types.indexOf(swordType)>=0 &&
+      rangedStrength(t.ranged, options)>0 &&
+      priority[t.name]!=="ban" && priority[t.name]!=="avoid";
+  });
+}
+/* 同ダメージ时的誉优先（弓＞铳＞投石） */
+function rangedPriority(kind){
+  if (kind==="bow") return 3;
+  if (kind==="gun") return 2;
+  if (kind==="stone") return 1;
+  return 0;
+}
+/* 敌的强度で决まる「1体·1ヒットあたり削れる量的头打ち」。
+   弱い敌ほどオーバーキルが无駄になり、範囲攻击·远战·多ヒットが有利になる */
+function damageCap(options){
+  if (options.enemy==="weak") return 0.18;
+  if (options.enemy==="strong") return 1.2;
+  return 0.4;
+}
+function softCap(chunk, cap){ return cap*(1-Math.exp(-chunk/cap)); }
+function tousoPatterns(sword, rank, policy, priority, options){
+  priority = priority || {};
+  var slots = slotsFor(sword, rank);
+  var allowed = TOUSO.filter(function(t){
+    if (!tousoUsable(t, sword.type, priority)) return false;
+    /* 屋内的弓·投石、雨的铳的ように远战が发生しない刀装は候补に出さない（优先指定时は除く） */
+    if (t.ranged && rangedStrength(t.ranged, options)===0 &&
+        priority[t.name]!=="priority") return false;
+    return true;
+  });
+  /* 「不使用」で装备できる刀装がなくなった刀種は、制限を无视して装备可能な全部を候补に回す */
+  if (allowed.length===0)
+    allowed = TOUSO.filter(function(t){ return t.types.indexOf(sword.type)>=0; });
+  var maxRanged = policy==="none" ? 0 : policy==="balanced" ? 1 : slots;
+  var patterns = [], current = [];
+  (function walk(start){
+    if (current.length===slots){
+      var ranged = current.filter(function(t){ return t.ranged; }).length;
+      if (ranged<=maxRanged) patterns.push(current.slice());
+      return;
+    }
+    for (var i=start;i<allowed.length;i++){
+      current.push(allowed[i]); walk(i); current.pop();
+    }
+  })(0);
+  return patterns;
+}
+function candidatesFor(member, options){
+  var sword = swordByName(member.swordName);
+  var base = baseStats(member);
+  if (!sword || !base) return [];
+  var factor = FIELD_FACTOR[options.field];
+  var coef = options.halfLevelBonus ? 0.02 : 0.04;
+  /* レベル补正は机动にも打击にも同じ係数でかかる */
+  var mobMult = 1+effectiveLevel(member.level)*coef;
+  var atkMult = mobMult;
+  var priority = options.tousoPriority || {};
+  var patterns = tousoPatterns(sword, member.rank, options.ranged, priority, options);
+  var horses = options.field==="indoor"
+    ? HORSES.filter(function(h){ return h.name==="无马"; }) : HORSES;
+  var out = [];
+  horses.forEach(function(horse){
+    patterns.forEach(function(touso){
+      function sum(key){ return touso.reduce(function(a,t){ return a+t[key]; },0); }
+      var mobStat = base.mob+sum("mob")+horse.mob*factor;
+      var atkStat = base.atk+sum("atk")+horse.atk*factor;
+      var defStat = base.def+sum("def");
+      var ranged = touso.filter(function(t){ return t.ranged; });
+      out.push({
+        horse:horse, touso:touso, mobStat:mobStat, atkStat:atkStat, defStat:defStat,
+        effMob:mobStat*mobMult, effAtk:atkStat*atkMult,
+        baseEffMob:base.mob*mobMult,
+        horseMob:horse.mob*factor,
+        equipMobBonus:sum("mob")+horse.mob*factor,
+        rangedStrength:ranged.reduce(function(a,t){
+          return a+rangedStrength(t.ranged, options); },0),
+        rangedPriority:ranged.reduce(function(a,t){
+          return a+(rangedStrength(t.ranged, options)>0
+            ? rangedPriority(t.ranged) : 0); },0),
+        rangedCount:ranged.length,
+        rangedActive:ranged.filter(function(t){
+          return rangedStrength(t.ranged, options)>0; }).length,
+        equipPower:touso.reduce(function(a,t){ return a+t.atk+t.def+t.mob; },0)+horse.atk+horse.mob,
+        priorityScore:touso.reduce(function(a,t){
+          var p = priority[t.name];
+          return a+(p==="priority" ? 0.18 : p==="avoid" ? -0.45 : 0);
+        },0)
+      });
+    });
+  });
+  return out;
+}
+/* 神技で气力を多く使うため、队长でも誉不足を免除しない刀剑 */
+function isFatigueSword(name){
+  return name==="七星剑" || name==="丙子椒林剑";
+}
+/* 誉的目标配分。队长は气力が回復する的で少なめ、
+   七星剑·丙子椒林剑は神技で气力を多く使う的で多めに */
+function targetShares(members, positions, options){
+  var weights = members.map(function(member,i){
+    var w = 1;
+    if (positions[i]===0 && options.captainSuppress && members.length>1) w = 0.45;
+    if (member.swordName==="七星剑") w *= 1.35;
+    if (member.swordName==="丙子椒林剑") w *= 1.45;
+    return w;
+  });
+  var total = weights.reduce(function(a,w){ return a+w; },0);
+  return weights.map(function(w){ return w/total; });
+}
+function defaultPositions(members, chosen){
+  var order = members.map(function(m,i){ return i; }).sort(function(a,b){
+    return chosen[a].effMob-chosen[b].effMob || chosen[a].effAtk-chosen[b].effAtk;
+  });
+  var positions = new Array(members.length);
+  order.forEach(function(memberIndex, pos){ positions[memberIndex] = pos; });
+  return positions;
+}
+/* 气力的段階と能力补正（Wiki*「气力」）。表示は100までだが、
+   内部には100を超える蓄積があるため、模擬では120まで储められるも的とする */
+function moraleMult(value){
+  if (value>=81) return 1.3;
+  if (value>=50) return 1.2;
+  if (value>=20) return 1.0;
+  if (value>=10) return 0.8;
+  return 0.5;
+}
+function moraleStateLabel(value){
+  if (value>=81) return "绝好调";
+  if (value>=50) return "好调";
+  if (value>=20) return "普通";
+  if (value>=10) return "疲劳";
+  return "重疲劳";
+}
+/* 神技的气力消费は条件付き发动的ため、每战的期待値として半分程度に近似する
+   （七星剑-2／丙子椒林剑-3、队长时はそ的倍が公称値） */
+function godSkillDrain(member, position){
+  if (member.swordName==="七星剑" || member.swordName==="丙子椒林剑")
+    return position===0 ? 3 : 1.5;
+  return 0;
+}
+/* 1战あたり的气力的基礎减少。出阵·归還时的减少（合战场により-6～-10）を
+   1周的战斗数で割った目安で、完全胜利S的+1などを差し引いた近似。
+   弱いマップは1周的战斗数が少なく、1战あたり的负担が重くなるため、
+   敌が弱いほど大きくする。誉+10と合わせると、弱い敌では誉的取り分が
+   およそ15%を切る男士から气力が下がり始める计算になる。 */
+function moraleDrainPerBattle(weakness){ return 0.9+0.6*weakness; }
+function moraleBreakEvenShare(member, position, weakness){
+  var drain = moraleDrainPerBattle(weakness)+godSkillDrain(member, position)
+    -(position===0 ? 3 : 0);
+  return drain/10;
+}
+/* 周回を重ねたとき的气力的恶循环を模擬する。若开局时的气力を渡し、
+   4战ごとに、そ的时点的气力补正（机动·打击にかかる）で誉的取り分を
+   计算し直して气力を更新する。誉を逃して气力が一段下がると机动补正も
+   下がってさらに後手になり、取り分がさらに减る、という連鎖が見える。
+   320战は、5-3を88周まわして最下位的短刀气力11まで落ちた
+   实测（1周あたり数战として80周前後）的規模に合わせた。160战では
+   そ的崩壊が途中で止まって見え、経验値的均匀度で成功と误判定する。
+   若开局时的气力は实際にはばら个く（实测では全員70以上でばらばら）ため、
+   全員100的基準に加え、即便只有 1 振以 70（好调）で他が绝好调という
+   最恶ケースも男士ごとに模擬し、余裕的ない案を避开材料にする。
+   70は「70以上」と分かっている範囲的下限で、实際的若开局値がそれより
+   高ければ结果は基準と最恶ケース的间に入る。 */
+var MORALE_SIM_BATTLES = 320;
+var MORALE_LOW_START = 70;
+function simulateMorale(members, chosen, options, positions, initialMorale){
+  var n = members.length;
+  var weakness = enemyWeakness(options, members);
+  var drain = moraleDrainPerBattle(weakness);
+  var morale = members.map(function(member,i){
+    return initialMorale && initialMorale[i]!==undefined
+      ? initialMorale[i] : 100;
+  });
+  var minMorale = morale.slice();
+  var below50At = members.map(function(){ return null; });
+  var below20At = members.map(function(){ return null; });
+  var block = 4;
+  for (var battle=0; battle<MORALE_SIM_BATTLES; battle+=block){
+    var mults = morale.map(function(v){ return moraleMult(v)/1.3; });
+    var ev = evaluate(members, chosen, options, positions, mults);
+    for (var i=0;i<n;i++){
+      var delta = (10*ev.scored[i].mvpShare-drain
+        +(positions[i]===0 ? 3 : 0)
+        -godSkillDrain(members[i], positions[i]))*block;
+      morale[i] = Math.max(0, Math.min(120, morale[i]+delta));
+      var shown = Math.min(100, morale[i]);
+      if (shown<minMorale[i]) minMorale[i] = shown;
+      if (below50At[i]===null && shown<50) below50At[i] = battle+block;
+      if (below20At[i]===null && shown<20) below20At[i] = battle+block;
+    }
+  }
+  return members.map(function(member,i){
+    var final = Math.min(100, morale[i]);
+    return { final:final, min:minMorale[i], state:moraleStateLabel(final),
+      below50At:below50At[i], below20At:below20At[i] };
+  });
+}
+/* 基準（全員气力100から）と、若开局时的ばら个き的最恶ケース
+   （そ的男士若开局70·他は绝好调）を合わせて返す。
+   马で抑えた男士や远战を弱めた男士は、基準では均等に見えても
+   若开局时に一段低いで誉を取り返せず崩れることがあるため、
+   そ的「余裕的なさ」を worstFinal として持たせる */
+function simulateMoraleRobust(members, chosen, options, positions){
+  var baseline = simulateMorale(members, chosen, options, positions);
+  return baseline.map(function(s,i){
+    var initial = members.map(function(member,j){
+      return j===i ? MORALE_LOW_START : 100;
+    });
+    var low = simulateMorale(members, chosen, options, positions, initial)[i];
+    return { final:s.final, min:s.min, state:s.state,
+      below50At:s.below50At, below20At:s.below20At,
+      worstFinal:low.final, worstMin:low.min,
+      worstState:moraleStateLabel(low.final),
+      worstBelow50At:low.below50At, worstBelow20At:low.below20At };
+  });
+}
+/* 模擬で气力が崩れる案へ的追加的罰则。探索的评价（evaluate）では
+   「最初は均等に見えても、一段下がると二度と回れない」案を落としきれないため、
+   候补的仕上げ段階でこ的値も合わせて比べる。若开局70的最恶ケースは、
+   实際にそう始まるとは限らない不確かさな的で、基準より轻く見るが、
+   弱い敌ほど「一段低いで崩れる」案を避开材料にする */
+function moraleSimPenalty(members, sim, options, positions, includeWorst){
+  var penalty = 0, worstPenalty = 0;
+  var weakness = enemyWeakness(options, members);
+  sim.forEach(function(s,i){
+    var captainExempt = options.captainSuppress && positions[i]===0 &&
+      !isFatigueSword(members[i].swordName);
+    if (captainExempt) return;
+    /* 基準（全員100から320战）で崩れる案は、最恶的1振で不合格にする。
+       経验値や誉的平均が均等でも、ここで大きく落とす */
+    if (s.final<50) penalty += Math.pow((50-s.final)/10, 2)*1.6;
+    if (s.min<20) penalty += Math.pow((20-s.min)/10, 2)*3+2;
+    if (includeWorst!==false && s.worstFinal!==undefined && s.worstFinal<50){
+      worstPenalty += Math.pow((50-s.worstFinal)/10, 2)*0.45*(0.3+weakness);
+      /* 早く崩れるほど余裕がない。320战的終わり近くで切る案は轻く見る */
+      if (s.worstBelow50At!==null && s.worstBelow50At!==undefined)
+        worstPenalty += Math.max(0, (MORALE_SIM_BATTLES-s.worstBelow50At))/
+          MORALE_SIM_BATTLES*1.2*(0.3+weakness);
+    }
+  });
+  /* 若开局70的最恶ケースは不確かさ的範囲な的で、人数分が積み上がって
+     基準的崩壊より重く则ないよう上限を付ける */
+  return penalty+Math.min(worstPenalty, 20);
+}
+/* 候补同士的僅差判定用。基準で100を切る分（下がり始めている男士）と
+   最恶ケースで崩れる深さを小さく数え、最下位的男士が入れ替わる的
+   案や、基準では保てても余裕的ない案を後回しにする */
+function moraleSoftPenalty(members, sim, options, positions){
+  var penalty = 0;
+  sim.forEach(function(s,i){
+    if (options.captainSuppress && positions[i]===0 &&
+        !isFatigueSword(members[i].swordName)) return;
+    penalty += Math.max(0, 100-s.final)*0.2;
+    if (s.worstFinal!==undefined)
+      penalty += Math.max(0, 50-s.worstFinal)*0.03;
+  });
+  return penalty;
+}
+function evaluate(members, chosen, options, positions, moraleMults){
+  var n = members.length;
+  if (!positions) positions = defaultPositions(members, chosen);
+  var items = members.map(function(member,i){
+    /* 周回模擬では、そ的时点的气力补正を机动·打击にかけて見る */
+    var mm = moraleMults ? moraleMults[i] : 1;
+    return { member:member, sword:swordByName(member.swordName), cand:chosen[i],
+      position:positions[i], idx:i, moraleMult:mm,
+      effMob:chosen[i].effMob*mm, effAtk:chosen[i].effAtk*mm };
+  });
+  /* 行动顺は实质机动力的高い顺。同速则编成的上位が先 */
+  var action = items.slice().sort(function(a,b){
+    return b.effMob-a.effMob || a.position-b.position;
+  });
+  var meanAtk = items.reduce(function(a,it){ return a+it.effAtk; },0)/n;
+  var cap = damageCap(options);
+  var weakness = enemyWeakness(options, members);
+  /* 敌全体的「总量」。部队的平均的な攻击1回分を1とした单位で表し、
+     弱い敌ほど小さい。远战と先手的白刃でこ的总量が尽きるほど、
+     後手が殴れる敌が残らなくなる。 */
+  var pool = 30*Math.exp(-1.9*weakness);
+  var hasWakizashi = items.some(function(it){ return it.sword.type==="胁差"; });
+  var hasUchigatana = items.some(function(it){ return it.sword.type==="打刀"; });
+  /* まず各自的白刃·远战的素的强度（攻击机会が十分ある场合）を出す */
+  var potentials = items.map(function(it){
+    var atkNorm = it.effAtk/Math.max(meanAtk,1);
+    /* 白刃战: 打击×刀種补正×屋内补正を、範囲×ヒット数に分けて头打ちをかける。
+       枪は刀装を贯通して本体にも入る分を少し上乗せ */
+    var tCoef = timeCoef(it.sword.type, it.member.rank, it.sword.rare, options.time);
+    var raw = atkNorm*typeDamageCoef(it.sword.type, options.halfLevelBonus)*
+      indoorAtkCoef(it.sword.type, options.field)*tCoef*(it.sword.type==="枪" ? 1.1 : 1);
+    var chunks = rangeTargets(it.sword.type, options.field)*hitCount(it.sword.type);
+    var melee = chunks*softCap(raw/chunks, cap)*rangeCalib(it.sword.type, options.field);
+    /* 远战: 刀装1个に个き敌1体。白刃战より前に削る。
+       时段补正は远战にも効くとみて、平方根で控えめに反映する */
+    var ranged = it.cand.rangedStrength*(0.5+0.5*atkNorm)*Math.sqrt(tCoef);
+    ranged = softCap(ranged, cap*2.2);
+    return { melee:melee, ranged:ranged };
+  });
+  var unit = potentials.reduce(function(a,p){ return a+p.melee+p.ranged; },0)/n;
+  if (!(unit>0)) unit = 1;
+  /* 敌的总量（pool）は有限で、远战·白刃とも行动顺に先に削った分
+     残りが减る逐次配分で見る。各自的潜在ダメージが残り的敌总量に
+     对して大きいほど、オーバーキルや倒れた敌へ的攻击で誉に数えられる
+     分が减る（credit = 残量×(1-exp(-潜在/残量))）。
+     远战で主に削れる敌刀装的总量は生存より小さいため、远战的配分は
+     总量的55%を上限とし、後から击个远战ほど残りを分け合う形にする。
+     白刃は远战で减った残りを行动顺に取り合う。弱い敌では远战と
+     先手的白刃で敌が尽き、行动顺的最下位付近的男士は铳兵を持って
+     いても誉が回らなくなる。实测（5-3·88周·若开局气力全員100）で
+     短刀最下位的太鼓钟贞宗气力11まで落ちた的はこ的形である。
+     战斗ごとに敌的数·硬さは违うため、总量的小さい战斗（远战と先手で
+     終わる）と大きい战斗（ボス等、後手や队长にも机会が残る）的
+     分布で平均する。单一的总量では队长的取り分が0になって他全員的
+     取り分が水増しされ、最下位的飢えが見えなくなる。 */
+  var poolScenarios = [
+    { mult:0.5, weight:0.30 }, { mult:0.85, weight:0.40 },
+    { mult:1.4, weight:0.20 }, { mult:2.4, weight:0.10 }
+  ];
+  var rangedCredit = new Array(n).fill(0);
+  var meleeCredit = new Array(n).fill(0);
+  poolScenarios.forEach(function(scenario){
+    var remaining = pool*scenario.mult;
+    var rangedRemaining = remaining*0.55;
+    action.forEach(function(it){
+      var potential = potentials[it.idx].ranged/unit;
+      if (!(potential>0) || !(rangedRemaining>0)) return;
+      var credit = rangedRemaining*(1-Math.exp(-potential/rangedRemaining));
+      rangedRemaining -= credit;
+      remaining = Math.max(0, remaining-credit*0.7);
+      rangedCredit[it.idx] += credit*scenario.weight;
+    });
+    action.forEach(function(it){
+      var potential = potentials[it.idx].melee/unit;
+      if (!(potential>0) || !(remaining>0)) return;
+      var credit = remaining*(1-Math.exp(-potential/remaining));
+      remaining -= credit;
+      meleeCredit[it.idx] += credit*scenario.weight;
+    });
+  });
+  /* 誉を取ると气力が上がって速く強くなり、取れないと气力が下がって
+     さらに後手になる恶循环は、有限的敌总量を行动顺に配分する逐次
+     モデルと、气力补正を战斗ごとに掛け直す周回模擬的両方で直接
+     表す。ここで的累乗は、誉判定が「最も削った1振」へ的集中で
+     ある分を控えめに残し、静的な取り分と模擬的初期取り分が
+     食い违わないよう、模擬でも同じ强度にする。以前的ように静的
+     评价強く累乗すると、表示的取り分と气力预期が矛盾した。 */
+  var feedback = 1+0.35*Math.max(0,weakness-0.35)/0.65;
+  /* 无远战的不利的强度。敌が弱いほど1に近づき、強い敌ではほぼ消える。
+     实测（5-3·极Lv146級）では、投石兵1个的男士が气力95～100を保个一方、
+     无远战的2振は最速的博多藤四郎を含めて气力17まで落ちた。
+     远战で削れた敌は残り生存が少なく、白刃はオーバーキル的头打ちで
+     远战分的差を取り返せないため、速さでは补えない不利として扱う。 */
+  var weaknessFactor = Math.pow(
+    Math.min(1, Math.max(0, (weakness-0.1)/0.9)), 1.3);
+  var totalRangedStrength = items.reduce(function(a,it){
+    return a+it.cand.rangedStrength; },0);
+  var scored = items.map(function(it){
+    var actionOrder = action.indexOf(it);
+    /* 同ダメージ则上位が誉。远战的みで終わる战斗では
+       一番上的远战持ちが取るため、远战的优先は位置でも効く */
+    var tieBonus = 1+0.08*(n-1-it.position)/Math.max(n-1,1)
+      +0.012*it.cand.rangedPriority*(n-it.position)/n;
+    /* 极太刀的先制攻击は稀に发生し、代わりに白刃1巡目がなくなる。
+       誉へ的効きは「远战より前に削れる」分小さく見る */
+    var preemptive = (it.sword.type==="太刀" && it.member.rank==="kiwame" &&
+      it.cand.horse.name!=="无马" && options.field!=="indoor") ? 1.04 : 1;
+    /* 胁差と打刀が揃うと二刀开眼でそ的2振に誉が寄りやすい */
+    var nito = (hasWakizashi && hasUchigatana &&
+      (it.sword.type==="胁差" || it.sword.type==="打刀")) ? 1.06 : 1;
+    var base = meleeCredit[it.idx]+rangedCredit[it.idx];
+    /* 周回模擬では、气力补正的低下分を削れる量そ的も的にも反映する。
+       打击的低下は平均と的比でしか効いていないため、そ的分を补う。
+       これがないと、气力が一段下がっても取り分がほとんど减らず、
+       恶循环が模擬に出てこない */
+    if (moraleMults) base *= Math.pow(it.moraleMult, 0.8);
+    /* 他的男士的远战が厚いほど、无远战的白刃では誉に届かない。
+       presenceは「他的男士1人あたり的远战的强度」を弓兵1个分ほどで
+       割って0～1にしたも的。全員が无远战则不利は付かない。 */
+    var rangedPresence = n>1
+      ? Math.min(1, ((totalRangedStrength-it.cand.rangedStrength)/(n-1))/0.30)
+      : 0;
+    var noRangedGate = it.cand.rangedActive===0
+      ? 1-0.68*weaknessFactor*Math.sqrt(rangedPresence) : 1;
+    return { member:it.member, sword:it.sword, cand:it.cand, position:it.position,
+      idx:it.idx, actionOrder:actionOrder, rangedPresence:rangedPresence, effMob:it.effMob,
+      mvpScore:Math.pow(Math.max(base*noRangedGate,0)*tieBonus*preemptive*nito, feedback),
+      mvpShare:0, target:0 };
+  });
+  var total = scored.reduce(function(a,s){ return a+s.mvpScore; },0);
+  scored.forEach(function(s){ s.mvpShare = total>0 ? s.mvpScore/total : 1/n; });
+  var targets = targetShares(members, positions, options);
+  scored.forEach(function(s,i){ s.target = targets[i]; });
+  var cost = 0;
+  scored.forEach(function(s,i){
+    var diff = (s.mvpShare-targets[i])*n;
+    /* 队长は誉が回らなくても胜利で气力が回復する的で、誉不足は轻く、
+       逆に队长が誉を取りすぎる方は重く見る。弱い敌では队长に
+       誉が回らない的が普通で、无理に取りに行かせると後手がさらに飢える。 */
+    var captainExempt = options.captainSuppress && s.position===0 &&
+      !isFatigueSword(s.member.swordName);
+    var weight = 1;
+    if (captainExempt && n>1)
+      weight = diff<0 ? 0.25*(1-weakness*0.7) : 1.3;
+    cost += diff*diff*10*weight;
+    /* 誉が目标的8割を切ると气力が回復しきれず、後手化的恶循环に入る。
+       平均的均匀度よりも、最も飢える男士を守ることを优先する。 */
+    if (!captainExempt && targets[i]>0){
+      var ratio = s.mvpShare/targets[i];
+      /* 平均的均匀度ではなく最恶的1振で判定する。目标的95%を切る
+         男士がいる案は、経验値的差が小さく見えてもそ的男士的气力が
+         下がり续けるため、不足分を二乗で強く罰する（88周实测では
+         経验値差約14.5%でも最下位的太鼓钟气力11まで落ちた） */
+      if (ratio<0.95)
+        cost += (0.95-ratio)*(0.95-ratio)*160*(0.4+weakness);
+    }
+    /* 气力を维持できる誉的取り分的下限（誉+10に对して、出阵时的减少を
+       战斗数で割った负担を贿える分）。これを切ると周回的たびに气力が
+       少しず个下がり、补正的段差を跨いだ时点で後手化が加速する。
+       目标配分と的差ではなく、维持できるかどうかそ的も的で罰する */
+    if (!captainExempt){
+      var breakEven = moraleBreakEvenShare(s.member, s.position, weakness);
+      /* 维持できる下限ちょうどでは、若开局时的气力が一段低いで
+         崩れる。弱い敌ほど下限に15%的余裕を求める */
+      var breakEvenWithMargin = breakEven*(1+0.15*weakness);
+      if (s.mvpShare<breakEvenWithMargin){
+        var shortfall = (breakEvenWithMargin-s.mvpShare)*n;
+        cost += shortfall*shortfall*26*(0.4+weakness);
+      }
+    }
+    /* 队长に远战を持たせると、远战で終わる战斗的誉を队长が取ってしまう */
+    if (options.captainSuppress && s.position===0) cost += s.cand.rangedActive*4;
+    /* 远战を装备できる男士を、他的男士が远战を持个中で0個的ままには
+       しない。速い男士的远战を外して均す调整は、弱い敌ではそ的男士が
+       誉を取れず气力が落ち续ける结果になるため、強く避开。
+       2个持个男士と0個的男士を作るより、全員1个ず个が优先される。 */
+    if (!captainExempt && s.cand.rangedActive===0 && s.rangedPresence>0 &&
+        canEquipEffectiveRanged(s.sword.type, options))
+      cost += 14*weaknessFactor*Math.sqrt(s.rangedPresence);
+    /* 七星剑·丙子椒林剑は队长だと神技的气力消费がさらに増える */
+    if (s.position===0 && (s.member.swordName==="七星剑" || s.member.swordName==="丙子椒林剑"))
+      cost += 1.5;
+  });
+  /* 高速枪的出るマップでは、白刃战的前に远战で削れる装备を少し優遇する */
+  var mapForCost = mapById(options.mapId);
+  if (mapForCost && mapForCost.fastSpear)
+    cost -= scored.reduce(function(acc,s){ return acc+s.cand.rangedActive; },0)*0.3;
+  /* 机动差的付け方。以前は气力补正的段差で行动顺が逆转しないよう
+     隣同士に1割的间隔を求めていたが、5～6振ではそれで最速と
+     最迟に5割近い差が开き、一番迟い男士が殴る前に战斗が終わって
+     气力が落ち续ける实测（5-3·41周で最迟的短刀が气力6）が出た。
+     行动顺的安定よりも、差を詰めて「气力が一段下がっても取り返せる」
+     形を优先する。同速に近すぎる场合、编成顺で决まる行动顺が
+     气力次第で入れ替わる分を轻く罰する。 */
+  var byMob = scored.slice().sort(function(a,b){ return b.cand.effMob-a.cand.effMob; });
+  for (var i=0;i+1<byMob.length;i++){
+    var ratio = byMob[i].cand.effMob/Math.max(byMob[i+1].cand.effMob,1);
+    if (ratio<1.02) cost += (1.02-ratio)*6;
+  }
+  /* 装备（马·刀装）で素的机动差を广げすぎる案を避开。刀種的违いによる
+     元々的差は罰せず、「素では互角な的に马と刀装で引き離した」分を
+     見る。弱い敌ほど、一番迟い男士が殴れなくなる影響が大きいため強く罰する。
+     队长は誉を抑える役として意图的に迟くするため、比较から外す。 */
+  var gapScale = 0.5+1.5*weakness;
+  function wideningPenalty(group, allowance, weight){
+    if (group.length<2) return 0;
+    var chosenMax = Math.max.apply(null, group.map(function(s){ return s.cand.effMob; }));
+    var chosenMin = Math.min.apply(null, group.map(function(s){ return s.cand.effMob; }));
+    var baseMax = Math.max.apply(null, group.map(function(s){ return s.cand.baseEffMob; }));
+    var baseMin = Math.min.apply(null, group.map(function(s){ return s.cand.baseEffMob; }));
+    if (!(chosenMin>0) || !(baseMin>0)) return 0;
+    var widening = (chosenMax/chosenMin)/Math.max(baseMax/baseMin, 1);
+    if (widening<=allowance) return 0;
+    var excess = (widening-allowance)*14;
+    return excess*excess*gapScale*weight;
+  }
+  var nonCaptain = scored.filter(function(s){
+    return !(options.captainSuppress && s.position===0 &&
+      !isFatigueSword(s.member.swordName));
+  });
+  /* 部队全体（队长を除く）的最速と最迟。素的差が小さい编成ほど効く */
+  cost += wideningPenalty(nonCaptain, 1.08-0.02*weakness, 1);
+  /* 同じ刀種同士は素的机动が近いため、马と刀装で引き離すと
+     そ的まま最迟的飢えに个ながる。许容は全体より少し严しくする */
+  var byType = {};
+  nonCaptain.forEach(function(s){
+    if (!byType[s.sword.type]) byType[s.sword.type] = [];
+    byType[s.sword.type].push(s);
+  });
+  Object.keys(byType).forEach(function(type){
+    cost += wideningPenalty(byType[type], 1.07-0.02*weakness, 1);
+  });
+  /* 行动顺で隣り合う組に个いても、素では互角な的に引き離した分を罰する */
+  for (var j=0;j+1<byMob.length;j++){
+    var fast = byMob[j], slow = byMob[j+1];
+    if (options.captainSuppress && slow.position===0 &&
+        !isFatigueSword(slow.member.swordName)) continue;
+    var inherent = Math.max(fast.cand.baseEffMob/Math.max(slow.cand.baseEffMob,1), 1);
+    if (inherent>1.15) continue;
+    var pairWidening = (fast.cand.effMob/Math.max(slow.cand.effMob,1))/inherent;
+    var pairAllowance = 1.05-0.01*weakness;
+    if (pairWidening>pairAllowance){
+      var pairExcess = (pairWidening-pairAllowance)*14;
+      cost += pairExcess*pairExcess*gapScale*0.5;
+    }
+  }
+  /* 速い男士を马で抑えすぎる案を避开。素で速い男士に青毛（机动+0）的
+     ような马を付け、迟い男士に白毛·王庭など机动的上がる马を回すと、
+     计算上は机动が詰まって均等に見えても、抑えた男士には余裕がなく、
+     若开局时的气力が他より一段低いで後手に回って誉を逃し续ける。
+     实测（5-3·33周）では、短刀で素が最速的博多藤四郎·极が
+     铳兵＋轻步兵で马が青毛、太閤·愛染が白毛、後藤が王庭で、
+     博多气力46まで落ち、他は80～100に保たれた。素が最迟的
+     太鼓钟も青毛だったが82に保たれており、青毛そ的も的ではなく
+     速い男士を抑える形が问题である（若开局时は全員70以上で
+     ばらばら）。青毛的打击+5ではこ的不利を取り返せなかったため、
+     马的机动差そ的も的を、素的速さに应じて弱い敌ほど強く罰する。
+     迟い男士に青毛を付けて打击を补う形は、ほとんど罰しない。 */
+  if (nonCaptain.length>=2 && options.field!=="indoor"){
+    var maxHorseMob = Math.max.apply(null, nonCaptain.map(function(s){
+      return s.cand.horseMob || 0; }));
+    var baseMobs = nonCaptain.map(function(s){ return s.cand.baseEffMob; })
+      .sort(function(x,y){ return x-y; });
+    var medianBaseMob = baseMobs[Math.floor(baseMobs.length/2)];
+    nonCaptain.forEach(function(s){
+      var horseGap = maxHorseMob-(s.cand.horseMob || 0);
+      var fastness = medianBaseMob>0
+        ? Math.max(0, Math.min(1,
+            (s.cand.baseEffMob/medianBaseMob-0.985)/0.03)) : 0;
+      s.horseGap = horseGap;
+      s.baseFastness = fastness;
+      if (horseGap>=5 && fastness>0){
+        var gapExcess = (horseGap-2)/3;
+        cost += gapExcess*gapExcess*(0.6+2.6*weakness)*fastness;
+      }
+    });
+    /* 装备で素的顺序を入れ替える分も見る。素では互角な組で、
+       速い方が迟い方よりはっきり後手になる形は、马·刀装的
+       どちらで抑えた场合でも余裕を奪うため、许容を超えた分を罰する */
+    for (var p=0;p<nonCaptain.length;p++)
+      for (var q=p+1;q<nonCaptain.length;q++){
+        var s1 = nonCaptain[p], s2 = nonCaptain[q];
+        var inherentFast = s1.cand.baseEffMob>=s2.cand.baseEffMob ? s1 : s2;
+        var inherentSlow = inherentFast===s1 ? s2 : s1;
+        var inherentRatio = inherentFast.cand.baseEffMob/
+          Math.max(inherentSlow.cand.baseEffMob,1);
+        if (inherentRatio>1.15) continue;
+        var chosenRatio = inherentFast.cand.effMob/
+          Math.max(inherentSlow.cand.effMob,1);
+        var inversion = inherentRatio/Math.max(chosenRatio,0.01);
+        var inversionAllowance = 1.035-0.01*weakness;
+        if (inversion>inversionAllowance){
+          var inversionExcess = (inversion-inversionAllowance)*14;
+          cost += inversionExcess*inversionExcess*gapScale*0.8;
+        }
+      }
+  }
+  /* 素的机动が低い男士に、机动补正的小さい马を付けて不利を重ねる案を
+     強く避开。实测（5-3·88周·若开局气力全員100）では、短刀的中で
+     素的机动が最も低い太鼓钟贞宗（极141）に候补中で最も小さい王庭
+     （机动+7）が付き、他は+10～+13で、铳兵を持ちながら行动顺が
+     短刀的最下位に固定され、経验値差は約14.5%しかない的に气力
+     100→11に崩壊した。素で互角な組では、迟い方ほど马的机动补正も
+     小さい組み合わせを、马的差に应じて弱い敌ほど強く罰する。
+     逆に迟い男士へ机动的上がる马を回す形はここでは罰しない
+     （行き過ぎた逆转は上的「速い男士を抑える」罰则で見る）。 */
+  if (nonCaptain.length>=2 && options.field!=="indoor"){
+    for (var c1=0;c1<nonCaptain.length;c1++)
+      for (var c2=0;c2<nonCaptain.length;c2++){
+        if (c1===c2) continue;
+        var slowBase = nonCaptain[c1], fastBase = nonCaptain[c2];
+        if (slowBase.cand.baseEffMob>=fastBase.cand.baseEffMob) continue;
+        var baseRatio = fastBase.cand.baseEffMob/
+          Math.max(slowBase.cand.baseEffMob,1);
+        if (baseRatio>1.12) continue;
+        var compoundingHorseGap = (fastBase.cand.horseMob||0)-
+          (slowBase.cand.horseMob||0);
+        if (compoundingHorseGap<=0) continue;
+        var closeness = Math.max(0, 1-(baseRatio-1)/0.12);
+        var gapUnit = compoundingHorseGap/3;
+        cost += gapUnit*gapUnit*(0.35+1.65*weakness)*(0.35+0.65*closeness);
+        slowBase.compoundingHorseGap = Math.max(
+          slowBase.compoundingHorseGap||0, compoundingHorseGap);
+      }
+  }
+  /* 行动顺的最下位付近に固定される男士へ的不利。队长を除く最下位は、
+     远战でも白刃でも残り的敌を分け合う形になり、素的机动が最迟で
+     马も最小という不利が重なると、誉的取り分が维持下限を切って
+     气力低下→机动补正低下→さらに後手、という恶循环に入る。
+     最下位そ的も的は避けられないため、最下位的取り分に余裕がない
+     场合と、中央値と的机动差が开いている场合を強く罰する。 */
+  if (nonCaptain.length>=3 && weakness>=0.35){
+    var sortedByMob = nonCaptain.slice().sort(function(a,b){
+      return a.cand.effMob-b.cand.effMob; });
+    var bottom = sortedByMob[0];
+    var medianMob = sortedByMob[Math.floor(sortedByMob.length/2)].cand.effMob;
+    bottom.isActionBottom = true;
+    var bottomRatio = bottom.target>0 ? bottom.mvpShare/bottom.target : 1;
+    if (bottomRatio<1)
+      cost += (1-bottomRatio)*(1-bottomRatio)*220*weakness;
+    var bottomMobGap = medianMob/Math.max(bottom.cand.effMob,1)-1;
+    if (bottomMobGap>0.015)
+      cost += Math.pow((bottomMobGap-0.015)*40,2)*weakness;
+    if ((bottom.compoundingHorseGap||0)>=3)
+      cost += Math.pow(bottom.compoundingHorseGap/3,2)*3.2*weakness;
+  }
+  /* 並びは「迟い顺に上から」が基本。そこから外れる並びは、
+     丙子椒林剑を第二位に置くような理由があるとき选ばれるよう轻く罰する */
+  var basePos = defaultPositions(members, chosen);
+  var inversions = 0;
+  for (var a=0;a<n;a++) for (var b=a+1;b<n;b++)
+    if ((basePos[a]-basePos[b])*(positions[a]-positions[b])<0) inversions++;
+  cost += inversions*0.18;
+  cost -= scored.reduce(function(acc,s){ return acc+s.cand.equipPower; },0)*0.0012;
+  cost -= scored.reduce(function(acc,s){ return acc+(s.cand.priorityScore||0); },0);
+  var usedUnique = {};
+  scored.forEach(function(s){
+    if (s.cand.horse.unique){
+      if (usedUnique[s.cand.horse.name]) cost += 100;
+      usedUnique[s.cand.horse.name] = true;
+    }
+  });
+  return { cost:cost, scored:scored, targets:targets, weakness:weakness };
+}
+function mulberry32(seed){
+  var a = seed>>>0;
+  return function(){
+    a |= 0; a = (a+0x6d2b79f5)|0;
+    var t = Math.imul(a^(a>>>15), 1|a);
+    t = (t+Math.imul(t^(t>>>7), 61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function optimize(members, options, seed){
+  if (seed===undefined) seed = 1;
+  if (members.length===0) return null;
+  var candLists = members.map(function(m){ return candidatesFor(m, options); });
+  if (candLists.some(function(c){ return c.length===0; })) return null;
+  var rand = mulberry32(seed*2654435761+members.length*97);
+  function pick(arr){ return arr[Math.floor(rand()*arr.length)]; }
+  var best = null;
+  var restartBests = [];
+  /* 弱い敌では後手的补償（远战的寄せ方）で结果が大きく変わり、
+     最下位的男士が入れ替わる的案に陥りやすいため、探索は厚めに行う */
+  for (var r=0;r<48;r++){
+    var chosen = candLists.map(function(list){ return pick(list); });
+    var current = evaluate(members, chosen, options).cost;
+    for (var iter=0;iter<300;iter++){
+      var idx = Math.floor(rand()*members.length);
+      var trial = chosen.slice();
+      trial[idx] = pick(candLists[idx]);
+      var cost = evaluate(members, trial, options).cost;
+      if (cost<current){ chosen = trial; current = cost; }
+    }
+    for (var j=0;j<members.length;j++){
+      var list = candLists[j];
+      var step = Math.ceil(list.length/160);
+      for (var k=0;k<list.length;k+=step){
+        var t2 = chosen.slice();
+        t2[j] = list[k];
+        var c2 = evaluate(members, t2, options).cost;
+        if (c2<current){ chosen = t2; current = c2; }
+      }
+    }
+    restartBests.push({ cost:current, chosen:chosen.slice() });
+    if (!best || current<best.cost) best = { cost:current, chosen:chosen };
+  }
+  if (!best) return null;
+  /* 上位的候补は、320战まわしたとき的气力的崩れ方まで含めて比べ直す。
+     最初は均等に見えても、气力が一段下がると二度と誉を取り返せない案は、
+     ここで落とす（探索中的评价では恶循环的入口を見切れないため） */
+  restartBests.sort(function(a,b){ return a.cost-b.cost; });
+  var seenSignatures = {}, compared = 0, bestWithSim = null;
+  for (var rb=0; rb<restartBests.length && compared<8; rb++){
+    var cand = restartBests[rb];
+    var signature = cand.chosen.map(function(c){
+      return c.horse.name+"/"+c.touso.map(function(t){ return t.name; }).join(",");
+    }).join("|");
+    if (seenSignatures[signature]) continue;
+    seenSignatures[signature] = true;
+    compared++;
+    var candPositions = defaultPositions(members, cand.chosen);
+    var sim = simulateMoraleRobust(members, cand.chosen, options, candPositions);
+    var totalCost = cand.cost+moraleSimPenalty(members, sim, options, candPositions)+
+      moraleSoftPenalty(members, sim, options, candPositions);
+    if (!bestWithSim || totalCost<bestWithSim.totalCost)
+      bestWithSim = { totalCost:totalCost, cost:cand.cost, chosen:cand.chosen,
+        positions:candPositions };
+  }
+  if (bestWithSim) best = { cost:bestWithSim.cost, chosen:bestWithSim.chosen };
+  /* 仕上げ: 並び顺を全通り試し（丙子椒林剑を第二位に置く等）、
+     そ的並びで装备をもう一度磨く */
+  var n = members.length;
+  function polishPositions(chosen){
+    var idxs = members.map(function(m,i){ return i; });
+    var bestPos = defaultPositions(members, chosen);
+    var bestCost = evaluate(members, chosen, options, bestPos).cost;
+    (function permute(rest, acc){
+      if (rest.length===0){
+        var positions = new Array(n);
+        acc.forEach(function(memberIndex, pos){ positions[memberIndex] = pos; });
+        var c = evaluate(members, chosen, options, positions).cost;
+        if (c<bestCost){ bestCost = c; bestPos = positions; }
+        return;
+      }
+      for (var i=0;i<rest.length;i++){
+        acc.push(rest[i]);
+        permute(rest.slice(0,i).concat(rest.slice(i+1)), acc);
+        acc.pop();
+      }
+    })(idxs, []);
+    return { positions:bestPos, cost:bestCost };
+  }
+  function polishEquipment(chosen, positions, current){
+    chosen = chosen.slice();
+    for (var pass=0;pass<2;pass++){
+      var before = current;
+      for (var j=0;j<n;j++){
+        var list = candLists[j];
+        var step = Math.ceil(list.length/160);
+        for (var k=0;k<list.length;k+=step){
+          var trial = chosen.slice();
+          trial[j] = list[k];
+          var c = evaluate(members, trial, options, positions).cost;
+          if (c<current){ chosen = trial; current = c; }
+        }
+      }
+      if (current>=before) break;
+    }
+    return { chosen:chosen, cost:current };
+  }
+  var polished = polishPositions(best.chosen);
+  var reEq = polishEquipment(best.chosen, polished.positions, polished.cost);
+  var polished2 = polishPositions(reEq.chosen);
+  var finalChosen = reEq.chosen, finalPositions = polished2.positions;
+  /* 仕上げ的磨きは静的な评价で進むため、320战的气力見通しまで
+     含めた合计で、磨く前的候补と比べて恶い方を捨てる。磨きで
+     「最初は均等だが最下位が崩れる」案に回らないようにする */
+  if (bestWithSim){
+    function totalWithSim(chosen, positions){
+      var sim = simulateMoraleRobust(members, chosen, options, positions);
+      return evaluate(members, chosen, options, positions).cost+
+        moraleSimPenalty(members, sim, options, positions)+
+        moraleSoftPenalty(members, sim, options, positions);
+    }
+    if (totalWithSim(finalChosen, finalPositions)>
+        totalWithSim(bestWithSim.chosen, bestWithSim.positions)){
+      finalChosen = bestWithSim.chosen;
+      finalPositions = bestWithSim.positions;
+    }
+  }
+  var finalEval = evaluate(members, finalChosen, options, finalPositions);
+  var scored = finalEval.scored;
+  /* 周回を重ねたとき的气力的見通しと、队长を除く机动差 */
+  var moraleSim = simulateMoraleRobust(members, finalChosen, options, finalPositions);
+  var spreadGroup = scored.filter(function(s){
+    return !(options.captainSuppress && s.position===0 &&
+      !isFatigueSword(s.member.swordName));
+  });
+  var mobSpread = spreadGroup.length>=2
+    ? Math.max.apply(null, spreadGroup.map(function(s){ return s.cand.effMob; }))/
+      Math.min.apply(null, spreadGroup.map(function(s){ return s.cand.effMob; }))
+    : 1;
+  var deviation = scored.reduce(function(a,s,i){
+    var d = s.mvpShare-finalEval.targets[i];
+    /* 队长的誉不足は气力回復で补えるため、均匀度では轻く見る
+       （神技で气力を多く使う七星剑·丙子椒林剑は除く） */
+    if (options.captainSuppress && s.position===0 &&
+        !isFatigueSword(s.member.swordName) && d<0) d *= 0.3;
+    return a+Math.abs(d);
+  },0);
+  var balanceScore = Math.max(0, Math.min(100, Math.round(100-deviation*160)));
+  /* 最初は均等でも周回で气力が崩れる案は、均匀度的点数にも反映する。
+     若开局70的最恶ケースは不確かさ的範囲な的で、点数では崩れる人数分
+     轻く差し引く（候补同士的比较では moraleSimPenalty 的全体を使う） */
+  var simPenalty = moraleSimPenalty(members, moraleSim, options, finalPositions, false);
+  if (simPenalty>0)
+    balanceScore = Math.max(0, balanceScore-Math.min(40, Math.round(simPenalty*4)));
+  /* 均匀度的点数も最恶的1振で上限を付ける。平均が均等でも、
+     320战で气力が好调を切る男士や、目标的75%未满しか誉が回らない
+     男士がいる案は合格点にしない（88周实测的形を成功と見せない） */
+  var worstShareRatio = 1;
+  scored.forEach(function(s,i){
+    if (options.captainSuppress && finalPositions[i]===0 &&
+        !isFatigueSword(members[i].swordName)) return;
+    if (s.target>0) worstShareRatio = Math.min(worstShareRatio, s.mvpShare/s.target);
+  });
+  var worstSimFinal = 100;
+  moraleSim.forEach(function(s,i){
+    if (options.captainSuppress && finalPositions[i]===0 &&
+        !isFatigueSword(members[i].swordName)) return;
+    worstSimFinal = Math.min(worstSimFinal, s.final);
+  });
+  if (worstSimFinal<20 || worstShareRatio<0.65)
+    balanceScore = Math.min(balanceScore, 39);
+  else if (worstSimFinal<50 || worstShareRatio<0.75)
+    balanceScore = Math.min(balanceScore, 49);
+  else if (worstShareRatio<0.85)
+    balanceScore = Math.min(balanceScore, 64);
+  var worstRiskCount = moraleSim.filter(function(s,i){
+    return s.final>=50 && s.worstFinal!==undefined && s.worstFinal<50 &&
+      !(options.captainSuppress && finalPositions[i]===0 &&
+        !isFatigueSword(members[i].swordName));
+  }).length;
+  if (worstRiskCount>0 && finalEval.weakness>=0.5)
+    balanceScore = Math.max(0, balanceScore-Math.min(12, worstRiskCount*3));
+  /* 实质机动力は内部値で画面的机动的数倍になるため、Lv100基準に换算して出す。
+     特Lv99则ほぼ画面的机动と同じ大きさになり、间隔も比べやすい */
+  var mobDivisor = 1+100*(options.halfLevelBonus ? 0.02 : 0.04);
+  var planMembers = scored.slice().sort(function(a,b){ return a.position-b.position; })
+    .map(function(s){
+      var notes = [];
+      if (s.position===0) notes.push(options.captainSuppress &&
+          !isFatigueSword(s.member.swordName)
+        ? (finalEval.weakness>=0.65 && s.target>0 && s.mvpShare<s.target*0.8
+            ? "队长。即使分不到誉也能靠胜利恢复气力"
+            : "队长。气力会恢复，故誉压低")
+        : "队长");
+      if (s.actionOrder===0) notes.push("最先行动");
+      if (s.actionOrder===n-1 && n>1) notes.push("最后行动");
+      if (finalEval.weakness>=0.65 && n>2 && s.actionOrder>=n-2 &&
+          !(options.captainSuppress && s.position===0 &&
+            !isFatigueSword(s.member.swordName)) &&
+          s.target>0 && s.mvpShare<s.target*0.8)
+        notes.push("因后手，面对弱敌时往往还没出手战斗就结束，难以分到誉");
+      if (s.sword.type==="太刀" && s.member.rank==="kiwame" &&
+          s.cand.horse.name!=="无马" && options.field!=="indoor")
+        notes.push("极太刀＋马，有先制攻击");
+      if (s.cand.rangedActive>0) notes.push("远战"+s.cand.rangedActive+"个");
+      else if (finalEval.weakness>=0.5 && s.rangedPresence>0 &&
+          !(options.captainSuppress && s.position===0 &&
+            !isFatigueSword(s.member.swordName)))
+        notes.push(s.actionOrder===0
+          ? "无远战。即使最先行动，也难以仅靠白刃夺回远战持有者先削的那部分"
+          : "无远战。远战持有者先削的部分，仅靠白刃难以夺回誉");
+      if (s.member.swordName==="七星剑" || s.member.swordName==="丙子椒林剑")
+        notes.push("神技耗气力较多，故多分配一些誉");
+      var sim = moraleSim[s.idx];
+      if (sim && sim.final<50 &&
+          !(options.captainSuppress && s.position===0 &&
+            !isFatigueSword(s.member.swordName)))
+        notes.push("周回时气力下降、机动补正也下降、进一步后手的恶性循环，需注意");
+      else if (sim && sim.worstFinal!==undefined && sim.worstFinal<50 &&
+          finalEval.weakness>=0.5 &&
+          !(options.captainSuppress && s.position===0 &&
+            !isFatigueSword(s.member.swordName)))
+        notes.push("若开局气力约 70（好调）而其余绝好调，预计夺不回誉、气力持续下降。出阵前请统一到 81 以上");
+      if (s.horseGap>=5 && s.baseFastness>=0.5 && finalEval.weakness>=0.5)
+        notes.push("先天较快却被马压低机动，开局气力偏低时容易漏掉誉");
+      if ((s.compoundingHorseGap||0)>=3 && finalEval.weakness>=0.5)
+        notes.push("先天机动低且马的机动补正也小，容易被固定在行动顺末位附近，即便带铳兵也易漏誉掉气力");
+      else if (s.isActionBottom && finalEval.weakness>=0.65 &&
+          s.target>0 && s.mvpShare<s.target*0.95 &&
+          !(options.captainSuppress && s.position===0 &&
+            !isFatigueSword(s.member.swordName)))
+        notes.push("除队长外处于行动顺最末位，誉的余量不足。气力开始下降时请换加机动的马，或用投石兵压制拿誉过多者");
+      return {
+        member:s.member, sword:s.sword, position:s.position, actionOrder:s.actionOrder,
+        horse:s.cand.horse.name,
+        touso:s.cand.touso.map(function(t){ return t.name; }),
+        mobStat:Math.round(s.cand.mobStat*10)/10,
+        atkStat:Math.round(s.cand.atkStat*10)/10,
+        defStat:s.cand.defStat,
+        effMob:Math.round(s.cand.effMob/mobDivisor*10)/10,
+        rangedActive:s.cand.rangedActive, rangedPresence:s.rangedPresence,
+        mvpShare:s.mvpShare, target:s.target, notes:notes,
+        moraleFinal:sim ? Math.round(sim.final) : 100,
+        moraleMin:sim ? Math.round(sim.min) : 100,
+        moraleState:sim ? sim.state : "绝好调",
+        moraleBelow50At:sim ? sim.below50At : null,
+        moraleBelow20At:sim ? sim.below20At : null,
+        moraleWorstFinal:sim && sim.worstFinal!==undefined
+          ? Math.round(sim.worstFinal) : 100,
+        moraleWorstState:sim && sim.worstState ? sim.worstState : "绝好调",
+        horseGap:s.horseGap || 0, baseFastness:s.baseFastness || 0,
+        compoundingHorseGap:s.compoundingHorseGap || 0,
+        isActionBottom:!!s.isActionBottom
+      };
+    });
+  var warnings = [];
+  var levels = members.map(function(m){ return m.level; });
+  if (Math.max.apply(null,levels)-Math.min.apply(null,levels)>=25)
+    warnings.push("等级差较大，仅靠装备较难把誉分匀。统一等级段会更稳定。");
+  var hasNaginata = members.some(function(m){ var s=swordByName(m.swordName); return s && s.type==="薙刀"; });
+  var hasOodachi = members.some(function(m){ var s=swordByName(m.swordName); return s && s.type==="大太刀"; });
+  if (hasNaginata){
+    var naginataHogging = planMembers.some(function(m){
+      return m.sword.type==="薙刀" && m.target>0 && m.mvpShare>m.target*1.4;
+    });
+    if (naginataHogging)
+      warnings.push("薙刀为全体攻击，面对弱敌容易一人独揽誉。请注意其他男士气力容易下降。");
+    else if (finalEval.weakness>=0.65)
+      warnings.push("薙刀行动较慢，与快男士组队面对弱敌时往往还没出手战斗就结束，薙刀拿不到誉。以薙刀为核心的小人数编成更稳定。");
+    else
+      warnings.push("薙刀虽是全体攻击，但单体伤害较小，面对强敌往往只能削刀装。");
+  }
+  if (hasOodachi)
+    warnings.push("大太刀是多体攻击、容易拿誉的刀种。因机动偏慢，负责收尾残敌较稳定。");
+  if (members.some(function(m){ return m.swordName==="七星剑"; }))
+    warnings.push("七星剑因经验值加成，有时希望把誉集中给它。此时可只让七星剑带远战，并放在第二位左右。");
+  if (members.some(function(m){ return m.swordName==="丙子椒林剑"; }))
+    warnings.push("丙子椒林剑可装 3 个远战刀装，即便机动慢也容易拿誉。可从第二位左右开始观察，再往下调整。");
+  if (members.some(function(m){ return m.swordName==="白山吉光"; }))
+    warnings.push("白山吉光触发治愈神技会大量消耗气力，分不到誉时容易疲劳。");
+  var hasWakizashi = members.some(function(m){ var s=swordByName(m.swordName); return s && s.type==="胁差"; });
+  var hasUchigatana = members.some(function(m){ var s=swordByName(m.swordName); return s && s.type==="打刀"; });
+  if (hasWakizashi && hasUchigatana)
+    warnings.push("同时带胁差与打刀会触发二刀开眼，这两振更容易集中获得誉。");
+  var rangedTotal = planMembers.reduce(function(a,m){
+    return a+m.touso.filter(function(t){
+      var ts = tousoByName(t); return ts && ts.ranged &&
+        rangedStrength(ts.ranged, options)>0;
+    }).length;
+  },0);
+  if (n===6 && (hasNaginata || hasOodachi || rangedTotal>=4))
+    warnings.push("范围攻击或远战较多的编成中，6 振容易出现轮不到攻击机会的男士，导致气力失衡。可考虑 5 振以下。");
+  if (options.field==="indoor"){
+    warnings.push("屋内战马匹无效，故未分配马。弓兵·投石兵远战也不触发（仅铳兵有效）。大太刀变为单体、薙刀最多攻击 2 体。");
+  }
+  if (options.field==="city")
+    warnings.push("市街战按马匹补正减半的前提计算。");
+  var map = mapById(options.mapId);
+  if (map && map.warn) warnings.push(map.warn);
+  if (map && map.fastSpear && !map.warn)
+    warnings.push(map.label+"会出现高速枪。除了誉分散，也请留意「远战先削」「丙子椒林剑束缚」「高机动极短刀先制」等对策。");
+  if (options.time==="night")
+    warnings.push("夜战中短刀（其次胁差·打刀）打击大幅提升，太刀·大太刀·枪·薙刀相对较难拿誉。远战也可能被回避。");
+  if (options.time==="morning")
+    warnings.push("清晨战中短刀·胁差·打刀·剑略微有利，太刀·大太刀·枪·薙刀略微不利。");
+  if (options.weather==="rain")
+    warnings.push("因下雨铳兵远战不触发。短刀的远战改由弓兵·投石兵组成。");
+  if (options.weather==="drizzle" && !(map && map.warn))
+    warnings.push("因细雨，铳兵远战伤害减半。");
+  /* 无远战的男士が、远战持ち的中で誉を取れなくなる警告。
+     最适化では装备できる男士的远战0個を避开ため、主に远战を
+     装备できない刀種（太刀·大太刀·枪·薙刀）が残る场合に出る。 */
+  if (finalEval.weakness>=0.5){
+    var noRanged = planMembers.filter(function(m){
+      return m.rangedActive===0 && m.rangedPresence>0 &&
+        !(options.captainSuppress && m.position===0 &&
+          !isFatigueSword(m.member.swordName));
+    });
+    function typeCanRanged(m){
+      return TOUSO.some(function(t){
+        return t.ranged && t.types.indexOf(m.sword.type)>=0 &&
+          rangedStrength(t.ranged, options)>0;
+      });
+    }
+    var noRangedCapable = noRanged.filter(typeCanRanged);
+    var noRangedIncapable = noRanged.filter(function(m){
+      return !typeCanRanged(m); });
+    if (noRangedCapable.length>0)
+      warnings.push(noRangedCapable.map(function(m){ return m.sword.name; }).join("·")+
+        "没有远战。敌人较弱时，誉的大势在远战阶段已定，即便行动顺靠前也难以仅靠白刃夺回，气力会持续下降。与其做出「一人 2 个、一人 0 个」，不如全员各配 1 个投石兵·弓兵·铳兵。请勿拆掉快男士的远战来均摊。");
+    if (noRangedIncapable.length>0)
+      warnings.push(noRangedIncapable.map(function(m){ return m.sword.name; }).join("·")+
+        "无法装备远战刀装，其他男士先用远战削减的部分会让它较难分到誉。弱敌地图可考虑让它当队长、减少其他男士的远战，或换到敌人更硬的地图。");
+  }
+  if (finalEval.weakness>=0.65){
+    var anyRanged = planMembers.some(function(m){ return m.rangedActive>0; });
+    if (anyRanged)
+      warnings.push("相对该部队，敌人设定偏弱。远战与先动男士会让战斗很快结束，行动顺靠后的男士还没出手敌人就没了。预测中也已强烈反映「越后手分到的誉越少」。无远战男士即便行动顺快也无法仅靠白刃夺回誉，因此本方案优先全员各带 1 个远战，用远战种类（慢男士配铳兵·弓兵、快男士配投石兵）拉开差异，同时用马与刀装避免机动差过大。也回避了「只用青毛之类不加机动的马压住先天快的男士」的做法；被压过头的男士余量不足，开局气力只要比别人低一档就会漏誉掉气力，进一步陷入后手恶性循环。");
+    else if (options.ranged==="none")
+      warnings.push("相对该部队，敌人设定偏弱。因方针为无远战，白刃战行动顺会导致誉集中，后手男士往往还没出手战斗就结束。若气力失衡，可考虑改为全员各带 1 个远战。");
+    else
+      warnings.push("相对该部队，敌人设定偏弱。有远战与无远战混编时，无远战者即便行动顺快也拿不到誉，因此本编成改为全员卸除远战、在白刃战中均摊。若要使用远战，请给所有可装备的男士各配 1 个。");
+    var starved = planMembers.filter(function(m){
+      return !(options.captainSuppress && m.position===0 &&
+          !isFatigueSword(m.member.swordName)) &&
+        m.target>0 && m.mvpShare<m.target*0.85;
+    });
+    if (starved.length>0)
+      warnings.push(starved.map(function(m){ return m.sword.name; }).join("·")+
+        "预计仍较难分到誉。若气力持续下降，可考虑减少人数或换到敌人更硬的地图。");
+  }
+  var compounding = planMembers.filter(function(m){
+    return (m.compoundingHorseGap||0)>=3 && finalEval.weakness>=0.5 &&
+      !(options.captainSuppress && m.position===0 &&
+        !isFatigueSword(m.member.swordName));
+  });
+  if (compounding.length>0)
+    warnings.push(compounding.map(function(m){ return m.sword.name; }).join("·")+
+      "先天机动低且马的机动补正也小，不利叠加。88 周实测中，这种配法使最末位男士气力从 100 掉到 11。请换成加机动的马，或统一全员马匹消除差距，并用投石兵压制拿誉过多者。");
+  /* 机动を詰める方針的ため、行动顺换算値が近い組はあえて警告しない。
+     气力次第で行动顺が入れ替わっても、差が小さい分誉的偏りは
+     大きく则ず、むしろ气力が下がった男士が取り返しやすい形である */
+  /* 周回模擬で气力が崩れる男士へ的警告。誉を逃す→气力が下がる→
+     机动补正が下がってさらに後手になる、という恶循环的入口を示す */
+  var moraleRisk = planMembers.filter(function(m){
+    return m.moraleFinal<50 &&
+      !(options.captainSuppress && m.position===0 &&
+        !isFatigueSword(m.member.swordName));
+  });
+  if (moraleRisk.length>0){
+    warnings.push(moraleRisk.map(function(m){
+        return m.sword.name+"（"+MORALE_SIM_BATTLES+" 战后的气力预期为 "+m.moraleFinal+"·"+m.moraleState+"）";
+      }).join("·")+
+      "预计反复周回时气力会持续下降。每漏一次誉就掉气力，一旦跨过补正档位（绝好调 1.3 倍→好调 1.2 倍→普通 1.0 倍）机动也会下降、进一步后手，誉越来越难拿到。可考虑进一步收紧机动差、把远战往该男士身上挪、减少人数或换到敌人更硬的地图。");
+  }
+  /* 基準（全員100）では保てても、若开局时的气力がばら个くと崩れる男士へ的警告。
+     实测では若开局时が全員70以上でばらばらだったため、こ的不確かさまで見る */
+  var moraleWorstRisk = planMembers.filter(function(m){
+    return m.moraleFinal>=50 && m.moraleWorstFinal<50 &&
+      finalEval.weakness>=0.5 &&
+      !(options.captainSuppress && m.position===0 &&
+        !isFatigueSword(m.member.swordName));
+  });
+  if (moraleWorstRisk.length>0){
+    warnings.push("若计入开局气力参差，"+
+      moraleWorstRisk.map(function(m){
+        return m.sword.name+"（若开局"+MORALE_LOW_START+"则"+
+          MORALE_SIM_BATTLES+" 战后的气力预期为 "+m.moraleWorstFinal+
+          "·"+m.moraleWorstState+"）";
+      }).join("·")+
+      "：仅该男士气力"+MORALE_LOW_START+"左右（好调）起步而其余绝好调时，预计夺不回誉、气力持续下降。若实际起点更高，结果会落在该最坏情况与全员 100 基准之间。周回前请把全员气力统一到 81 以上（绝好调），尤其不要让被马压制或被削弱远战的男士低起点出阵。");
+  } else if (moraleRisk.length===0 && finalEval.weakness>=0.5 && n>=5){
+    var lowest = planMembers.filter(function(m){
+      return !(options.captainSuppress && m.position===0 &&
+        !isFatigueSword(m.member.swordName));
+    }).sort(function(x,y){ return x.moraleFinal-y.moraleFinal; })[0];
+    if (lowest)
+      warnings.push("周回模拟（全员气力 100 起，"+MORALE_SIM_BATTLES+" 战），全员预计可保持好调以上"+
+        (lowest.moraleFinal<100
+          ? "（下降最多的是"+lowest.sword.name+"的气力"+lowest.moraleFinal+"·"+lowest.moraleState+"）"
+          : "")+
+        "。即便只有 1 振以 "+MORALE_LOW_START+" 的最坏情况起步，也不会有人崩盘。但若发现有男士气力开始下降，请尽早换加机动的马、收紧机动差等；一旦跨过档位就难以挽回了。");
+  }
+  if (mobSpread>=1.25 && finalEval.weakness>=0.5)
+    warnings.push("除队长外最快与最慢的机动差达到"+mobSpread.toFixed(2)+" 倍。刀种差异较大的编成面对弱敌时，最慢的男士往往还没出手战斗就结束。请确认气力预期中最慢的男士是否下滑。");
+  return { members:planMembers, warnings:warnings, balanceScore:balanceScore,
+    mobSpread:mobSpread, moraleSimBattles:MORALE_SIM_BATTLES,
+    moraleLowStart:MORALE_LOW_START };
+}
+function planToText(plan, options){
+  var fieldLabel = options.field==="field" ? "野战" : options.field==="city" ? "市街战" : "屋内战";
+  var timeLabel = options.time==="night" ? "夜晚" : options.time==="morning" ? "清晨" : "白天";
+  var weatherLabel = options.weather==="rain" ? "·雨" : options.weather==="drizzle" ? "·细雨" : "";
+  var enemyLabel = options.enemy==="weak" ? "敌偏弱" : options.enemy==="strong" ? "敌偏强" : "敌通常";
+  var map = mapById(options.mapId);
+  var lines = ["誉分散编成（"+(map ? map.label+"／" : "")+
+    timeLabel+"·"+fieldLabel+weatherLabel+"·"+enemyLabel+"）"];
+  plan.members.forEach(function(m){
+    var rankLabel = m.member.rank==="kiwame" ? "极" : "特";
+    lines.push((m.position+1)+". "+m.sword.name+"（"+rankLabel+" Lv"+m.member.level+"）马:"+m.horse+
+      " 刀装:"+m.touso.join("·")+" 行动顺:"+(m.actionOrder+1)+"位（换算"+m.effMob+"）"+
+      " 气力预期:"+(plan.moraleSimBattles||320)+" 战后"+m.moraleFinal+"（"+m.moraleState+
+      "／若开局"+(plan.moraleLowStart||70)+"则"+m.moraleWorstFinal+"·"+m.moraleWorstState+"）");
+  });
+  if (plan.mobSpread)
+    lines.push("除队长外机动差：最快/最慢 "+plan.mobSpread.toFixed(2)+"倍");
+  return lines.join("\n");
+}
+</script>
+<script>
+"use strict";
+var TYPES = ["短刀","胁差","打刀","太刀","大太刀","枪","薙刀","剑"];
+var TYPE_COLORS = { "短刀":"#7a9e43","胁差":"#4d8f7b","打刀":"#3e7cb1","太刀":"#5b5ea6",
+  "大太刀":"#8e44ad","枪":"#b7791f","薙刀":"#c0392b","剑":"#a97c2f" };
+var POSITION_LABELS = ["队长","第二位","第三位","第四位","第五位","第六位"];
+var EXAMPLE = [
+  { swordName:"古今传授的太刀", rank:"kiwame", level:60, mobOverride:null, atkOverride:null },
+  { swordName:"药研藤四郎", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
+  { swordName:"压切长谷部", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
+  { swordName:"今剑", rank:"kiwame", level:80, mobOverride:null, atkOverride:null },
+  { swordName:"石切丸", rank:"kiwame", level:60, mobOverride:null, atkOverride:null },
+  { swordName:"鹤丸国永", rank:"toku", level:99, mobOverride:null, atkOverride:null }
+];
+function cloneMembers(list){
+  return list.map(function(m){
+    return { swordName:m.swordName, rank:m.rank, level:m.level,
+      mobOverride:m.mobOverride, atkOverride:m.atkOverride };
+  });
+}
+/* 初期状態は古今传授的太刀（选んだときと同じ极 Lv50）。他は空。 */
+var members = [{ swordName:"古今传授的太刀", rank:"kiwame", level:50, mobOverride:null, atkOverride:null }];
+var options = { mapId:null, field:"field", time:"day", weather:"clear",
+  gunFactor:1, rangedFactor:1, ranged:"balanced", enemy:"normal", enemyAuto:false,
+  captainSuppress:true, halfLevelBonus:false, tousoPriority:{} };
+/* 选择地图と、战场·时段·天气·レベル补正·远战的効きを
+   そ的マップ的条件に合わせ、「敌的强度」は部队平均から自动で决める */
+function applyMap(id){
+  var map = mapById(id);
+  if (!map){
+    options.mapId = null; options.gunFactor = 1; options.rangedFactor = 1;
+    options.enemyAuto = false;
+    return;
+  }
+  options.mapId = map.id;
+  options.field = map.field; options.time = map.time; options.weather = map.weather;
+  options.halfLevelBonus = !!map.half;
+  options.gunFactor = map.gunFactor===undefined ? 1 : map.gunFactor;
+  options.rangedFactor = map.rangedFactor===undefined ? 1 : map.rangedFactor;
+  options.enemyAuto = true;
+  options.enemy = suggestedEnemy(map, members);
+}
+function refreshAutoEnemy(){
+  var map = mapById(options.mapId);
+  if (map && options.enemyAuto) options.enemy = suggestedEnemy(map, members);
+}
+function fieldLabel(v){ return v==="field" ? "野战" : v==="city" ? "市街战" : "屋内战"; }
+function timeLabel(v){ return v==="night" ? "夜战" : v==="morning" ? "清晨战" : "白天战"; }
+function weatherLabel(v){ return v==="rain" ? "雨" : v==="drizzle" ? "细雨" : "晴天"; }
+function enemyLabel(v){ return v==="weak" ? "偏弱·周回" : v==="strong" ? "偏强" : "通常"; }
+function mapSelectHtml(){
+  var h = '<div><div class="seg-label">地图（选定后条件会自动匹配）</div>' +
+    '<select class="map-select" id="map-select" aria-label="选择地图">' +
+    '<option value=""'+(options.mapId ? "" : " selected")+'>不指定（手动选择条件）</option>';
+  var groups = [];
+  MAPS.forEach(function(map){
+    var g = null;
+    for (var gi=0;gi<groups.length;gi++) if (groups[gi].name===map.group){ g=groups[gi]; break; }
+    if (!g){ g={name:map.group, items:[]}; groups.push(g); }
+    g.items.push(map);
+  });
+  groups.forEach(function(g){
+    h += '<optgroup label="'+esc(g.name)+'">';
+    g.items.forEach(function(map){
+      h += '<option value="'+esc(map.id)+'"'+(options.mapId===map.id ? " selected" : "")+'>'+
+        esc(map.label)+'</option>';
+    });
+    h += '</optgroup>';
+  });
+  h += '</select>';
+  var map = mapById(options.mapId);
+  if (map){
+    h += '<div class="map-summary"><div class="map-chips">' +
+      '<span>'+timeLabel(map.time)+'·'+fieldLabel(map.field)+
+        (map.weather!=="clear" ? "·"+weatherLabel(map.weather) : "")+'</span>' +
+      '<span>强度'+map.diff+'（目安 '+DIFF_REC_LABEL[map.diff]+'）</span>' +
+      (map.half ? '<span>等级补正减半（7·8 面规格）</span>' : '') +
+      (map.fastSpear ? '<span>有高速枪</span>' : '') +
+      '<span>敌人强度：'+enemyLabel(options.enemy)+(options.enemyAuto ? "（自动）" : "（手动）")+'</span>' +
+      '</div>';
+    if (map.note) h += '<p class="map-note">'+esc(map.note)+'</p>';
+    h += '<p class="map-note">敌人强度由地图参考等级与部队平均自动推定。' +
+      '也可以在下方「敌人强度」中手动更改。' +
+      (options.enemyAuto ? "" : ' <button type="button" id="enemy-auto-btn">恢复自动</button>') +
+      '</p></div>';
+  } else {
+    h += '<p class="map-note">选定地图后，战场、时段、天气、等级补正，以及' +
+      '相对于部队平均的敌人强度都会自动匹配。也可以保持手动计算。</p>';
+  }
+  return h+'</div>';
+}
+var TOUSO_PRIORITY_OPTS = [
+  { value:"priority", label:"优先" }, { value:"normal", label:"通常" },
+  { value:"avoid", label:"避开" }, { value:"ban", label:"不使用" }
+];
+function tousoTypesLabel(touso){
+  return touso.types.length===TYPES.length ? "全刀种" : touso.types.join("·");
+}
+var plan = null, seed = 1, notice = "";
+var partyName = "", loadedPartyId = null, deleteConfirmId = null;
+var savedParties = [], nextPartyId = 1; /* こ的画面を开いている间保持 */
+var pickerTarget = null, pickerQuery = "", pickerType = null;
+var detailsOpen = false, adjustOpen = {};
+
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function el(id){ return document.getElementById(id); }
+function typeChip(type){
+  return '<span class="type-chip" style="background-color:'+TYPE_COLORS[type]+'">'+esc(type)+'</span>';
+}
+function segHtml(label, value, opts, group){
+  var h = '<div><div class="seg-label">'+esc(label)+'</div>' +
+    '<div class="seg" role="group" aria-label="'+esc(label)+'">';
+  opts.forEach(function(o){
+    h += '<button type="button" data-seg="'+group+'" data-value="'+o.value+'" aria-pressed="'+
+      (value===o.value)+'">'+esc(o.label)+'</button>';
+  });
+  return h+'</div></div>';
+}
+function memberCardHtml(member, index){
+  var sword = swordByName(member.swordName);
+  var base = baseStats(member);
+  if (!sword) return "";
+  var maxLevel = member.rank==="kiwame" ? 199 : 99;
+  var stats = member.rank==="kiwame" ? sword.kiwame : sword.toku;
+  var h = '<div class="member" data-index="'+index+'">' +
+    '<div class="member-top">'+typeChip(sword.type)+
+    '<button type="button" class="member-name" data-act="pick" aria-label="'+esc(sword.name)+'：更换">'+
+      esc(sword.name)+'</button>'+
+    '<span class="slots-note">刀装'+slotsFor(sword, member.rank)+'格</span>'+
+    '<button type="button" class="icon-btn" data-act="remove" aria-label="'+esc(sword.name)+'：移除">×</button></div>' +
+    '<div class="member-ctrl"><div class="rank-seg" role="group" aria-label="'+esc(sword.name)+'的稀有度">';
+  ["toku","kiwame"].forEach(function(rank){
+    var disabled = rank==="kiwame" && !sword.kiwame;
+    h += '<button type="button" data-act="rank" data-rank="'+rank+'" aria-pressed="'+
+      (member.rank===rank)+'"'+(disabled?" disabled":"")+'>'+(rank==="toku"?"特":"极")+'</button>';
+  });
+  h += '</div><label class="lv-label">Lv' +
+    '<input class="num-input" data-num="level" type="text" inputmode="numeric" pattern="[0-9]*" ' +
+    'maxlength="'+String(maxLevel).length+'" autocomplete="off" enterkeyhint="done" ' +
+    'aria-label="'+esc(sword.name)+'的等级" value="'+member.level+'"></label>';
+  if (base) h += '<span class="base-stats">打击'+base.atk+'·统率'+base.def+'·机动'+base.mob+'</span>';
+  h += '</div>' +
+    '<details class="adjust" data-adjust="'+index+'"'+(adjustOpen[index]?" open":"")+'>' +
+    '<summary>用实际数值调整（练结未满时）</summary>' +
+    '<div class="adjust-row">' +
+    '<label>实际机动<input class="num-input" data-num="mobOverride" type="text" inputmode="numeric" ' +
+      'pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" ' +
+      'aria-label="'+esc(sword.name)+'的实际机动" placeholder="'+(stats?stats.mob:"")+'" ' +
+      'value="'+(member.mobOverride===null?"":member.mobOverride)+'"></label>' +
+    '<label>实际打击<input class="num-input" data-num="atkOverride" type="text" inputmode="numeric" ' +
+      'pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" ' +
+      'aria-label="'+esc(sword.name)+'的实际打击" placeholder="'+(stats?stats.atk:"")+'" ' +
+      'value="'+(member.atkOverride===null?"":member.atkOverride)+'"></label>' +
+    '</div></details></div>';
+  return h;
+}
+function render(){
+  refreshAutoEnemy();
+  var h = "";
+  h += '<p class="intro">选择刀剑男士与等级组成部队后，本工具会自动决定不易让「誉」集中的' +
+    '<strong>站位顺序·马匹·刀装</strong>。基本原则是：慢的男士排上面、快的排下面，' +
+    '既不把机动差拉得太大，也不用过快的马过度压制快的男士，同时不给先天较慢的男士配太小的马将其固定在末位；在此基础上收紧机动，并用远战与打击取得平衡。评判标准不是「平均值是否均匀」，而是「最差那一振的誉与气力走势」。' +
+    '结果中也会给出反复周回时的<strong>气力预期</strong>。' +
+    '指定周回的<strong>地图</strong>后，会按该战场的条件进行计算。</p>';
+  /* 条件 */
+  h += '<section class="card" aria-label="条件"><h2>出阵条件</h2>' +
+    '<div style="margin-top:12px">'+mapSelectHtml()+'</div><div class="grid2">' +
+    segHtml("战场", options.field, [
+      {value:"field",label:"野战"},{value:"city",label:"市街战"},{value:"indoor",label:"屋内战"}], "field") +
+    segHtml("时段", options.time, [
+      {value:"day",label:"白天"},{value:"night",label:"夜晚"},{value:"morning",label:"清晨"}], "time") +
+    segHtml("天气", options.weather, [
+      {value:"clear",label:"晴天"},{value:"rain",label:"雨"},{value:"drizzle",label:"细雨"}], "weather") +
+    segHtml("远战刀装方针", options.ranged, [
+      {value:"none",label:"无远战"},{value:"balanced",label:"均衡"},{value:"active",label:"远战偏多"}], "ranged") +
+    segHtml("敌人强度（周回战场的参考）", options.enemy, [
+      {value:"weak",label:"偏弱·周回"},{value:"normal",label:"通常"},{value:"strong",label:"偏强"}], "enemy") +
+    '</div><div class="checks">' +
+    '<label><input type="checkbox" id="opt-captain"'+(options.captainSuppress?" checked":"")+
+      '> 队长的誉要压低（因为胜利可恢复气力）</label>' +
+    '<label><input type="checkbox" id="opt-half"'+(options.halfLevelBonus?" checked":"")+
+      '> 延享·青野原（7、8 面）等等级补正减半的战场</label>' +
+    '</div>' +
+    '<div class="touso-pri"><h3>刀装优先级</h3>' +
+    '<p class="touso-pri-note">可以逐项决定每种刀装是否进入候选。' +
+    '轻步兵、重步兵所有刀种都能装备，但对于可装备上位互换的轻骑兵、精锐兵、重骑兵的' +
+    '刀种（如太刀），通常不列入候选。若设为「优先」，' +
+    '或把上位互换设为「不使用」，就会重新回到候选。</p>' +
+    '<ul class="pri-list">';
+  TOUSO.forEach(function(t){
+    var current = options.tousoPriority[t.name] || "normal";
+    h += '<li><div class="pri-info"><span class="pri-name">'+esc(t.name)+'</span>' +
+      '<span class="pri-types">可装备：'+esc(tousoTypesLabel(t))+'</span></div>' +
+      '<div class="pri-seg" role="group" aria-label="'+esc(t.name)+'的优先度">';
+    TOUSO_PRIORITY_OPTS.forEach(function(o){
+      h += '<button type="button" data-pri="'+esc(t.name)+'" data-value="'+o.value+
+        '" aria-pressed="'+(current===o.value)+'">'+o.label+'</button>';
+    });
+    h += '</div></li>';
+  });
+  h += '</ul>' +
+    '<button type="button" class="pri-reset" id="pri-reset">将刀装优先级恢复默认</button>' +
+    '</div></section>';
+  /* 部队 */
+  h += '<section class="party-sec" aria-label="部队"><div class="party-head">' +
+    '<h2>部队 <span class="sub">'+members.length+' / 6振</span></h2>';
+  if (members.length===0)
+    h += '<button type="button" class="example-btn" id="example-btn">填入示例编成</button>';
+  h += '</div><div class="member-list">';
+  members.forEach(function(m,i){ h += memberCardHtml(m,i); });
+  if (members.length<6)
+    h += '<button type="button" class="add-btn" id="add-btn">＋ 选择刀剑男士（全 '+SWORDS.length+' 振）</button>';
+  h += '</div>';
+  if (members.length===1)
+    h += '<p class="one-warn">计算誉分散至少需要 2 振。</p>';
+  h += '</section>';
+  /* 保存 */
+  h += '<section class="card" aria-label="已保存的编成"><h2>编成保存</h2>' +
+    '<div class="save-row"><input id="party-name" aria-label="编成名" placeholder="编成名（例：大阪城周回）" value="'+
+      esc(partyName)+'">' +
+    '<button type="button" class="save-btn" id="save-btn"'+
+      ((members.length===0 || !partyName.trim())?" disabled":"")+'>'+
+      (loadedPartyId!==null?"覆盖保存":"保存")+'</button></div>' +
+    '<p class="save-scope">保存的编成仅在本页面打开期间保留。需要留存请复制结果另行记录。</p>';
+  if (loadedPartyId!==null)
+    h += '<button type="button" class="new-save-btn" id="new-save-btn">另存为新编成</button>';
+  if (savedParties.length>0){
+    h += '<ul class="saved-list">';
+    savedParties.forEach(function(party){
+      h += '<li><div class="saved-info"><div class="saved-name">'+esc(party.name)+'</div>' +
+        '<div class="saved-members">'+
+        (party.options && mapById(party.options.mapId)
+          ? esc(mapById(party.options.mapId).label)+"／" : "")+
+        esc(party.members.map(function(m){return m.swordName;}).join("·"))+'</div></div>' +
+        '<button type="button" class="small-btn" data-load="'+party.id+'">读取</button>';
+      if (deleteConfirmId===party.id)
+        h += '<button type="button" class="small-btn danger" data-delete="'+party.id+'">确认删除</button>';
+      else
+        h += '<button type="button" class="small-btn dim" data-delete-confirm="'+party.id+
+          '" aria-label="'+esc(party.name)+'：删除">删除</button>';
+      h += '</li>';
+    });
+    h += '</ul>';
+  }
+  h += '</section>';
+  /* 结果 */
+  if (plan){
+    h += '<section class="result-sec" id="result-sec" aria-label="计算结果">' +
+      '<div class="result-head"><h2>誉分散编成 <span class="sub">均匀度 '+plan.balanceScore+' / 100</span></h2>' +
+      '<div class="result-btns">' +
+      '<button type="button" class="small-btn" id="another-btn">换一个方案</button>' +
+      '<button type="button" class="small-btn" id="copy-btn">复制结果</button>' +
+      '</div></div>' +
+      '<p class="result-note">'+
+      (mapById(options.mapId) ? esc(mapById(options.mapId).label)+"（"+
+        timeLabel(options.time)+"·"+fieldLabel(options.field)+
+        (options.weather!=="clear" ? "·"+weatherLabel(options.weather) : "")+
+        "·敌"+enemyLabel(options.enemy)+"）向的编成。" : "")+
+      '请按此顺序·马匹·刀装在游戏内设置。誉的占比只是相对获取难易度的估算。</p>';
+    var simBattles = plan.moraleSimBattles || 320;
+    var simLowest = plan.members.slice().sort(function(a,b){
+      return a.moraleFinal-b.moraleFinal; })[0];
+    var simRisk = plan.members.filter(function(m){ return m.moraleFinal<50; });
+    var simWorstRisk = plan.members.filter(function(m){
+      return m.moraleFinal>=50 && m.moraleWorstFinal<50; });
+    var simLowStart = plan.moraleLowStart || 70;
+    h += '<p class="sim-summary">周回模拟（全员气力 100 起，'+simBattles+' 战）：' +
+      (simRisk.length>0
+        ? '<strong>'+esc(simRisk.map(function(m){ return m.sword.name; }).join("·"))+
+          '</strong>的气力预计会跌破好调。注意「漏掉誉→气力下降→机动补正也下降→更加后手」的恶性循环。'
+        : '全员预计可保持好调以上'+
+          (simLowest && simLowest.moraleFinal<100
+            ? '（下降最多的是'+esc(simLowest.sword.name)+'的气力<strong>'+simLowest.moraleFinal+
+              '</strong>·'+esc(simLowest.moraleState)+'）' : '')+'。') +
+      (simWorstRisk.length>0
+        ? '  但如果开局气力参差，<strong>'+
+          esc(simWorstRisk.map(function(m){ return m.sword.name; }).join("·"))+
+          '</strong>'+simLowStart+'左右（好调）起步、其余绝好调，则该男士预计夺不回誉、气力持续下降（参见各男士的「若开局 '+simLowStart+'」）。周回前请将全员气力统一到 81 以上。'
+        : ' 即便只有 1 振以 '+simLowStart+' 的最坏情况起步，也不会有人跌破好调。') +
+      (plan.mobSpread ? ' 除队长外，机动差最快/最慢为<strong>'+
+        plan.mobSpread.toFixed(2)+'倍</strong>。' : '') +
+      '</p><ol class="plan-list">';
+    plan.members.forEach(function(m){
+      h += '<li class="plan-member"><div class="plan-top">' +
+        '<span class="pos-label'+(m.position===0?" captain":"")+'">'+POSITION_LABELS[m.position]+'</span>' +
+        typeChip(m.sword.type) +
+        '<span class="plan-name">'+esc(m.sword.name)+'</span>' +
+        '<span class="plan-lv">'+(m.member.rank==="kiwame"?"极":"特")+' Lv'+m.member.level+'</span></div>' +
+        '<div class="plan-chips">' +
+        '<span>马：<strong>'+esc(m.horse)+'</strong></span>' +
+        '<span>刀装：<strong>'+esc(m.touso.join("·"))+'</strong></span>' +
+        '<span>行动顺 '+(m.actionOrder+1)+'位</span></div>' +
+        '<div class="plan-stats"><span>机动（含装备） '+m.mobStat+
+        '</span><span>行动顺换算 '+m.effMob+
+        '</span><span>打击 '+m.atkStat+'</span><span>统率 '+m.defStat+'</span></div>' +
+        '<div class="mvp-row"><span class="mvp-label">誉的占比</span>' +
+        '<div class="mvp-bar"><i style="width:'+Math.min(100, m.mvpShare*100*2.2)+'%"></i></div>' +
+        '<span class="mvp-pct">'+(m.mvpShare>0 && m.mvpShare<0.005
+          ? '不足 1%' : Math.round(m.mvpShare*100)+'%')+'</span></div>' +
+        '<div class="mvp-row"><span class="mvp-label">气力预期</span>' +
+        '<div class="mvp-bar morale-bar"><i class="'+
+          (m.moraleFinal<50 ? "low" : m.moraleFinal<81 ? "mid" : "")+
+          '" style="width:'+Math.max(0, Math.min(100, m.moraleFinal))+'%"></i></div>' +
+        '<span class="mvp-pct morale-pct">'+m.moraleFinal+' '+esc(m.moraleState)+'</span></div>' +
+        '<div class="mvp-row"><span class="mvp-label">若开局'+simLowStart+'则</span>' +
+        '<div class="mvp-bar morale-bar"><i class="'+
+          (m.moraleWorstFinal<50 ? "low" : m.moraleWorstFinal<81 ? "mid" : "")+
+          '" style="width:'+Math.max(0, Math.min(100, m.moraleWorstFinal))+'%"></i></div>' +
+        '<span class="mvp-pct morale-pct">'+m.moraleWorstFinal+' '+
+          esc(m.moraleWorstState)+'</span></div>';
+      if (m.notes.length>0)
+        h += '<p class="plan-notes">'+esc(m.notes.join("／"))+'</p>';
+      h += '</li>';
+    });
+    h += '</ol>';
+    if (plan.warnings.length>0){
+      h += '<div class="warnings"><h3>注意事项</h3><ul>' +
+        plan.warnings.map(function(w){ return '<li>'+esc(w)+'</li>'; }).join("") + '</ul></div>';
+    }
+    h += '</section>';
+  }
+  /* 自定义数据 */
+  h += customDataHtml();
+  /* 前提と出典 */
+  h += '<details class="card" id="premise"'+(detailsOpen?" open":"")+'>' +
+    '<summary>计算前提与出处</summary><ul>' +
+    '<li>数值以练结 MAX、无乱舞补正的最大值为基准，刀装以「特上」为基准。若实际数值不同，可在各男士的「用实际数值调整」中覆写机动与打击。</li>' +
+    '<li>指定地图时，会针对通常合战场 1-1～8-4，以及大阪城、连队战、战力扩充计划各周回分区，自动匹配战场（野战·市街战·屋内战）、时段（白天·夜晚·清晨）、天气（晴天·雨·细雨）、等级补正减半（7、8 面）与高速枪的有无。「敌人强度」由地图难度对应的参考等级与部队平均（极按初换算 +55）自动推定，也可手动改动。每次战斗战场会变化的连队战、6-4 的 Boss 点、8-4 终盘等按代表条件计算。大阪城虽然背景是室内，但不受合战场限制，因此按野战处理，并从 89 层起区分出会出现高速枪的分区。</li>' +
+    '<li>行动顺按实质机动力「机动值 ×（1＋等级×0.04)」推定（Lv101 以后成长降为 1/10，延享·青野原 7、8 面系数为 0.02）。该内部值约为画面机动的数倍，因此结果中换算成以 Lv100 为基准的「行动顺换算」显示；特 Lv99 时与画面机动大致同量级。不含阵形补正。关于机动差：以前为了避免气力补正档位导致行动顺反转，要求相邻两振之间留出约一成的间隔，但在 5～6 振时最快与最慢差距过大，实测出现只有最慢那一振一直拿不到誉、气力持续下滑的情况。因此现在反过来，避免用马和刀装把先天机动差拉大的方案，优先采取「收紧机动」的做法。刀种本身带来的差距不罚，只针对先天势均力敌的男士（如同刀种）靠装备被拉开的部分扣分，敌人越弱扣分越重。机动收拢后，即便气力掉了一档、行动顺发生互换，也更容易把誉夺回来。同时，对「只用青毛（机动+0）之类的马压住先天快的男士，而把白毛·王庭等加机动的马分给慢的男士、导致顺序颠倒」的调整，敌人越弱也罚得越重。在 5-3 周回 33 周的实测中，短刀里先天最快的博多藤四郎·极用铳兵＋轻步兵、配青毛，太阁左文字·爱染国俊配白毛，后藤藤四郎配王庭，结果只有博多气力掉到 46，其余维持在 80～100。先天最慢的太鼓钟贞宗也是青毛，却维持在气力 82，因此判断问题不在青毛本身，而是「压制快男士」的配法叠加了刀装与开局气力参差（开局气力全员 70 以上且参差不齐，不能把掉的全部归咎于编成）。青毛的打击 +5 补不回来的部分，作为「马本身机动差的不利」单独计罚，与「给慢男士配青毛补打击」区分开。反向的不利同样重要：在按 5-3 设想周回 88 周的实测（开局气力全员 100）中，古今传授的太刀 Lv115→116、经验值 417,276、气力 100 的前提下，5 振短刀（极 Lv147～148）经验差仅 310,440～355,400、约 14.5%，但先天机动最低的太鼓钟贞宗（极 141，铳兵＋轻步兵）配了候选中机动补正最小的王庭（+7，其余为后藤藤四郎·高楯黑 +13、博多藤四郎·三国黑 +10、爱染国俊·松风 +13、太阁左文字·青海波 +13），被固定在短刀最末位，结果只有太鼓钟无伤、气力从 100 崩到 11（其余 84～100）。因此对于先天势均力敌的男士，「越慢的男士配的马机动补正也越小」这类组合，以及「除队长外行动顺末位誉余量不足」的编成，敌人越弱就罚得越重。马应优先给慢的男士配加机动的，或全员统一；对拿誉过多的男士（该实测中的太阁左文字等）则优先用投石兵或不加机动的马加以压制。</li>' +
+    '<li>结果中的「气力预期」是全员气力 100（绝好调）状态下模拟 320 战的结果；「若开局 70」是指仅该男士以气力 70（好调）起步、其余全员绝好调起步时的最坏情况。实际开局气力会有参差，5-3 周回 33 周的实测中也是全员 70 以上但不整齐。因无法得知准确起始值，故把 70 作为「已知 ≥70」的下限；若实际起点更高，结果应落在基准与最坏情况之间。被马压制或被削弱远战的男士，有时基准下看似均衡，但只要开局低一档就可能夺不回誉而崩盘，因此候选评价也纳入这一最坏情况（属于不确定范围，权重低于基准）。模拟每 4 战按当时气力补正（绝好调 1.3 倍·好调 1.2 倍·普通 1.0 倍·疲劳 0.8 倍·重疲劳 0.5 倍）重新作用于机动与打击，重算誉的分配，并据「誉 +10、队长胜利 +3、出阵时按战数分摊的减少量（敌人越弱每战负担越重，弱敌时誉占比约低于 15% 就会开始下降）」以及神技消耗（七星剑·丙子椒林剑为条件触发，近似按一半计）更新气力。模型包含「漏掉誉→气力降一档→机动补正下降→更后手→分到更少誉」的恶性循环，所以即便初期看似均匀的方案，周回中会崩的也会被降分回避。显示上气力上限为 100，但内部按可蓄积到 120 计算。320 战是按「按 5-3 设想周回 88 周、最末位短刀气力掉到 11」的实测规模（每周数战、约 80 周）设定的参考值；把该实测编成原样输入，太鼓钟贞宗在 320 战后的气力预期约为 13，其余 93～100，与实测的 11 和 84～100 接近，会判为不合格。实际气力会随胜负判定、战斗场数、被弹等变化。周回前把全员气力统一到 81 以上（绝好调），可减小这种不确定性的影响。</li>' +
+    '<li>誉归于对敌方刀装·生存削得最多的男士，溢出伤害不计；同值则编成靠前者优先。因此面对弱敌时，范围攻击·远战·多段打击（短刀 3 次、胁差·打刀 2 次）更有利，「敌人强度」会改变这一封顶效应的强弱。进一步，敌方总量有限，远战与白刃都按行动顺「先削多少、剩余就少多少」的逐次分配计算。远战主要能削的敌方刀装总量小于生存量，因此越晚出手的远战越是分剩下的；白刃则在远战削减后的剩余量里按行动顺争夺。各战敌人数量与硬度的差异，按「总量小的战斗」与「总量大的战斗（Boss 等）」的分布取平均。地图越弱，「后手还没动手战斗就结束」的影响越强；拿到誉的男士气力上升、变得更快更强，拿不到的气力下降、机动补正也降、进一步后手，这一恶性循环在逐次分配与 320 战气力模拟中均有体现。均匀度评分同样不看平均，而以「最差的一振」设上限：若 320 战后有男士气力跌破好调，或有男士分到的誉不到目标的 75%，即使经验差看着很小也不判合格。因此在弱敌场景下，往往倾向于把远战往慢的男士身上挪、同时用马与刀装避免拉开机动差的编成。另外，若队内混有「有远战」与「无远战」的男士，无远战者即便行动顺最快也几乎拿不到誉、气力持续下滑，因此对「无远战」在弱敌时施加更重的不利，并回避让可装远战的男士全部为 0 个的编成。比起「一人 2 个远战、另一人 0 个」，更优先全员各 1 个的整齐配置，不做「拆掉快男士的远战来均摊」的调整。队长即使分不到誉也能靠胜利恢复气力，因此评价时对队长誉不足从轻处理。</li>' +
+    '<li>伤害中反映了刀种补正（例如薙刀为打击 0.4 倍 × 伤害 0.35 倍，对单体较小）。远战强度为铳＞弓＞投石，同伤害时誉优先度为弓＞铳＞投石。极太刀的先制攻击按稀有发生、影响较小处理。</li>' +
+    '<li>2026 年 10 月 21 日刀种平衡调整中，「胁差会心率上升」「极枪三连击」「极打刀防护（防护）发动率上升」三项因官方未公布发动率数值，未纳入计算（枪仍按通常单次攻击处理）。在这些效果生效的编成中，实际誉的偏差可能与计算结果不符。</li>' +
+    '<li>屋内战马匹无效，弓兵·投石兵的远战不会触发（仅铳兵有效），大太刀变为单体攻击、薙刀最多 2 体。市街战马匹补正减半。像 7-4 江户城内这类城内格连铳兵也无法使用的场合，按铳兵效果减半近似。</li>' +
+    '<li>夜战中短刀打击大幅强化（验证值约 3 倍），胁差·打刀也增强，太刀·大太刀·枪·薙刀相对不利；远战也可能被回避，故对远战效果略作折扣。清晨战（8-3 青野原）补正变化较小。雨天铳兵远战不触发，细雨天铳兵远战伤害减半。时段补正不影响机动与行动顺。</li>' +
+    '<li>队长靠胜利恢复气力，因此应压低其誉，并优先不配远战。七星剑·丙子椒林剑神技耗气力较多，故多分配一些誉。站位基本为「从慢到快自上而下」，仅自动尝试「把丙子椒林剑放在第二位」这类例外。</li>' +
+    '<li>刀装格数按 2026 年起的规格，打刀·极按 3 格计算。刀装共 10 种，只分配给可装备的刀种：轻步兵·重步兵＝全刀种，精锐兵＝大太刀·剑，轻骑兵＝打刀·太刀·大太刀，重骑兵＝太刀·大太刀，盾兵＝胁差·打刀·太刀·大太刀·剑，枪兵＝枪·薙刀，投石兵＝短刀·胁差·打刀，弓兵＝短刀·胁差·剑，铳兵＝短刀·剑。对可装备上位互换（轻骑兵·精锐兵·重骑兵）的刀种，通常不派轻步兵·重步兵；在刀装优先级设为「优先」即可回到候选。</li>' +
+    '<li>名马各限 1 头，白毛·鹿毛·青毛按可拥有多头分配。若方案中出现了你没有的马，请尝试「换一个方案」。</li>' +
+    '<li>内置刀剑男士数据截至 2026 年 12 月 26 日（全 132 振·极 93 振）；通过「自定义数据」自行添加的新刀与新地图不计入此统计，仅保存在本机浏览器中。最终请以实际出阵数回、观察真实行动顺与誉的偏差后再微调。</li></ul>' +
+    '<p class="sources">出处：' +
+    '<a href="https://wikiwiki.jp/toulove/%E6%88%A6%E9%97%98%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6" target="_blank" rel="noreferrer">战斗相关（Wiki*）</a>／' +
+    '<a href="https://wikiwiki.jp/toulove/%E7%96%B2%E5%8A%B4%E5%BA%A6" target="_blank" rel="noreferrer">气力（Wiki*）</a>／' +
+    '<a href="https://note.com/makoto19520329/n/n65e2c1bbc268" target="_blank" rel="noreferrer">气力管理技巧（note）</a>／' +
+    '<a href="https://note.com/uduki_a/n/na4be5bb29af3" target="_blank" rel="noreferrer">刀乱周回备忘录（note）</a>／' +
+    '<a href="https://gametohkenranbu.com/article/senryoku-kakujukeikaku-naginata.html" target="_blank" rel="noreferrer">战力扩充计划中薙刀的运用方法</a>／' +
+    '<a href="https://gametohkenranbu.com/article/182087308.html" target="_blank" rel="noreferrer">特·最大值排行</a>／' +
+    '<a href="https://gametohkenranbu.com/article/176019180.html" target="_blank" rel="noreferrer">极属性最大值</a>／' +
+    '<a href="https://wikiwiki.jp/toulove/%E5%88%80%E5%89%A3%E7%94%B7%E5%A3%AB%E4%B8%80%E8%A6%A7" target="_blank" rel="noreferrer">刀剑男士一览（Wiki*）</a>／' +
+    '<a href="https://wikiwiki.jp/toulove/%E8%A3%85%E5%82%99%E4%B8%80%E8%A6%A7" target="_blank" rel="noreferrer">装备一览（Wiki*）</a>／' +
+    '<a href="https://wikiwiki.jp/toulove/%E5%90%88%E6%88%A6%E5%A0%B4%E4%B8%80%E8%A6%A7" target="_blank" rel="noreferrer">合战场一览（Wiki*）</a></p></details>';
+  if (notice) h += '<p class="notice" role="status">'+esc(notice)+'</p>';
+  el("app").innerHTML = h;
+  el("bottom-count").textContent = members.length+" / 6振";
+  el("calc-btn").disabled = members.length<2;
+  bind();
+}
+function calculate(nextSeed){
+  refreshAutoEnemy();
+  var result = optimize(cloneMembers(members), options, nextSeed);
+  plan = result; seed = nextSeed;
+  render();
+  if (result){
+    var sec = el("result-sec");
+    if (sec) requestAnimationFrame(function(){
+      sec.scrollIntoView({ behavior:"smooth", block:"start" });
+    });
+  }
+}
+function pickSword(sword){
+  var rank = sword.kiwame ? "kiwame" : "toku";
+  if (pickerTarget==="new"){
+    members.push({ swordName:sword.name, rank:rank,
+      level:rank==="kiwame"?50:99, mobOverride:null, atkOverride:null });
+  } else if (typeof pickerTarget==="number"){
+    var current = members[pickerTarget];
+    var nextRank = (current && current.rank==="kiwame" && sword.kiwame) ? "kiwame" : rank;
+    members[pickerTarget] = { swordName:sword.name, rank:nextRank, level:current.level,
+      mobOverride:null, atkOverride:null };
+  }
+  pickerTarget = null;
+  el("modal-root").innerHTML = "";
+  render();
+}
+function renderPickerList(){
+  var taken = members.map(function(m,i){ return i===pickerTarget ? null : m.swordName; })
+    .filter(Boolean);
+  var q = pickerQuery.trim();
+  var filtered = SWORDS.filter(function(s){
+    return (pickerType===null || s.type===pickerType) && (q==="" || s.name.indexOf(q)>=0);
+  });
+  var h = "";
+  filtered.forEach(function(sword){
+    var isTaken = taken.indexOf(sword.name)>=0;
+    h += '<li><button type="button" class="char-item" data-sword="'+esc(sword.name)+'"'+
+      (isTaken?" disabled":"")+'>'+typeChip(sword.type)+
+      '<span class="nm">'+esc(sword.name)+'</span>' +
+      '<span class="meta">特 机动'+sword.toku.mob+
+      (sword.kiwame ? "／极 机动"+sword.kiwame.mob : "／无极")+'</span>' +
+      (isTaken ? '<span class="taken">编成中</span>' : '') + '</button></li>';
+  });
+  if (filtered.length===0) h = '<li class="char-empty">没有符合条件的刀剑男士。</li>';
+  el("char-list").innerHTML = h;
+  Array.prototype.forEach.call(el("char-list").querySelectorAll("[data-sword]"), function(b){
+    b.addEventListener("click", function(){
+      var sword = swordByName(b.dataset.sword);
+      if (sword) pickSword(sword);
+    });
+  });
+}
+function openPicker(target){
+  pickerTarget = target; pickerQuery = ""; pickerType = null;
+  var h = '<div class="modal-back" id="modal-back" role="dialog" aria-label="选择刀剑男士">' +
+    '<div class="modal"><div class="modal-head"><h2>选择刀剑男士</h2>' +
+    '<button type="button" class="icon-btn" id="modal-close" aria-label="关闭">×</button></div>' +
+    '<div class="modal-search"><input id="char-search" aria-label="按名字搜索" ' +
+    'placeholder="按名字搜索（例：古今、藤四郎）" autocomplete="off">' +
+    '<div class="type-chips" id="type-chips">' +
+    '<button type="button" data-type="" aria-pressed="true">全部</button>';
+  TYPES.forEach(function(t){
+    h += '<button type="button" data-type="'+t+'" aria-pressed="false">'+t+'</button>';
+  });
+  h += '</div></div><ul class="char-list" id="char-list"></ul></div></div>';
+  el("modal-root").innerHTML = h;
+  el("modal-close").addEventListener("click", closePicker);
+  el("modal-back").addEventListener("click", function(e){
+    if (e.target===el("modal-back")) closePicker();
+  });
+  el("char-search").addEventListener("input", function(e){
+    pickerQuery = e.target.value; renderPickerList();
+  });
+  el("type-chips").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-type]"); if (!b) return;
+    var t = b.dataset.type || null;
+    pickerType = (pickerType===t) ? null : t;
+    Array.prototype.forEach.call(el("type-chips").children, function(c){
+      c.setAttribute("aria-pressed", String((c.dataset.type||null)===pickerType));
+    });
+    renderPickerList();
+  });
+  renderPickerList();
+}
+function closePicker(){
+  pickerTarget = null;
+  el("modal-root").innerHTML = "";
+}
+function bind(){
+  var mapSelect = el("map-select");
+  if (mapSelect) mapSelect.addEventListener("change", function(e){
+    applyMap(e.target.value || null);
+    plan = null;
+    render();
+  });
+  var enemyAutoBtn = el("enemy-auto-btn");
+  if (enemyAutoBtn) enemyAutoBtn.addEventListener("click", function(){
+    options.enemyAuto = true; refreshAutoEnemy(); render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-seg]"), function(b){
+    b.addEventListener("click", function(){
+      var group = b.dataset.seg;
+      options[group] = b.dataset.value;
+      if (group==="enemy"){
+        /* 敌的强度はマップ指定的まま手动にできる */
+        options.enemyAuto = false;
+      } else if (group==="field" || group==="time" || group==="weather"){
+        /* 战场·时段·天气を手で変えたらマップ指定：移除 */
+        options.mapId = null; options.gunFactor = 1; options.rangedFactor = 1;
+        options.enemyAuto = false;
+      }
+      render();
+    });
+  });
+  el("opt-captain").addEventListener("change", function(e){
+    options.captainSuppress = e.target.checked;
+  });
+  el("opt-half").addEventListener("change", function(e){
+    options.halfLevelBonus = e.target.checked;
+    if (options.mapId){
+      options.mapId = null; options.gunFactor = 1; options.rangedFactor = 1;
+      options.enemyAuto = false;
+      render();
+    }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pri]"), function(b){
+    b.addEventListener("click", function(){
+      var name = b.dataset.pri, value = b.dataset.value;
+      if (value==="normal") delete options.tousoPriority[name];
+      else options.tousoPriority[name] = value;
+      render();
+    });
+  });
+  el("pri-reset").addEventListener("click", function(){
+    options.tousoPriority = {}; render();
+  });
+  var exampleBtn = el("example-btn");
+  if (exampleBtn) exampleBtn.addEventListener("click", function(){
+    members = cloneMembers(EXAMPLE); render();
+  });
+  var addBtn = el("add-btn");
+  if (addBtn) addBtn.addEventListener("click", function(){ openPicker("new"); });
+  Array.prototype.forEach.call(document.querySelectorAll(".member"), function(card){
+    var index = parseInt(card.dataset.index, 10);
+    card.addEventListener("click", function(e){
+      var t = e.target.closest("[data-act]"); if (!t) return;
+      var act = t.dataset.act;
+      if (act==="pick") openPicker(index);
+      else if (act==="remove"){
+        members.splice(index,1); adjustOpen = {}; render();
+      } else if (act==="rank"){
+        if (t.disabled) return;
+        var rank = t.dataset.rank;
+        members[index].rank = rank;
+        members[index].level = Math.min(members[index].level, rank==="kiwame"?199:99);
+        render();
+      }
+    });
+    var adjust = card.querySelector("details.adjust");
+    if (adjust) adjust.addEventListener("toggle", function(){
+      adjustOpen[index] = adjust.open;
+    });
+    /* 数字入力：タップした时点で中身を空にし、元的値を薄字で見せる。
+       スマホでは全选択が解除され「99」的後ろに数字が足されて上限的99に
+       回されてしまうため。打った数字はそ的场で状態へ反映し、栏を離れる
+       ときに範囲へ整える。何も打たずに離れたら元的値に回る。 */
+    Array.prototype.forEach.call(card.querySelectorAll("input[data-num]"), function(input){
+      var field = input.dataset.num;
+      input.addEventListener("focus", function(){
+        input.dataset.edited = "";
+        input.dataset.origPlaceholder = input.placeholder;
+        if (input.value){
+          input.placeholder = input.value;
+          input.value = "";
+        }
+      });
+      input.addEventListener("input", function(){
+        input.dataset.edited = "1";
+        var digits = input.value.replace(/[^0-9]/g,"");
+        var maxLen = field==="level"
+          ? String(members[index].rank==="kiwame"?199:99).length : 3;
+        digits = digits.slice(0, maxLen);
+        if (digits!==input.value) input.value = digits;
+        if (field==="level"){
+          var v = parseInt(digits,10);
+          var maxLevel = members[index].rank==="kiwame" ? 199 : 99;
+          if (!isNaN(v) && v>=1 && v<=maxLevel) members[index].level = v;
+        } else {
+          members[index][field] = digits==="" ? null
+            : Math.max(0, Math.min(300, parseInt(digits,10)||0));
+        }
+      });
+      input.addEventListener("keydown", function(e){
+        if (e.key==="Enter") input.blur();
+      });
+      input.addEventListener("blur", function(){
+        var edited = input.dataset.edited==="1";
+        if (field==="level"){
+          if (edited){
+            var v = parseInt(input.value,10);
+            var maxLevel = members[index].rank==="kiwame" ? 199 : 99;
+            if (!isNaN(v) && v>=1)
+              members[index].level = Math.max(1, Math.min(maxLevel, v));
+          }
+          input.value = members[index].level;
+        } else {
+          if (!edited){
+            /* 何も打たずに離れたら元的上书き値を表示に回す */
+          }
+          input.value = members[index][field]===null ? "" : members[index][field];
+        }
+        if (input.dataset.origPlaceholder!==undefined){
+          input.placeholder = input.dataset.origPlaceholder;
+          delete input.dataset.origPlaceholder;
+        }
+        delete input.dataset.edited;
+        /* 打击·统率·机动的表示更新する（入力栏は描き直さない） */
+        var base = baseStats(members[index]);
+        var statsEl = card.querySelector(".base-stats");
+        if (base && statsEl)
+          statsEl.textContent = "打击"+base.atk+"·统率"+base.def+"·机动"+base.mob;
+      });
+    });
+  });
+  var nameInput = el("party-name");
+  nameInput.addEventListener("input", function(e){
+    partyName = e.target.value;
+    el("save-btn").disabled = members.length===0 || !partyName.trim();
+  });
+  el("save-btn").addEventListener("click", function(){
+    var name = partyName.trim();
+    if (!name || members.length===0) return;
+    var data = { name:name, members:cloneMembers(members),
+      options:{ mapId:options.mapId, field:options.field, time:options.time,
+        weather:options.weather, gunFactor:options.gunFactor,
+        rangedFactor:options.rangedFactor, ranged:options.ranged,
+        enemy:options.enemy, enemyAuto:options.enemyAuto,
+        captainSuppress:options.captainSuppress, halfLevelBonus:options.halfLevelBonus,
+        tousoPriority:Object.assign({}, options.tousoPriority) } };
+    if (loadedPartyId!==null){
+      for (var i=0;i<savedParties.length;i++)
+        if (savedParties[i].id===loadedPartyId){ data.id = loadedPartyId; savedParties[i] = data; }
+    } else {
+      data.id = nextPartyId++;
+      savedParties.push(data);
+      loadedPartyId = data.id;
+    }
+    notice = "「"+name+"」已保存。";
+    render();
+  });
+  var newSaveBtn = el("new-save-btn");
+  if (newSaveBtn) newSaveBtn.addEventListener("click", function(){
+    loadedPartyId = null; partyName = ""; render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-load]"), function(b){
+    b.addEventListener("click", function(){
+      var id = parseInt(b.dataset.load,10);
+      var party = null;
+      savedParties.forEach(function(p){ if (p.id===id) party = p; });
+      if (!party) return;
+      members = cloneMembers(party.members).filter(function(m){ return !!swordByName(m.swordName); });
+      options = { mapId:party.options.mapId || null, field:party.options.field,
+        time:party.options.time || "day", weather:party.options.weather || "clear",
+        gunFactor:party.options.gunFactor===undefined ? 1 : party.options.gunFactor,
+        rangedFactor:party.options.rangedFactor===undefined ? 1 : party.options.rangedFactor,
+        ranged:party.options.ranged, enemy:party.options.enemy || "normal",
+        enemyAuto:!!party.options.enemyAuto,
+        captainSuppress:party.options.captainSuppress,
+        halfLevelBonus:party.options.halfLevelBonus,
+        tousoPriority:Object.assign({}, party.options.tousoPriority || {}) };
+      partyName = party.name; loadedPartyId = party.id; plan = null;
+      notice = "「"+party.name+"」已读取。";
+      adjustOpen = {}; render();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-delete-confirm]"), function(b){
+    b.addEventListener("click", function(){
+      deleteConfirmId = parseInt(b.dataset.deleteConfirm,10); render();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-delete]"), function(b){
+    b.addEventListener("click", function(){
+      var id = parseInt(b.dataset.delete,10);
+      savedParties = savedParties.filter(function(p){ return p.id!==id; });
+      if (loadedPartyId===id) loadedPartyId = null;
+      deleteConfirmId = null;
+      notice = "已删除保存的编成。";
+      render();
+    });
+  });
+  var anotherBtn = el("another-btn");
+  if (anotherBtn) anotherBtn.addEventListener("click", function(){ calculate(seed+1); });
+  var copyBtn = el("copy-btn");
+  if (copyBtn) copyBtn.addEventListener("click", function(){
+    if (!plan) return;
+    var text = planToText(plan, options);
+    function done(ok){
+      notice = ok ? "已复制编成结果。"
+        : "复制失败，请长按结果手动选择。";
+      render();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); },
+        function(){ done(false); });
+    } else done(false);
+  });
+  var customBox = el("custom-data");
+  if (customBox) customBox.addEventListener("toggle", function(){ customOpen = customBox.open; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-custom-tab]"), function(b){
+    b.addEventListener("click", function(){ customTab = b.dataset.customTab; customMsg = ""; render(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-custom-act]"), function(b){
+    b.addEventListener("click", function(){ handleCustomAction(b.dataset.customAct, b.dataset.customArg); });
+  });
+  var premise = el("premise");
+  if (premise) premise.addEventListener("toggle", function(){ detailsOpen = premise.open; });
+}
+/* ===== 自定义数据：在网页上直接新增刀剑男士与地图，保存在本机浏览器 ===== */
+var CUSTOM_KEY = "touken_yume_custom_v1";
+var BUILTIN_SWORDS = SWORDS.slice();
+var BUILTIN_MAPS = MAPS.slice();
+var SWORD_TYPES = ["短刀","胁差","打刀","太刀","大太刀","枪","薙刀","剑"];
+var customData = { swords:[], maps:[] };
+var customOpen = false, customTab = "sword", customMsg = "", customErr = false, customClearArmed = false;
+var customDraft = {
+  sword: { name:"", type:"太刀", rare:"4", tokuAtk:"", tokuDef:"", tokuMob:"",
+    kiwameAtk:"", kiwameDef:"", kiwameMob:"", noKiwame:false },
+  map: { id:"", group:"自定义地图", label:"", diff:"8", field:"field", time:"day", weather:"clear",
+    half:false, fastSpear:false, gunFactor:"1", rangedFactor:"1", note:"", warn:"" },
+  json: ""
+};
+function validCustomSword(s){
+  return s && typeof s.name==="string" && s.name.trim() &&
+    SWORD_TYPES.indexOf(s.type)>=0 && s.toku &&
+    isFinite(s.toku.atk) && isFinite(s.toku.def) && isFinite(s.toku.mob);
+}
+function validCustomMap(m){
+  return m && typeof m.id==="string" && m.id.trim() &&
+    typeof m.label==="string" && m.label.trim() &&
+    m.diff>=1 && m.diff<=8 &&
+    ["field","city","indoor"].indexOf(m.field)>=0 &&
+    ["day","night","morning"].indexOf(m.time)>=0 &&
+    ["clear","rain","drizzle"].indexOf(m.weather)>=0;
+}
+function rebuildCustomArrays(){
+  SWORDS = BUILTIN_SWORDS.concat(customData.swords);
+  MAPS = BUILTIN_MAPS.concat(customData.maps);
+}
+function loadCustomData(){
+  try {
+    var raw = localStorage.getItem(CUSTOM_KEY);
+    if (raw){
+      var p = JSON.parse(raw);
+      if (p && Array.isArray(p.swords)) customData.swords = p.swords.filter(validCustomSword);
+      if (p && Array.isArray(p.maps)) customData.maps = p.maps.filter(validCustomMap);
+    }
+  } catch(e){ customData = { swords:[], maps:[] }; }
+  rebuildCustomArrays();
+}
+function saveCustomData(){
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customData)); return true; }
+  catch(e){ return false; }
+}
+function optHtml(val, label, cur){
+  return '<option value="'+esc(val)+'"'+(String(cur)===String(val)?" selected":"")+'>'+esc(label)+'</option>';
+}
+function intField(v, min, max){
+  var n = parseInt(v,10);
+  return isFinite(n) && n>=min && n<=max ? n : null;
+}
+function floatField(v, min, max){
+  if (v==="" || v===null || v===undefined) return null;
+  var n = parseFloat(v);
+  return isFinite(n) && n>=min && n<=max ? n : null;
+}
+function customDataHtml(){
+  var d = customDraft, s = d.sword, m = d.map;
+  var h = '<details class="card" id="custom-data"'+(customOpen?" open":"")+'>' +
+    '<summary>自定义数据：新增刀剑男士 / 地图 <span class="custom-sub">已添加 '+
+      customData.swords.length+' 振 · '+customData.maps.length+' 张地图</span></summary>';
+  h += '<p class="custom-note">直接在此添加游戏更新后的新刀与新地图，添加后立刻进入选人弹窗与地图下拉，并自动参与计算。数据保存在本机浏览器（localStorage），换设备或清理浏览器数据需重新添加；也可用下方「批量导入／导出」备份。</p>';
+  h += '<div class="seg" role="group" aria-label="自定义数据类型" style="margin-top:12px">' +
+    '<button type="button" data-custom-tab="sword" aria-pressed="'+(customTab==="sword")+'">新增刀剑男士</button>' +
+    '<button type="button" data-custom-tab="map" aria-pressed="'+(customTab==="map")+'">新增地图</button>' +
+    '<button type="button" data-custom-tab="json" aria-pressed="'+(customTab==="json")+'">批量导入／导出</button></div>';
+  if (customMsg) h += '<p class="custom-msg'+(customErr?" err":"")+'" role="status">'+esc(customMsg)+'</p>';
+  if (customTab==="sword"){
+    h += '<div class="custom-form">' +
+      '<div class="row two"><label>名称<input type="text" data-draft="sword.name" value="'+esc(s.name)+'" placeholder="例：新刀名" autocomplete="off"></label>' +
+      '<label>刀种<select data-draft="sword.type">'+
+        SWORD_TYPES.map(function(t){ return optHtml(t,t,s.type); }).join("")+'</select></label></div>' +
+      '<div class="row"><label>稀有度<select data-draft="sword.rare">'+
+        [1,2,3,4,5].map(function(r){ return optHtml(r,String(r),s.rare); }).join("")+'</select></label>' +
+      '<label>特·打击<input type="number" min="0" max="999" data-draft="sword.tokuAtk" value="'+esc(s.tokuAtk)+'" placeholder="0"></label>' +
+      '<label>特·统率<input type="number" min="0" max="999" data-draft="sword.tokuDef" value="'+esc(s.tokuDef)+'" placeholder="0"></label></div>' +
+      '<div class="row"><label>特·机动<input type="number" min="0" max="999" data-draft="sword.tokuMob" value="'+esc(s.tokuMob)+'" placeholder="0"></label>' +
+      '<label>极·打击<input type="number" min="0" max="999" data-draft="sword.kiwameAtk" value="'+esc(s.kiwameAtk)+'" placeholder="0"'+ (s.noKiwame?" disabled":"") +'></label>' +
+      '<label>极·统率<input type="number" min="0" max="999" data-draft="sword.kiwameDef" value="'+esc(s.kiwameDef)+'" placeholder="0"'+ (s.noKiwame?" disabled":"") +'></label></div>' +
+      '<div class="row two"><label>极·机动<input type="number" min="0" max="999" data-draft="sword.kiwameMob" value="'+esc(s.kiwameMob)+'" placeholder="0"'+ (s.noKiwame?" disabled":"") +'></label>' +
+      '<label class="inline"><input type="checkbox" data-draft="sword.noKiwame"'+ (s.noKiwame?" checked":"") +'> 尚未开放极（无极）</label></div>' +
+      '<p class="custom-note" style="margin-top:0">数值填练结 MAX、无乱舞补正下的最大值；只用于自行补录数据，不会改动内置 132 振。</p>' +
+      '<div class="custom-toolbar"><button type="button" class="save-btn" data-custom-act="add-sword">添加刀剑男士</button></div></div>';
+  } else if (customTab==="map"){
+    h += '<div class="custom-form">' +
+      '<div class="row two"><label>地图 ID（唯一）<input type="text" data-draft="map.id" value="'+esc(m.id)+'" placeholder="例：9-1 或 event-2027-1" autocomplete="off"></label>' +
+      '<label>分组<select data-draft="map.group">'+
+        (function(){
+          var gs = [], gmap = {};
+          BUILTIN_MAPS.forEach(function(x){ if (!gmap[x.group]){ gmap[x.group]=1; gs.push(x.group); } });
+          if (gs.indexOf("自定义地图")<0) gs.push("自定义地图");
+          if (gs.indexOf(m.group)<0) gs.push(m.group);
+          return gs.map(function(g){ return optHtml(g,g,m.group); }).join("");
+        })()+'</select></label></div>' +
+      '<label>显示名称<input type="text" data-draft="map.label" value="'+esc(m.label)+'" placeholder="例：9-1 ××"></label>' +
+      '<div class="row"><label>强度（1～8）<select data-draft="map.diff">'+
+        [1,2,3,4,5,6,7,8].map(function(n){ return optHtml(n,String(n),m.diff); }).join("")+'</select></label>' +
+      '<label>战场<select data-draft="map.field">'+
+        optHtml("field","野战",m.field)+optHtml("city","市街战",m.field)+optHtml("indoor","屋内战",m.field)+'</select></label>' +
+      '<label>时段<select data-draft="map.time">'+
+        optHtml("day","白天",m.time)+optHtml("night","夜晚",m.time)+optHtml("morning","清晨",m.time)+'</select></label></div>' +
+      '<div class="row"><label>天气<select data-draft="map.weather">'+
+        optHtml("clear","晴天",m.weather)+optHtml("rain","雨",m.weather)+optHtml("drizzle","细雨",m.weather)+'</select></label>' +
+      '<label>铳兵系数（默认 1）<input type="number" step="0.05" min="0" max="1.5" data-draft="map.gunFactor" value="'+esc(m.gunFactor)+'"></label>' +
+      '<label>远战系数（默认 1）<input type="number" step="0.05" min="0" max="1.5" data-draft="map.rangedFactor" value="'+esc(m.rangedFactor)+'"></label></div>' +
+      '<div class="row two"><label class="inline"><input type="checkbox" data-draft="map.half"'+ (m.half?" checked":"") +'> 等级补正减半（7·8 面规格）</label>' +
+      '<label class="inline"><input type="checkbox" data-draft="map.fastSpear"'+ (m.fastSpear?" checked":"") +'> 有高速枪</label></div>' +
+      '<label>备注（显示在地图条件摘要）<input type="text" data-draft="map.note" value="'+esc(m.note)+'" placeholder="可留空"></label>' +
+      '<label>警告（显示在结果注意事项）<input type="text" data-draft="map.warn" value="'+esc(m.warn)+'" placeholder="可留空"></label>' +
+      '<p class="custom-note" style="margin-top:0">「敌人强度」会按强度对应的参考等级与部队平均自动推定，也可在计算条件下方手动更改。</p>' +
+      '<div class="custom-toolbar"><button type="button" class="save-btn" data-custom-act="add-map">添加地图</button></div></div>';
+  } else {
+    h += '<div class="custom-form">' +
+      '<label>JSON 数据（格式：{"swords":[…],"maps":[…]}）<textarea data-draft="json" placeholder=\'{"swords":[{"name":"新刀名","type":"太刀","rare":4,"toku":{"atk":50,"def":40,"mob":30},"kiwame":null}],"maps":[{"id":"9-1","group":"自定义地图","label":"9-1 ××","diff":8,"field":"field","time":"day","weather":"clear"}]}\'>'+esc(d.json)+'</textarea></label>' +
+      '<div class="custom-toolbar">' +
+      '<button type="button" class="save-btn" data-custom-act="import">批量导入</button>' +
+      '<button type="button" class="small-btn" data-custom-act="export">导出已添加的数据</button>' +
+      (customClearArmed
+        ? '<button type="button" class="small-btn danger" data-custom-act="clear">确认清空全部自定义数据</button>' +
+          '<button type="button" class="small-btn" data-custom-act="clear-cancel">取消</button>'
+        : '<button type="button" class="small-btn dim" data-custom-act="clear">清空自定义数据</button>') +
+      '</div></div>';
+  }
+  if (customData.swords.length>0 || customData.maps.length>0){
+    h += '<ul class="custom-list">';
+    customData.swords.forEach(function(sw,i){
+      h += '<li><span class="label">'+esc(sw.name)+'</span><span class="meta">'+esc(sw.type)+
+        '·特'+sw.toku.mob+(sw.kiwame?"／极"+sw.kiwame.mob:"／无极")+'</span>' +
+        '<button type="button" class="small-btn dim" data-custom-act="del-sword" data-custom-arg="'+i+'">删除</button></li>';
+    });
+    customData.maps.forEach(function(mp,i){
+      h += '<li><span class="label">'+esc(mp.label)+'</span><span class="meta">强度'+mp.diff+
+        '·'+fieldLabel(mp.field)+'·'+timeLabel(mp.time)+'</span>' +
+        '<button type="button" class="small-btn dim" data-custom-act="del-map" data-custom-arg="'+i+'">删除</button></li>';
+    });
+    h += '</ul>';
+  }
+  h += '</details>';
+  return h;
+}
+function handleCustomAction(act, arg){
+  var msg = "", err = false, changed = false;
+  var s = customDraft.sword, m = customDraft.map;
+  if (act==="add-sword"){
+    var name = String(s.name||"").trim();
+    if (!name){ msg = "请填写刀剑男士名称。"; err = true; }
+    else if (BUILTIN_SWORDS.some(function(x){ return x.name===name; }) ||
+             customData.swords.some(function(x){ return x.name===name; })){
+      msg = "「"+name+"」已存在，不能重复添加。"; err = true;
+    } else {
+      var ta = intField(s.tokuAtk,0,999), td = intField(s.tokuDef,0,999), tm = intField(s.tokuMob,0,999);
+      if (ta===null || td===null || tm===null){ msg = "请填写「特」的打击·统率·机动（0～999 的整数）。"; err = true; }
+      else {
+        var kiwame = null;
+        if (!s.noKiwame){
+          var ka = intField(s.kiwameAtk,0,999), kd = intField(s.kiwameDef,0,999), km = intField(s.kiwameMob,0,999);
+          if (ka===null || kd===null || km===null){ msg = "请填写「极」的三项数值，或勾选「尚未开放极」。"; err = true; }
+          else kiwame = { atk:ka, def:kd, mob:km };
+        }
+        if (!err){
+          customData.swords.push({ name:name, type:s.type, rare:intField(s.rare,1,5)||1,
+            toku:{ atk:ta, def:td, mob:tm }, kiwame:kiwame });
+          customDraft.sword = { name:"", type:s.type, rare:s.rare, tokuAtk:"", tokuDef:"", tokuMob:"",
+            kiwameAtk:"", kiwameDef:"", kiwameMob:"", noKiwame:false };
+          changed = true; plan = null;
+          msg = "已添加「"+name+"」，现在可在选人弹窗中选择。";
+        }
+      }
+    }
+  } else if (act==="add-map"){
+    var id = String(m.id||"").trim();
+    var label = String(m.label||"").trim();
+    if (!id || !/^[A-Za-z0-9_\-]+$/.test(id)){ msg = "地图 ID 必填，且仅可用字母、数字、连字符和下划线。"; err = true; }
+    else if (BUILTIN_MAPS.some(function(x){ return x.id===id; }) ||
+             customData.maps.some(function(x){ return x.id===id; })){
+      msg = "地图 ID「"+id+"」已存在。"; err = true;
+    } else if (!label){ msg = "请填写地图显示名称。"; err = true; }
+    else {
+      var gf = m.gunFactor==="" ? 1 : floatField(m.gunFactor,0,1.5);
+      var rf = m.rangedFactor==="" ? 1 : floatField(m.rangedFactor,0,1.5);
+      if (gf===null || rf===null){ msg = "铳兵系数与远战系数需在 0～1.5 之间。"; err = true; }
+      else {
+        var entry = { id:id, group:String(m.group||"").trim() || "自定义地图", label:label,
+          diff:intField(m.diff,1,8)||8, field:m.field, time:m.time, weather:m.weather };
+        if (m.half) entry.half = true;
+        if (m.fastSpear) entry.fastSpear = true;
+        if (gf!==1) entry.gunFactor = gf;
+        if (rf!==1) entry.rangedFactor = rf;
+        if (String(m.note||"").trim()) entry.note = String(m.note).trim();
+        if (String(m.warn||"").trim()) entry.warn = String(m.warn).trim();
+        customData.maps.push(entry);
+        customDraft.map = { id:"", group:m.group, label:"", diff:m.diff, field:m.field, time:m.time,
+          weather:m.weather, half:false, fastSpear:false, gunFactor:"1", rangedFactor:"1", note:"", warn:"" };
+        changed = true; plan = null;
+        msg = "已添加地图「"+label+"」，现在可在「出阵条件」中选择。";
+      }
+    }
+  } else if (act==="del-sword"){
+    var idx = parseInt(arg,10);
+    if (customData.swords[idx]){
+      var nm = customData.swords[idx].name;
+      customData.swords.splice(idx,1);
+      members = members.filter(function(x){ return x.swordName!==nm; });
+      changed = true; plan = null; msg = "已删除自定义刀剑男士「"+nm+"」。";
+    }
+  } else if (act==="del-map"){
+    var midx = parseInt(arg,10);
+    if (customData.maps[midx]){
+      var mid = customData.maps[midx].id;
+      customData.maps.splice(midx,1);
+      if (options.mapId===mid){ applyMap(null); plan = null; }
+      changed = true; msg = "已删除自定义地图。";
+    }
+  } else if (act==="export"){
+    customDraft.json = JSON.stringify(customData, null, 2);
+    msg = "已导出到上方文本框，复制保存即可备份。";
+  } else if (act==="import"){
+    try {
+      var p = JSON.parse(customDraft.json);
+      if (!p || typeof p!=="object") throw new Error("bad");
+      var nS = 0, nM = 0;
+      (Array.isArray(p.swords)?p.swords:[]).forEach(function(sw){
+        if (!validCustomSword(sw)) return;
+        var nm = sw.name.trim();
+        if (BUILTIN_SWORDS.some(function(x){ return x.name===nm; }) ||
+            customData.swords.some(function(x){ return x.name===nm; })) return;
+        customData.swords.push({ name:nm, type:sw.type, rare:intField(sw.rare,1,5)||1,
+          toku:{ atk:sw.toku.atk, def:sw.toku.def, mob:sw.toku.mob },
+          kiwame: sw.kiwame ? { atk:sw.kiwame.atk, def:sw.kiwame.def, mob:sw.kiwame.mob } : null });
+        nS++;
+      });
+      (Array.isArray(p.maps)?p.maps:[]).forEach(function(mp){
+        if (!validCustomMap(mp)) return;
+        if (BUILTIN_MAPS.some(function(x){ return x.id===mp.id; }) ||
+            customData.maps.some(function(x){ return x.id===mp.id; })) return;
+        var e = { id:mp.id.trim(), group:String(mp.group||"自定义地图"), label:mp.label.trim(),
+          diff:mp.diff, field:mp.field, time:mp.time, weather:mp.weather };
+        ["half","fastSpear","gunFactor","rangedFactor","note","warn"].forEach(function(k){
+          if (mp[k]!==undefined && mp[k]!==null) e[k]=mp[k];
+        });
+        customData.maps.push(e); nM++;
+      });
+      if (nS+nM===0){ msg = "没有可导入的新数据，请检查 JSON 格式与必填字段。"; err = true; }
+      else { changed = true; plan = null; msg = "导入成功：新增 "+nS+" 振刀剑男士、"+nM+" 张地图。"; }
+    } catch(e){ msg = "JSON 解析失败，请检查格式。"; err = true; }
+  } else if (act==="clear"){
+    if (!customClearArmed){ customClearArmed = true; msg = "再次点击「确认清空」将删除全部自定义数据。"; }
+    else {
+      var removed = customData.swords.map(function(x){ return x.name; });
+      customData = { swords:[], maps:[] };
+      members = members.filter(function(x){ return removed.indexOf(x.swordName)<0; });
+      if (options.mapId && !BUILTIN_MAPS.some(function(x){ return x.id===options.mapId; })){ applyMap(null); }
+      customClearArmed = false; changed = true; plan = null; msg = "已清空全部自定义数据。";
+    }
+  } else if (act==="clear-cancel"){
+    customClearArmed = false; msg = "已取消。";
+  }
+  if (changed){
+    rebuildCustomArrays();
+    if (!saveCustomData()){ msg += "（本地存储不可用，仅本次打开有效）"; err = true; }
+  }
+  customMsg = msg; customErr = err;
+  render();
+}
+function bindCustomDraft(){
+  ["input","change"].forEach(function(evt){
+    el("app").addEventListener(evt, function(e){
+      var t = e.target;
+      if (!t || !t.dataset || !t.dataset.draft) return;
+      var parts = t.dataset.draft.split(".");
+      var val = (t.type==="checkbox") ? t.checked : t.value;
+      if (parts.length===1){ customDraft[parts[0]] = val; return; }
+      if (!customDraft[parts[0]]) return;
+      customDraft[parts[0]][parts[1]] = val;
+    });
+  });
+}
+el("calc-btn").addEventListener("click", function(){
+  if (members.length>=2) calculate(seed);
+});
+loadCustomData();
+bindCustomDraft();
+render();
+
+/* 本丸管家内嵌模式：自动读取本丸刀账（当前编队优先，不足补已拥有刀） */
+(function(){
+  try{
+    if(window.parent === window) return;
+    var P = window.parent, d = P.curData && P.curData();
+    if(!d || !Array.isArray(d.tw)) return;
+    var MAP = {"22":"博多藤四郎","130":"朝仓藤四郎","31":"爱染国俊","93":"太阁左文字","109":"京极正宗","35":"太鼓钟贞宗","115":"九鬼正宗","6":"今剑","17":"厚藤四郎","24":"五虎退","73":"日向正宗","16":"平野藤四郎","71":"谦信景光","58":"不动行光","23":"乱藤四郎","121":"俱利伽罗江","25":"药研藤四郎","20":"前田藤四郎","21":"秋田藤四郎","19":"信浓藤四郎","83":"北谷菜切","18":"后藤藤四郎","42":"小夜左文字","26":"包丁藤四郎","69":"毛利藤四郎","91":"治金丸","112":"火车切","15":"骨喰藤四郎","34":"物吉贞宗","96":"泛尘","82":"肥前忠广","70":"笼手切江","10":"黏青江","50":"堀川国广","14":"鲶尾藤四郎","52":"浦岛虎彻","57":"压切长谷部","110":"孙六兼元","75":"南泉一文字","78":"丰前江","77":"山姥切长义","51":"蜂须贺虎彻","123":"安宅切","94":"五月雨江","48":"山姥切国广","124":"二筋樋贞宗","87":"松井江","12":"鸣狐","43":"加州清光","86":"源清磨","45":"歌仙兼定","113":"富田江","103":"稻叶江","98":"村云江","114":"大庆直胤","44":"大和守安定","107":"石田正宗","85":"水心子正秀","90":"地藏行平","36":"龟甲贞宗","125":"云重","47":"陆奥守吉行","81":"南海太郎朝尊","41":"宗三左文字","84":"桑名江","53":"长曾祢虎彻","111":"后家兼光","46":"和泉守兼定","56":"大俱利伽罗","62":"同田贯正国","32":"千子村正","60":"小乌丸","72":"小豆长光","55":"膝丸","1":"童子切安纲·剥落","39":"小龙景光","92":"日光一文字","127":"波平行安","104":"笹贯","29":"明石国行","8":"索哈亚之剑","61":"拔丸","116":"云生","118":"云次","131":"八八王国吉","11":"鬼丸国纲","106":"八丁念佛","97":"一文字则宗","100":"福岛光忠","3":"小狐丸","120":"古备前信房","117":"道誉一文字","99":"姬鹤一文字","128":"狐崎为次","27":"大包平","122":"三郎国宗","89":"古今传授的太刀","54":"髭切","9":"数珠丸恒次","38":"大般若长光","119":"面影","132":"严岛之友成","2":"三日月宗近","40":"江雪左文字","28":"莺丸","49":"山伏国广","59":"狮子王","88":"山鸟毛","108":"实休光忠","13":"一期一振","76":"千代金丸","7":"大典太光世","37":"烛台切光忠","63":"鹤丸国永","126":"柏太刀","129":"桃太郎祐定","79":"祢祢切丸","30":"萤丸","64":"太郎太刀","65":"次郎太刀","4":"石切丸","66":"日本号","105":"人间无骨","95":"大千鸟十文字枪","67":"御手杵","33":"蜻蛉切","68":"巴形薙刀","74":"静形薙刀","5":"岩融","101":"七星剑","102":"丙子椒林剑","80":"白山吉光"};
+    function baseOf(v){ var n = String(v==null?'':v).split('-')[0], x = Number(n); return x>0?x:0; }
+    var byNo = {};
+    d.tw.forEach(function(r){ var no = baseOf(r.no); if(no && Number(r.own)===1 && !byNo[no]) byNo[no]=r; });
+    var src = [];
+    var rows = d.form && Array.isArray(d.form.rows) ? d.form.rows : [];
+    rows.forEach(function(r){
+      if(!r || !r.no) return;
+      var no = baseOf(r.no), sub = Number(String(r.no).split('-')[1]) || 0;
+      if(byNo[no]) src.push({no:no, row:byNo[no], pol:sub>0 || Number(byNo[no].k)===1});
+    });
+    if(src.length < 2){
+      Object.keys(byNo).forEach(function(no){
+        if(src.some(function(x){ return String(x.no)===String(no); })) return;
+        src.push({no:Number(no), row:byNo[no], pol:Number(byNo[no].k)===1});
+      });
+    }
+    var out = [];
+    src.forEach(function(x){
+      var name = MAP[x.no], sw = name && swordByName(name);
+      if(!sw) return;
+      out.push({ swordName:name, rank:(x.pol && sw.kiwame) ? 'kiwame' : 'toku',
+        level:Math.max(1, Math.min(250, Number(x.row.lv)||1)), mobOverride:null, atkOverride:null });
+    });
+    if(out.length >= 2){ members = out.slice(0,6); render(); }
+  }catch(e){}
+})();
+</script>
+
+
+<script>(() => {
+  addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.composedPath().find((node) =>
+      node instanceof HTMLAnchorElement || node instanceof HTMLAreaElement);
+    if (!link || link.hasAttribute("download")) return;
+    let url;
+    try { url = new URL(link.href); } catch { return; }
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.origin === location.origin) return;
+    if (["", "_self", "_top", "_parent"].includes(link.target.toLowerCase())) link.target = "_blank";
+  });
+})();</script></body></html>
